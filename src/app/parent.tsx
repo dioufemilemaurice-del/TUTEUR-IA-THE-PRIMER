@@ -68,7 +68,7 @@ export default function Parent() {
             ))}
             <Button title="Add a child" kind="secondary" onPress={() => router.push('/setup')} testID="add-child" />
           </View>
-          {learner && <Button title={`Change ${learner.identity.name}’s look & voice`} kind="secondary" onPress={() => router.push('/customize')} />}
+          {learner && <Button title={`Change ${learner.identity.name}’s look & voice`} kind="secondary" onPress={() => router.push('/studio')} />}
         </Section>
 
         {learner && (

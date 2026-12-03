@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
-import { PanResponder, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
+import { EASE_OUT } from '../motion';
 import { EN_GRAPHEMES } from '@/core/curriculum/content';
 import { Picture } from '../illustrations';
 import { colors, fonts, radius, shadow } from '../theme';
@@ -47,53 +48,52 @@ function Manipulable({
   const oy = useSharedValue(y);
 
   useEffect(() => {
-    tx.value = withSpring(x, { damping: 14 });
-    ty.value = reduceMotion ? y : withDelay(index * 110, withSpring(y, { damping: 11, stiffness: 120 }));
+    tx.set(withSpring(x, { duration: 450, dampingRatio: 0.8 }));
+    ty.set(reduceMotion ? y : withDelay(index * 80, withSpring(y, { duration: 500, dampingRatio: 0.7 })));
   }, [x, y, index, arrive, tx, ty, reduceMotion]);
 
   useEffect(() => {
     if (pulse === 0) return;
-    scale.value = withDelay(
-      index * 520,
-      withSequence(withTiming(1.28, { duration: 180, easing: Easing.out(Easing.quad) }), withSpring(1, { damping: 8 })),
+    scale.set(
+      withDelay(index * 520, withSequence(withTiming(1.28, { duration: 180, easing: EASE_OUT }), withSpring(1, { duration: 400, dampingRatio: 0.55 }))),
     );
   }, [pulse, index, scale]);
 
-  const responder = useMemo(
+  // Gesture.Pan runs on the UI thread (Emil Kowalski's Expo rules: never PanResponder).
+  const pan = useMemo(
     () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => draggable,
-        onMoveShouldSetPanResponder: () => draggable,
-        onPanResponderGrant: () => {
+      Gesture.Pan()
+        .enabled(draggable)
+        .onBegin(() => {
           ox.set(tx.get());
           oy.set(ty.get());
-          lifted.set(withSpring(1));
-        },
-        onPanResponderMove: (_, g) => {
-          tx.set(ox.get() + g.dx);
-          ty.set(oy.get() + g.dy);
-        },
-        onPanResponderRelease: () => {
-          lifted.set(withSpring(0));
-        },
-      }),
+          lifted.set(withSpring(1, { duration: 250, dampingRatio: 0.8 }));
+        })
+        .onUpdate((g) => {
+          tx.set(ox.get() + g.translationX);
+          ty.set(oy.get() + g.translationY);
+        })
+        .onFinalize(() => {
+          lifted.set(withSpring(0, { duration: 300, dampingRatio: 0.8 }));
+        }),
     [draggable, tx, ty, ox, oy, lifted],
   );
 
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value * (1 + lifted.value * 0.12) }],
-    zIndex: lifted.value > 0.1 ? 10 : 1,
+    transform: [{ translateX: tx.get() }, { translateY: ty.get() }, { scale: scale.get() * (1 + lifted.get() * 0.12) }],
+    zIndex: lifted.get() > 0.1 ? 10 : 1,
   }));
 
   return (
-    <Animated.View
-      {...responder.panHandlers}
-      style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size }, style]}
-      accessibilityLabel={`${object} ${index + 1}`}
-      testID={`object-${object}-${index}`}
-    >
-      <Picture id={object} size={size} />
-    </Animated.View>
+    <GestureDetector gesture={pan}>
+      <Animated.View
+        style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size }, style]}
+        accessibilityLabel={`${object} ${index + 1}`}
+        testID={`object-${object}-${index}`}
+      >
+        <Picture id={object} size={size} />
+      </Animated.View>
+    </GestureDetector>
   );
 }
 
@@ -142,11 +142,11 @@ export function NumberLine({ el, width }: { el: Extract<SceneElement, { kind: 'n
   const hopper = useSharedValue(xOf(el.start));
   const jump = useSharedValue(0);
   useEffect(() => {
-    hopper.value = withSpring(xOf(el.start + el.progress), { damping: 12 });
-    if (el.progress > 0) jump.value = withSequence(withTiming(-34, { duration: 200 }), withSpring(0, { damping: 10 }));
+    hopper.set(withSpring(xOf(el.start + el.progress), { duration: 450, dampingRatio: 0.75 }));
+    if (el.progress > 0) jump.set(withSequence(withTiming(-34, { duration: 200, easing: EASE_OUT }), withSpring(0, { duration: 400, dampingRatio: 0.6 })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [el.progress, el.start, width]);
-  const hopStyle = useAnimatedStyle(() => ({ transform: [{ translateX: hopper.value - 18 }, { translateY: y - 58 + jump.value }] }));
+  const hopStyle = useAnimatedStyle(() => ({ transform: [{ translateX: hopper.get() - 18 }, { translateY: y - 58 + jump.get() }] }));
   const arcs = Array.from({ length: el.progress }, (_, i) => {
     const a = xOf(el.start + i);
     const b = xOf(el.start + i + 1);
@@ -186,12 +186,12 @@ export function NumberLine({ el, width }: { el: Extract<SceneElement, { kind: 'n
 const isVowel = (g: string) => /^[aeiouyàâéèêëîïôûù]/i.test(g);
 
 export function LetterCard({ el }: { el: Extract<SceneElement, { kind: 'letter' }> }) {
-  const pop = useSharedValue(0.6);
+  const pop = useSharedValue(0.9);
   useEffect(() => {
-    pop.value = 0.6;
-    pop.value = withSpring(1, { damping: 9, stiffness: 160 });
+    pop.set(0.9);
+    pop.set(withSpring(1, { duration: 350, dampingRatio: 0.6 }));
   }, [el.grapheme, pop]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
   return (
     <Animated.View style={[styles.letterWrap, style]} testID={`letter-${el.grapheme}`}>
       <View style={[styles.letterCard, shadow.card]}>
@@ -210,14 +210,14 @@ function Tile({ g, index, total, blended, highlighted }: { g: string; index: num
   const offset = useSharedValue(blended ? 0 : 1);
   const lift = useSharedValue(0);
   useEffect(() => {
-    offset.value = withDelay(blended ? 200 + index * 260 : 0, withSpring(blended ? 0 : 1, { damping: 13 }));
+    offset.set(withDelay(blended ? 200 + index * 260 : 0, withSpring(blended ? 0 : 1, { duration: 450, dampingRatio: 0.8 })));
   }, [blended, index, offset]);
   useEffect(() => {
-    lift.value = withSpring(highlighted ? 1 : 0, { damping: 9 });
+    lift.set(withSpring(highlighted ? 1 : 0, { duration: 350, dampingRatio: 0.6 }));
   }, [highlighted, lift]);
   const center = (total - 1) / 2;
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: (index - center) * 18 * offset.value }, { translateY: -14 * lift.value }, { scale: 1 + lift.value * 0.12 }],
+    transform: [{ translateX: (index - center) * 18 * offset.get() }, { translateY: -14 * lift.get() }, { scale: 1 + lift.get() * 0.12 }],
   }));
   const vowel = isVowel(g);
   return (

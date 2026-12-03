@@ -26,7 +26,7 @@ Vowel/consonant colour coding is constant everywhere letters appear, and it is r
 - Answer cards ≥ 96 pt square, at most 3–4 per row.
 
 ## Components
-`Screen`, `Squish` (pressable with spring squash + light haptic), `Button` (primary/quiet), `ChoiceCard` (idle/hint/correct states), `Bubble` (speech bubble; `compact` variant for long recall), `Badge` (info/warn/ok), `Wordmark`, `Card`, `Meter`, `NavBar`, `ParentGate`, `TeacherCustomizer`.
+`Screen`, `Squish` (pressable: scale 0.97 in 120 ms ease-out, haptic on press-in, `haptic='select'` for picks), `Button` (primary/quiet), `ChoiceCard` (idle/hint/correct states), `Bubble` (speech bubble; `compact` variant for long recall), `Badge` (info/warn/ok), `Wordmark`, `Card`, `Meter`, `NavBar`, `ParentGate`. Motion: `Rise`, `SparkleBurst` (`src/ui/motion.tsx`). Onboarding: `ProgressBar`, `Dots`, `LangToggle`, `LetterTiles`, `SafeShield`, `Cupcake`, `Flag`, `BookArt`, `BlocksArt`, `SmallIcon` (`src/ui/onboarding.tsx`).
 
 ## Rules
 - One primary action per screen.

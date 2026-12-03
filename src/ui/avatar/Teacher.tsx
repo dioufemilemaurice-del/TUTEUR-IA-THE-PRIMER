@@ -12,154 +12,100 @@ import Animated, {
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import type { TeacherIdentity } from '@/core/memory/schema';
-import { ACCESSORIES, HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES, type Pose } from './parts';
+import { ACCESSORIES, HAIR_COLORS, HATS, OUTFIT_COLORS, SKIN_TONES, type Pose } from './parts';
 
 /**
- * LEON — the teacher. A 2D, fully vector character animated with Reanimated:
- *  - continuous breathing (scale) and idle sway
- *  - randomised blinking (2.5–5.5 s)
- *  - lip-flap while speaking, synced to the speech engine's start/end events
- *  - pose-specific arms, brows, gaze and body motion
- * Rive was evaluated for richer rigging; see docs/DECISIONS.md (D-004).
+ * LEON — the teacher. Chibi proportions (big round head, short full body),
+ * drawn entirely in SVG for LEON. Layers, back to front:
+ * shadow · cape · hair back · legs/shoes · torso/outfit · arms · ears · head ·
+ * face · hair front · accessory · hat.
+ *
+ * Life: breathing, randomised blinking, lip-flap synced to speech, a hop on
+ * celebrate, a two-frame wave, head tilt per pose. `still` freezes everything
+ * (used for the small option thumbnails in the studio).
+ *
+ * Geometry (viewBox 0 0 200 240): head ellipse centre (100,94) r 50×47;
+ * eyes (80,98)/(120,98); mouth centre (100,120); shoulders (70,150)/(130,150).
  */
 
 const ink = '#1F2A56';
+const mouthDark = '#7A2E3A';
+const tongue = '#F07F8C';
+const pantsColor = '#2E3A6B';
 
 type MouthShape = 'smile' | 'small' | 'open' | 'wide' | 'o' | 'flat' | 'grin';
+type Skin = (typeof SKIN_TONES)[number];
+type Hair = (typeof HAIR_COLORS)[number];
+type Cloth = (typeof OUTFIT_COLORS)[number];
 
 function Mouth({ shape }: { shape: MouthShape }) {
   switch (shape) {
     case 'smile':
-      return <Path d="M88 116q12 10 24 0" stroke={ink} strokeWidth={3.6} strokeLinecap="round" fill="none" />;
+      return <Path d="M88 118q12 11 24 0" stroke={ink} strokeWidth={3.6} strokeLinecap="round" fill="none" />;
     case 'grin':
       return (
         <G>
-          <Path d="M85 112q15 18 30 0z" fill="#7A2E3A" />
-          <Path d="M89 113h22l-2 4H91z" fill="#FFFFFF" />
+          <Path d="M84 114q16 22 32 0z" fill={mouthDark} />
+          <Path d="M88 115h24l-2.5 4.5h-19z" fill="#FFFFFF" />
+          <Ellipse cx={100} cy={126} rx={6} ry={2.6} fill={tongue} />
         </G>
       );
     case 'small':
-      return <Ellipse cx={100} cy={116} rx={6} ry={4} fill="#7A2E3A" />;
+      return <Ellipse cx={100} cy={120} rx={5.5} ry={4} fill={mouthDark} />;
     case 'open':
       return (
         <G>
-          <Ellipse cx={100} cy={117} rx={9} ry={7} fill="#7A2E3A" />
-          <Ellipse cx={100} cy={121} rx={5} ry={2.6} fill="#F07F8C" />
+          <Ellipse cx={100} cy={120} rx={9} ry={8} fill={mouthDark} />
+          <Ellipse cx={100} cy={124.5} rx={5} ry={2.6} fill={tongue} />
         </G>
       );
     case 'wide':
       return (
         <G>
-          <Path d="M87 112q13 16 26 0z" fill="#7A2E3A" />
-          <Ellipse cx={100} cy={119} rx={6} ry={2.4} fill="#F07F8C" />
+          <Path d="M86 115q14 17 28 0z" fill={mouthDark} />
+          <Ellipse cx={100} cy={122} rx={6} ry={2.4} fill={tongue} />
         </G>
       );
     case 'o':
-      return <Ellipse cx={100} cy={117} rx={5} ry={6.5} fill="#7A2E3A" />;
+      return <Ellipse cx={100} cy={120} rx={5} ry={6.5} fill={mouthDark} />;
     case 'flat':
-      return <Path d="M91 117h18" stroke={ink} strokeWidth={3.6} strokeLinecap="round" />;
+      return <Path d="M92 120h16" stroke={ink} strokeWidth={3.6} strokeLinecap="round" />;
   }
 }
 
-function HairBack({ style, color }: { style: number; color: (typeof HAIR_COLORS)[number] }) {
-  if (style === 3)
-    return <Path d="M54 92c-6 40 4 70 16 78h60c12-8 22-38 16-78-4-30-88-30-92 0z" fill={color.base} />;
-  if (style === 0)
-    return (
-      <G fill={color.base}>
-        {[[62, 70], [70, 52], [86, 42], [104, 40], [122, 46], [136, 60], [142, 78], [58, 90], [144, 96]].map(([x, y], i) => (
-          <Circle key={i} cx={x} cy={y} r={17} />
-        ))}
-      </G>
-    );
-  if (style === 4)
-    return (
-      <G fill={color.base}>
-        <Circle cx={56} cy={66} r={20} />
-        <Circle cx={144} cy={66} r={20} />
-      </G>
-    );
-  if (style === 2) return <Circle cx={100} cy={36} r={18} fill={color.base} />;
-  return null;
-}
+/* ---------------------------------- hair --------------------------------- */
 
-function HairFront({ style, color }: { style: number; color: (typeof HAIR_COLORS)[number] }) {
-  // Shared cap covers the crown of the head (top ≈ y 47) so no style looks bald.
-  const cap = (fringe: string) => <Path d={`M59 96C55 32 145 32 141 96${fringe}z`} fill={color.base} />;
+function HairBack({ style, color }: { style: number; color: Hair }) {
   switch (style) {
     case 0:
       return (
-        <G>
-          {cap('C134 76 120 70 108 72 100 64 86 66 78 72 70 74 64 82 59 96')}
-          <Path d="M76 58c8-6 18-8 28-6" stroke={color.shine} strokeWidth={4} strokeLinecap="round" fill="none" />
-        </G>
-      );
-    case 1:
-      return (
-        <G>
-          {cap('C136 80 126 72 112 70 102 64 82 66 72 74 64 80 61 88 59 96')}
-          <Path d="M80 56c10-4 22-4 30 0" stroke={color.shine} strokeWidth={4} strokeLinecap="round" fill="none" />
+        <G fill={color.base}>
+          {[[54, 76], [60, 54], [76, 38], [98, 32], [120, 36], [138, 50], [148, 70], [50, 100], [152, 100], [56, 122], [146, 122]].map(([x, y], i) => (
+            <Circle key={i} cx={x} cy={y} r={19} />
+          ))}
         </G>
       );
     case 2:
       return (
         <G>
-          {cap('C134 74 118 66 100 66 82 66 66 74 59 96')}
-          <Path d="M86 52c8-3 18-3 26 1" stroke={color.shine} strokeWidth={4} strokeLinecap="round" fill="none" />
+          <Circle cx={100} cy={30} r={20} fill={color.base} />
+          <Path d="M90 22q10-6 20 0" stroke={color.shine} strokeWidth={3.5} strokeLinecap="round" fill="none" />
         </G>
       );
     case 3:
-      return (
-        <G>
-          {cap('C138 82 128 68 112 66 104 76 82 84 59 96')}
-          <Path d="M114 56c8 4 14 10 16 18" stroke={color.shine} strokeWidth={4} strokeLinecap="round" fill="none" />
-        </G>
-      );
+      return <Path d="M44 100C38 162 50 188 66 194h68c16-6 28-32 22-94-4-62-108-62-112 0z" fill={color.base} />;
     case 4:
       return (
-        <G>
-          {cap('C132 76 118 70 100 70 82 70 68 76 59 96')}
-          <Path d="M82 54c6-4 14-5 20-4" stroke={color.shine} strokeWidth={4} strokeLinecap="round" fill="none" />
+        <G fill={color.base}>
+          <Circle cx={46} cy={62} r={23} />
+          <Circle cx={154} cy={62} r={23} />
         </G>
       );
-    default:
-      return <Path d="M62 86C60 40 140 40 138 86 120 70 80 70 62 86z" fill={color.base} opacity={0.3} />;
-  }
-}
-
-function Accessory({ id }: { id: number }) {
-  switch (ACCESSORIES[id]) {
-    case 'Round glasses':
-      return (
-        <G stroke={ink} strokeWidth={3} fill="#FFFFFF" fillOpacity={0.18}>
-          <Circle cx={84} cy={96} r={12} />
-          <Circle cx={116} cy={96} r={12} />
-          <Path d="M96 96h8" fill="none" />
-        </G>
-      );
-    case 'Flower':
-      return (
-        <G transform="translate(132 62)">
-          {[0, 72, 144, 216, 288].map((r) => (
-            <Ellipse key={r} cx={0} cy={-8} rx={5.5} ry={8} fill="#FF6F61" transform={`rotate(${r})`} />
-          ))}
-          <Circle r={5} fill="#FFC93F" />
-        </G>
-      );
-    case 'Headband':
-      return <Path d="M64 76c18-22 54-22 72 0" stroke="#FF6F61" strokeWidth={7} strokeLinecap="round" fill="none" />;
-    case 'Bow tie':
+    case 6:
       return (
         <G>
-          <Path d="M100 162 84 152v20zM100 162l16-10v20z" fill="#FF6F61" />
-          <Circle cx={100} cy={162} r={4.5} fill="#E2513F" />
-        </G>
-      );
-    case 'Star earrings':
-      return (
-        <G fill="#FFC93F">
-          <Path d="m60 116 2.5 5 5.5.5-4 3.8 1 5.4-5-2.7-5 2.7 1-5.4-4-3.8 5.5-.5z" />
-          <Path d="m140 116 2.5 5 5.5.5-4 3.8 1 5.4-5-2.7-5 2.7 1-5.4-4-3.8 5.5-.5z" />
+          <Path d="M140 64c34-6 50 34 34 78-2-30-14-52-36-58z" fill={color.base} />
+          <Path d="M150 74c12 6 18 20 18 34" stroke={color.shine} strokeWidth={3.5} strokeLinecap="round" fill="none" />
         </G>
       );
     default:
@@ -167,113 +113,368 @@ function Accessory({ id }: { id: number }) {
   }
 }
 
-function Outfit({ outfit, color }: { outfit: number; color: (typeof OUTFIT_COLORS)[number] }) {
-  const torso = 'M48 240c0-46 20-72 52-72s52 26 52 72z';
+function HairFront({ style, color }: { style: number; color: Hair }) {
+  // Every style shares a cap over the crown (top ≈ y 44), so none looks bald.
+  const cap = (fringe: string, opacity = 1) => <Path d={`M48 104C42 26 158 26 152 104${fringe}z`} fill={color.base} opacity={opacity} />;
+  const shine = (d: string) => <Path d={d} stroke={color.shine} strokeWidth={4} strokeLinecap="round" fill="none" />;
+  switch (style) {
+    case 0:
+      return <G>{cap('C150 86 140 74 126 76C118 66 106 66 98 72C88 64 74 68 68 78C58 80 50 90 48 104')}{shine('M72 50c10-7 22-9 34-7')}</G>;
+    case 1:
+      return <G>{cap('C148 84 136 70 118 70C104 62 82 64 70 72C58 78 50 90 48 104')}{shine('M78 48c12-5 26-5 36 0')}</G>;
+    case 2:
+    case 4:
+      return <G>{cap('C146 82 128 68 100 68C72 68 54 82 48 104')}{shine('M84 46c10-4 22-4 32 1')}</G>;
+    case 3:
+      return <G>{cap('C150 88 136 66 112 62C106 78 82 90 48 104')}{shine('M116 48c10 4 18 12 22 22')}</G>;
+    case 5:
+      return cap('C142 76 58 76 48 104', 0.55);
+    case 6:
+      return (
+        <G>
+          {cap('C148 84 134 70 116 70C100 64 80 66 68 74C58 80 50 90 48 104')}
+          <Rect x={138} y={58} width={10} height={14} rx={4} fill="#FF6F61" transform="rotate(-20 143 65)" />
+          {shine('M80 48c12-5 26-5 36 0')}
+        </G>
+      );
+    case 7:
+      return (
+        <G>
+          <Path d="M52 74 58 30l16 22 10-34 16 26 14-30 10 32 18-22 4 44z" fill={color.base} />
+          {cap('C148 84 134 72 118 72C104 64 84 66 70 74C58 80 50 90 48 104')}
+        </G>
+      );
+    default:
+      return null;
+  }
+}
+
+/* ---------------------------------- body --------------------------------- */
+
+const TORSO = 'M66 156C66 142 82 136 100 136S134 142 134 156L138 200c0 8-6 12-14 12H76c-8 0-14-4-14-12z';
+
+function Legs({ outfit, cloth }: { outfit: number; cloth: Cloth }) {
+  const pants = outfit === 1 ? '#3D57C8' : pantsColor;
   return (
     <G>
-      <Path d={torso} fill={color.base} />
-      <Path d="M124 176c18 12 28 34 28 64h-22c0-30-2-50-6-64z" fill={color.shade} />
-      {outfit === 0 && <Path d="m100 196 5 10 11 1.5-8 7.5 2 11-10-5.5-10 5.5 2-11-8-7.5 11-1.5z" fill="#FFFFFF" opacity={0.9} />}
+      <Rect x={78} y={200} width={18} height={26} rx={8} fill={pants} />
+      <Rect x={104} y={200} width={18} height={26} rx={8} fill={pants} />
+      <Ellipse cx={85} cy={229} rx={14} ry={7.5} fill={cloth.shade} />
+      <Ellipse cx={115} cy={229} rx={14} ry={7.5} fill={cloth.shade} />
+      <Ellipse cx={83} cy={226.5} rx={7} ry={2.5} fill="#FFFFFF" opacity={0.45} />
+      <Ellipse cx={113} cy={226.5} rx={7} ry={2.5} fill="#FFFFFF" opacity={0.45} />
+    </G>
+  );
+}
+
+function Cape({ cloth }: { cloth: Cloth }) {
+  return <Path d="M70 148 44 222q56 16 112 0l-26-74z" fill={cloth.shade} />;
+}
+
+function Outfit({ outfit, cloth }: { outfit: number; cloth: Cloth }) {
+  const base = outfit === 5 ? '#FFFFFF' : cloth.base;
+  return (
+    <G>
+      <Path d={TORSO} fill={base} />
+      <Path d="M122 140c8 4 12 10 12 16l4 44c0 8-6 12-14 12h-6c6-18 8-46 4-72z" fill={outfit === 5 ? '#E4E9F5' : cloth.shade} opacity={0.55} />
+      {outfit === 0 && <Path d="m100 160 5.5 11 12 1.7-8.7 8.4 2 12-10.8-5.7-10.8 5.7 2-12-8.7-8.4 12-1.7z" fill="#FFFFFF" opacity={0.95} />}
       {outfit === 1 && (
         <G>
-          <Rect x={76} y={196} width={48} height={44} rx={8} fill="#3D57C8" />
-          <Path d="M80 200 72 172M120 200l8-28" stroke="#3D57C8" strokeWidth={7} strokeLinecap="round" />
-          <Circle cx={84} cy={204} r={3.4} fill="#FFC93F" />
-          <Circle cx={116} cy={204} r={3.4} fill="#FFC93F" />
+          <Rect x={76} y={162} width={48} height={50} rx={9} fill="#3D57C8" />
+          <Path d="M80 166 74 142M120 166l6-24" stroke="#3D57C8" strokeWidth={7} strokeLinecap="round" />
+          <Circle cx={83} cy={170} r={3.4} fill="#FFC93F" />
+          <Circle cx={117} cy={170} r={3.4} fill="#FFC93F" />
+          <Rect x={90} y={180} width={20} height={14} rx={4} fill="#2F47A8" />
         </G>
       )}
       {outfit === 2 && (
         <G>
-          <Path d="M100 170v70" stroke={color.shade} strokeWidth={3} />
-          <Path d="M84 170l16 18 16-18" fill="#FFFFFF" />
-          {[198, 214, 230].map((y) => (
-            <Circle key={y} cx={106} cy={y} r={2.6} fill={color.shade} />
+          <Path d="M100 140v72" stroke={cloth.shade} strokeWidth={3} />
+          <Path d="M86 140l14 18 14-18z" fill="#FFFFFF" />
+          {[170, 186, 202].map((y) => (
+            <Circle key={y} cx={106} cy={y} r={2.8} fill={cloth.shade} />
           ))}
         </G>
       )}
       {outfit === 3 && (
         <G>
-          <Path d="M66 180c8-10 20-14 34-14s26 4 34 14c-10 8-22 10-34 10s-24-2-34-10z" fill={color.shade} />
-          <Path d="M92 188v16M108 188v16" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" />
-          <Rect x={80} y={214} width={40} height={18} rx={8} fill={color.shade} />
+          <Path d="M68 148c8-10 18-14 32-14s24 4 32 14c-8 8-20 10-32 10s-24-2-32-10z" fill={cloth.shade} />
+          <Path d="M92 154v16M108 154v16" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" />
+          <Rect x={80} y={184} width={40} height={18} rx={8} fill={cloth.shade} />
+        </G>
+      )}
+      {outfit === 4 && (
+        <G fill="#FFFFFF" opacity={0.85}>
+          {[158, 176, 194].map((y) => (
+            <Rect key={y} x={65} y={y} width={71} height={8} rx={4} />
+          ))}
+        </G>
+      )}
+      {outfit === 5 && (
+        <G>
+          <Circle cx={100} cy={176} r={15} fill={cloth.base} />
+          <Path d="m100 166 3.6 7.3 8 1.2-5.8 5.6 1.4 8-7.2-3.8-7.2 3.8 1.4-8-5.8-5.6 8-1.2z" fill="#FFC93F" />
+          <Rect x={64} y={198} width={72} height={8} rx={4} fill={cloth.base} />
         </G>
       )}
     </G>
   );
 }
 
-function Arms({ pose, skin, color }: { pose: Pose; skin: (typeof SKIN_TONES)[number]; color: (typeof OUTFIT_COLORS)[number] }) {
-  const sleeve = (d: string, key: string) => <Path key={key} d={d} stroke={color.base} strokeWidth={20} strokeLinecap="round" fill="none" />;
-  const hand = (x: number, y: number, key: string) => <Circle key={key} cx={x} cy={y} r={10} fill={skin.base} />;
+function Arms({ pose, skin, cloth, outfit, waveUp }: { pose: Pose; skin: Skin; cloth: Cloth; outfit: number; waveUp: boolean }) {
+  const sleeveColor = outfit === 5 ? '#FFFFFF' : cloth.base;
+  const sleeve = (d: string) => <Path d={d} stroke={sleeveColor} strokeWidth={17} strokeLinecap="round" fill="none" />;
+  const hand = (x: number, y: number) => <Circle cx={x} cy={y} r={9.5} fill={skin.base} />;
+  const restL = <G>{sleeve('M72 150q-12 18-11 40')}{hand(61, 194)}</G>;
+  const restR = <G>{sleeve('M128 150q12 18 11 40')}{hand(139, 194)}</G>;
   switch (pose) {
     case 'point':
-      return <G>{[sleeve('M140 186q26-8 42-34', 'r'), hand(184, 148, 'rh'), sleeve('M60 186q-10 20-8 40', 'l')]}</G>;
+      return <G>{restL}{sleeve('M128 150q24-4 38-28')}{hand(168, 120)}</G>;
     case 'celebrate':
-      return <G>{[sleeve('M142 184q22-26 26-60', 'r'), hand(168, 120, 'rh'), sleeve('M58 184q-22-26-26-60', 'l'), hand(32, 120, 'lh')]}</G>;
+      return <G>{sleeve('M72 150q-22-16-26-44')}{hand(45, 102)}{sleeve('M128 150q22-16 26-44')}{hand(155, 102)}</G>;
     case 'think':
-      return <G>{[sleeve('M136 190q-6 -20 -22 -38', 'r'), hand(114, 134, 'rh'), sleeve('M60 186q-10 20-8 40', 'l')]}</G>;
+      return <G>{restL}{sleeve('M128 152q14-2 4-14')}{hand(122, 136)}</G>;
     case 'encourage':
       return (
         <G>
-          {sleeve('M142 186q20-6 26-32', 'r')}
-          {hand(168, 150, 'rh')}
-          <Rect x={164} y={130} width={8} height={16} rx={4} fill={skin.base} />
-          {sleeve('M60 186q-10 20-8 40', 'l')}
+          {restL}
+          {sleeve('M128 150q22 2 30-20')}
+          {hand(160, 126)}
+          <Rect x={155} y={106} width={9} height={17} rx={4.5} fill={skin.base} />
         </G>
       );
     case 'oops':
-      return <G>{[sleeve('M142 186q20 0 34-16', 'r'), hand(178, 166, 'rh'), sleeve('M58 186q-20 0-34-16', 'l'), hand(22, 166, 'lh')]}</G>;
+      return <G>{sleeve('M72 152q-20 6-28-10')}{hand(42, 140)}{sleeve('M128 152q20 6 28-10')}{hand(158, 140)}</G>;
+    case 'wave':
+      return waveUp ? (
+        <G>{restL}{sleeve('M128 150q24-10 30-40')}{hand(160, 106)}</G>
+      ) : (
+        <G>{restL}{sleeve('M128 150q28-4 40-30')}{hand(170, 116)}</G>
+      );
+    case 'listen':
+      return <G>{restL}{sleeve('M128 150q24-6 26-34')}{hand(152, 114)}</G>;
     default:
-      return <G>{[sleeve('M140 186q10 20 8 40', 'r'), sleeve('M60 186q-10 20-8 40', 'l')]}</G>;
+      return <G>{restL}{restR}</G>;
   }
 }
 
+/* --------------------------------- extras -------------------------------- */
+
+function Accessory({ id }: { id: number }) {
+  switch (ACCESSORIES[id]) {
+    case 'Round glasses':
+      return (
+        <G stroke={ink} strokeWidth={3} fill="#FFFFFF" fillOpacity={0.18}>
+          <Circle cx={80} cy={98} r={14} />
+          <Circle cx={120} cy={98} r={14} />
+          <Path d="M94 97h12" fill="none" />
+        </G>
+      );
+    case 'Heart glasses':
+      return (
+        <G fill="#FF6F61" fillOpacity={0.35} stroke="#E2513F" strokeWidth={3} strokeLinejoin="round">
+          <Path d="M80 112 66 98c-6-7 0-17 8-14 3 1 5 3 6 5 1-2 3-4 6-5 8-3 14 7 8 14z" />
+          <Path d="M120 112l-14-14c-6-7 0-17 8-14 3 1 5 3 6 5 1-2 3-4 6-5 8-3 14 7 8 14z" />
+          <Path d="M94 94h12" fill="none" />
+        </G>
+      );
+    case 'Flower':
+      return (
+        <G transform="translate(136 64)">
+          {[0, 72, 144, 216, 288].map((r) => (
+            <Ellipse key={r} cx={0} cy={-8} rx={5.5} ry={8} fill="#FF6F61" transform={`rotate(${r})`} />
+          ))}
+          <Circle r={5} fill="#FFC93F" />
+        </G>
+      );
+    case 'Headband':
+      return <Path d="M54 80c22-28 70-28 92 0" stroke="#FF6F61" strokeWidth={8} strokeLinecap="round" fill="none" />;
+    case 'Bow tie':
+      return (
+        <G>
+          <Path d="M100 146 84 136v20zM100 146l16-10v20z" fill="#FF6F61" />
+          <Circle cx={100} cy={146} r={4.5} fill="#E2513F" />
+        </G>
+      );
+    case 'Star earrings':
+      return (
+        <G fill="#FFC93F">
+          <Path d="m50 116 2.5 5 5.5.5-4 3.8 1 5.4-5-2.7-5 2.7 1-5.4-4-3.8 5.5-.5z" />
+          <Path d="m150 116 2.5 5 5.5.5-4 3.8 1 5.4-5-2.7-5 2.7 1-5.4-4-3.8 5.5-.5z" />
+        </G>
+      );
+    case 'Freckles':
+      return (
+        <G fill="#B9733F" opacity={0.6}>
+          {[[68, 110], [74, 114], [66, 116], [132, 110], [126, 114], [134, 116]].map(([x, y], i) => (
+            <Circle key={i} cx={x} cy={y} r={1.6} />
+          ))}
+        </G>
+      );
+    default:
+      return null;
+  }
+}
+
+function Hat({ id }: { id: number }) {
+  switch (HATS[id]) {
+    case 'Cap':
+      return (
+        <G>
+          <Path d="M50 80C50 26 150 26 150 80z" fill="#FF6F61" />
+          <Path d="M118 76q40-8 56 6-24 8-58 4z" fill="#E2513F" />
+          <Path d="M100 32v46" stroke="#E2513F" strokeWidth={3} />
+          <Circle cx={100} cy={32} r={5} fill="#E2513F" />
+        </G>
+      );
+    case 'Crown':
+      return (
+        <G>
+          <Path d="M62 58 68 20l18 20 14-28 14 28 18-20 6 38z" fill="#FFC93F" stroke="#F29A12" strokeWidth={3} strokeLinejoin="round" />
+          <Circle cx={100} cy={44} r={5} fill="#FF6F61" />
+          <Circle cx={78} cy={48} r={3.5} fill="#3D57C8" />
+          <Circle cx={122} cy={48} r={3.5} fill="#3FB28F" />
+        </G>
+      );
+    case 'Beanie':
+      return (
+        <G>
+          <Path d="M50 82C50 22 150 22 150 82z" fill="#3D57C8" />
+          <Rect x={46} y={70} width={108} height={18} rx={9} fill="#2F47A8" />
+          {[60, 76, 92, 108, 124, 140].map((x) => (
+            <Path key={x} d={`M${x} 72v14`} stroke="#5E78E3" strokeWidth={3} strokeLinecap="round" />
+          ))}
+          <Circle cx={100} cy={22} r={11} fill="#FFFFFF" />
+        </G>
+      );
+    case 'Wizard hat':
+      return (
+        <G>
+          <Path d="M58 66Q100 52 142 66L108 2z" fill="#8A63D2" />
+          <Ellipse cx={100} cy={66} rx={60} ry={10} fill="#6E4BB8" />
+          <Path d="m104 26 2.5 5 5.5.8-4 3.9.9 5.4-4.9-2.6-4.9 2.6.9-5.4-4-3.9 5.5-.8z" fill="#FFC93F" />
+          <Circle cx={88} cy={48} r={2.5} fill="#FFC93F" />
+          <Circle cx={120} cy={52} r={2} fill="#FFC93F" />
+        </G>
+      );
+    case 'Headphones':
+      return (
+        <G>
+          <Path d="M46 100C40 22 160 22 154 100" stroke="#1F2A56" strokeWidth={8} strokeLinecap="round" fill="none" />
+          <Rect x={34} y={86} width={18} height={32} rx={9} fill="#FF6F61" />
+          <Rect x={148} y={86} width={18} height={32} rx={9} fill="#FF6F61" />
+        </G>
+      );
+    case 'Flower crown':
+      return (
+        <G>
+          <Path d="M54 70c24-22 68-22 92 0" stroke="#3FB28F" strokeWidth={4} fill="none" strokeLinecap="round" />
+          {[[58, 66, '#FF6F61'], [76, 54, '#FFC93F'], [100, 49, '#F27BB0'], [124, 54, '#FFC93F'], [142, 66, '#FF6F61']].map(([x, y, c], i) => (
+            <G key={i}>
+              <Circle cx={x as number} cy={y as number} r={8} fill={c as string} />
+              <Circle cx={x as number} cy={y as number} r={3} fill="#FFFFFF" />
+            </G>
+          ))}
+        </G>
+      );
+    case 'Explorer hat':
+      return (
+        <G>
+          <Ellipse cx={100} cy={70} rx={68} ry={13} fill="#C9A26A" />
+          <Path d="M58 70C58 28 142 28 142 70z" fill="#DDBB82" />
+          <Rect x={58} y={58} width={84} height={10} rx={4} fill="#8B6A3E" />
+        </G>
+      );
+    default:
+      return null;
+  }
+}
+
+function Eyes({ style, blink, gaze }: { style: number; blink: boolean; gaze: { x: number; y: number } }) {
+  if (blink) {
+    return (
+      <G>
+        <Path d="M71 99q9 5 18 0" stroke={ink} strokeWidth={3.6} strokeLinecap="round" fill="none" />
+        <Path d="M111 99q9 5 18 0" stroke={ink} strokeWidth={3.6} strokeLinecap="round" fill="none" />
+      </G>
+    );
+  }
+  const eye = (cx: number) => (
+    <G key={cx}>
+      <Ellipse cx={cx} cy={98} rx={9} ry={10.5} fill="#FFFFFF" />
+      <Circle cx={cx + gaze.x} cy={99 + gaze.y} r={6} fill={ink} />
+      <Circle cx={cx + 2.2 + gaze.x} cy={96.2 + gaze.y} r={style === 2 ? 2.6 : 2} fill="#FFFFFF" />
+      {style === 2 && <Circle cx={cx - 2 + gaze.x} cy={102 + gaze.y} r={1.2} fill="#FFFFFF" />}
+    </G>
+  );
+  return (
+    <G>
+      {eye(80)}
+      {eye(120)}
+      {style === 1 && (
+        <G stroke={ink} strokeWidth={2.4} strokeLinecap="round">
+          <Path d="M71 92l-4-3M74 89l-2-4" />
+          <Path d="M129 92l4-3M126 89l2-4" />
+        </G>
+      )}
+    </G>
+  );
+}
+
+/* ---------------------------------- main --------------------------------- */
+
+export type TeacherLook = Pick<TeacherIdentity, 'skin' | 'hairStyle' | 'hairColor' | 'outfit' | 'outfitColor' | 'accessory' | 'hat' | 'eyes'>;
+
 export interface TeacherProps {
-  identity: Pick<TeacherIdentity, 'skin' | 'hairStyle' | 'hairColor' | 'outfit' | 'outfitColor' | 'accessory'>;
+  identity: TeacherLook;
   pose?: Pose;
   speaking?: boolean;
   size?: number;
   reduceMotion?: boolean;
+  /** Frozen render: no timers, no animation. For thumbnails. */
+  still?: boolean;
+  /** 'head' frames the head and shoulders (thumbnails for hair, eyes, hats). */
+  crop?: 'full' | 'head';
 }
 
 function restingMouth(pose: Pose): MouthShape {
-  return pose === 'celebrate' ? 'grin' : pose === 'think' || pose === 'listen' ? 'small' : pose === 'oops' ? 'o' : 'smile';
+  return pose === 'celebrate' || pose === 'wave' ? 'grin' : pose === 'think' || pose === 'listen' ? 'small' : pose === 'oops' ? 'o' : 'smile';
 }
 
-export function Teacher({ identity, pose = 'idle', speaking = false, size = 220, reduceMotion = false }: TeacherProps) {
+export function Teacher({ identity, pose = 'idle', speaking = false, size = 220, reduceMotion = false, still = false, crop = 'full' }: TeacherProps) {
   const skin = SKIN_TONES[identity.skin % SKIN_TONES.length]!;
   const hair = HAIR_COLORS[identity.hairColor % HAIR_COLORS.length]!;
-  const outfitColor = OUTFIT_COLORS[identity.outfitColor % OUTFIT_COLORS.length]!;
+  const cloth = OUTFIT_COLORS[identity.outfitColor % OUTFIT_COLORS.length]!;
+  const eyesStyle = identity.eyes ?? 0;
 
   const [blink, setBlink] = useState(false);
   const [mouthFrame, setMouthFrame] = useState<MouthShape>('smile');
+  const [waveUp, setWaveUp] = useState(false);
 
-  // Blinking: random intervals, double blink sometimes.
   useEffect(() => {
+    if (still) return;
     let alive = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const schedule = () => {
-      timer = setTimeout(() => {
-        if (!alive) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(() => alive && fn(), ms));
+    const schedule = () =>
+      later(() => {
         setBlink(true);
-        setTimeout(() => alive && setBlink(false), 130);
+        later(() => setBlink(false), 130);
         if (Math.random() < 0.2) {
-          setTimeout(() => alive && setBlink(true), 260);
-          setTimeout(() => alive && setBlink(false), 380);
+          later(() => setBlink(true), 260);
+          later(() => setBlink(false), 380);
         }
         schedule();
       }, 2500 + Math.random() * 3000);
-    };
     schedule();
     return () => {
       alive = false;
-      clearTimeout(timer);
+      timers.forEach(clearTimeout);
     };
-  }, []);
+  }, [still]);
 
-  // Lip flap while speaking.
   useEffect(() => {
-    if (!speaking) return;
+    if (!speaking || still) return;
     const frames: MouthShape[] = ['open', 'small', 'wide', 'o', 'small', 'open', 'flat'];
     let i = 0;
     const id = setInterval(() => {
@@ -281,83 +482,79 @@ export function Teacher({ identity, pose = 'idle', speaking = false, size = 220,
       setMouthFrame(frames[i]!);
     }, 115);
     return () => clearInterval(id);
-  }, [speaking, pose]);
+  }, [speaking, still]);
 
-  // Body motion.
+  useEffect(() => {
+    if (pose !== 'wave' || still || reduceMotion) return;
+    const id = setInterval(() => setWaveUp((w) => !w), 260);
+    return () => clearInterval(id);
+  }, [pose, still, reduceMotion]);
+
   const breathe = useSharedValue(0);
   const lift = useSharedValue(0);
   const tilt = useSharedValue(0);
   useEffect(() => {
-    if (reduceMotion) return;
-    breathe.value = withRepeat(withTiming(1, { duration: 1900, easing: Easing.inOut(Easing.sin) }), -1, true);
+    if (reduceMotion || still) return;
+    breathe.set(withRepeat(withTiming(1, { duration: 1900, easing: Easing.inOut(Easing.sin) }), -1, true));
     return () => cancelAnimation(breathe);
-  }, [breathe, reduceMotion]);
+  }, [breathe, reduceMotion, still]);
   useEffect(() => {
-    if (reduceMotion) {
-      lift.value = 0;
-      tilt.value = 0;
+    if (reduceMotion || still) {
+      lift.set(0);
+      tilt.set(0);
       return;
     }
     if (pose === 'celebrate') {
-      lift.value = withSequence(withSpring(-22, { damping: 6, stiffness: 220 }), withSpring(0, { damping: 9 }));
+      lift.set(withSequence(withTiming(-24, { duration: 220, easing: Easing.bezier(0.23, 1, 0.32, 1) }), withSpring(0, { duration: 500, dampingRatio: 0.5 })));
     } else if (pose === 'oops') {
-      lift.value = withSequence(withTiming(4, { duration: 120 }), withSpring(0));
+      lift.set(withSequence(withTiming(4, { duration: 120 }), withSpring(0, { duration: 400, dampingRatio: 0.7 })));
     }
-    tilt.value = withSpring(pose === 'think' ? -5 : pose === 'listen' ? 4 : pose === 'point' ? 3 : 0, { damping: 12 });
-  }, [pose, lift, tilt, reduceMotion]);
+    tilt.set(withSpring(pose === 'think' ? -5 : pose === 'listen' ? 5 : pose === 'point' ? 3 : pose === 'wave' ? -3 : 0, { duration: 400, dampingRatio: 0.8 }));
+  }, [pose, lift, tilt, reduceMotion, still]);
 
   const style = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: lift.value + breathe.value * -2 },
-      { rotate: `${tilt.value}deg` },
-      { scaleY: 1 + breathe.value * 0.012 },
-    ],
+    transform: [{ translateY: lift.get() + breathe.get() * -2 }, { rotate: `${tilt.get()}deg` }, { scaleY: 1 + breathe.get() * 0.012 }],
   }));
 
-  const gaze = pose === 'point' ? { x: 3, y: 1 } : pose === 'think' ? { x: -2, y: -3 } : { x: 0, y: 0 };
-  const browLift = pose === 'think' || pose === 'oops' ? -4 : pose === 'celebrate' ? -3 : 0;
+  const gaze = pose === 'point' ? { x: 3, y: 1 } : pose === 'think' ? { x: -2, y: -3 } : pose === 'listen' ? { x: 2, y: 0 } : { x: 0, y: 0 };
+  const browLift = pose === 'think' || pose === 'oops' ? -4 : pose === 'celebrate' || pose === 'wave' ? -3 : 0;
   const w = size;
-  const h = (size * 240) / 200;
+  const h = crop === 'head' ? (size * 150) / 150 : (size * 240) / 200;
+  const viewBox = crop === 'head' ? '18 -12 164 164' : '0 0 200 240';
 
   return (
     <Animated.View style={[{ width: w, height: h }, style]} accessibilityRole="image" accessibilityLabel="Leon, your AI teacher">
-      <Svg width={w} height={h} viewBox="0 0 200 240">
+      <Svg width={w} height={h} viewBox={viewBox}>
+        <Ellipse cx={100} cy={234} rx={48} ry={5.5} fill="#1F2A56" opacity={0.12} />
+        {identity.outfit === 5 && <Cape cloth={cloth} />}
         <HairBack style={identity.hairStyle} color={hair} />
-        <Outfit outfit={identity.outfit} color={outfitColor} />
-        <Arms pose={pose} skin={skin} color={outfitColor} />
-        <Rect x={90} y={140} width={20} height={26} rx={8} fill={skin.shade} />
-        <Ellipse cx={62} cy={100} rx={8} ry={11} fill={skin.shade} />
-        <Ellipse cx={138} cy={100} rx={8} ry={11} fill={skin.shade} />
-        <Ellipse cx={100} cy={96} rx={38} ry={46} fill={skin.base} />
-        <Path d="M128 66c10 14 12 36 4 54-6 14-18 22-32 22 20-10 30-40 28-76z" fill={skin.shade} opacity={0.5} />
-        <Ellipse cx={78} cy={112} rx={8} ry={5} fill="#FF8C8C" opacity={0.35} />
-        <Ellipse cx={122} cy={112} rx={8} ry={5} fill="#FF8C8C" opacity={0.35} />
-        {/* eyes */}
-        {blink ? (
-          <G>
-            <Path d="M77 97q7 4 14 0" stroke={ink} strokeWidth={3.4} strokeLinecap="round" fill="none" />
-            <Path d="M109 97q7 4 14 0" stroke={ink} strokeWidth={3.4} strokeLinecap="round" fill="none" />
-          </G>
-        ) : (
-          <G>
-            <Ellipse cx={84} cy={96} rx={7} ry={8.5} fill="#FFFFFF" />
-            <Ellipse cx={116} cy={96} rx={7} ry={8.5} fill="#FFFFFF" />
-            <Circle cx={84 + gaze.x} cy={97 + gaze.y} r={4.6} fill={ink} />
-            <Circle cx={116 + gaze.x} cy={97 + gaze.y} r={4.6} fill={ink} />
-            <Circle cx={85.6 + gaze.x} cy={95 + gaze.y} r={1.5} fill="#FFFFFF" />
-            <Circle cx={117.6 + gaze.x} cy={95 + gaze.y} r={1.5} fill="#FFFFFF" />
+        <Legs outfit={identity.outfit} cloth={cloth} />
+        <Outfit outfit={identity.outfit} cloth={cloth} />
+        <Arms pose={pose} skin={skin} cloth={cloth} outfit={identity.outfit} waveUp={waveUp} />
+        <Ellipse cx={50} cy={102} rx={8.5} ry={11} fill={skin.shade} />
+        <Ellipse cx={150} cy={102} rx={8.5} ry={11} fill={skin.shade} />
+        <Ellipse cx={100} cy={94} rx={50} ry={47} fill={skin.base} />
+        <Path d="M136 64c12 16 14 40 4 58-8 14-22 20-36 20 24-12 36-44 32-78z" fill={skin.shade} opacity={0.45} />
+        <Ellipse cx={70} cy={114} rx={9} ry={5.5} fill="#FF8C8C" opacity={0.4} />
+        <Ellipse cx={130} cy={114} rx={9} ry={5.5} fill="#FF8C8C" opacity={0.4} />
+        <Eyes style={eyesStyle} blink={blink} gaze={gaze} />
+        {eyesStyle === 3 && !blink && (
+          <G fill={skin.base}>
+            <Path d="M70 93q10-8 20 0v-8H70z" />
+            <Path d="M110 93q10-8 20 0v-8h-20z" />
           </G>
         )}
-        <Path d={`M76 ${82 + browLift}q8 -5 16 -1`} stroke={hair.base} strokeWidth={4} strokeLinecap="round" fill="none" />
-        <Path d={`M108 ${81 + (pose === 'think' ? browLift - 2 : browLift)}q8 -4 16 1`} stroke={hair.base} strokeWidth={4} strokeLinecap="round" fill="none" />
-        <Path d="M98 104q2 4 5 2" stroke={skin.shade} strokeWidth={3} strokeLinecap="round" fill="none" />
-        <Mouth shape={speaking ? mouthFrame : restingMouth(pose)} />
+        <Path d={`M70 ${81 + browLift}q10-6 20-1`} stroke={hair.base} strokeWidth={4.2} strokeLinecap="round" fill="none" />
+        <Path d={`M110 ${80 + (pose === 'think' ? browLift - 2 : browLift)}q10-5 20 1`} stroke={hair.base} strokeWidth={4.2} strokeLinecap="round" fill="none" />
+        <Path d="M97 107q3 4 6 1" stroke={skin.shade} strokeWidth={3} strokeLinecap="round" fill="none" />
+        <Mouth shape={speaking && !still ? mouthFrame : restingMouth(pose)} />
         <HairFront style={identity.hairStyle} color={hair} />
         <Accessory id={identity.accessory} />
+        <Hat id={identity.hat ?? 0} />
         {pose === 'think' && (
           <G>
-            <Circle cx={160} cy={52} r={5} fill="#FFFFFF" />
-            <Circle cx={172} cy={36} r={8} fill="#FFFFFF" />
+            <Circle cx={166} cy={56} r={5} fill="#FFFFFF" />
+            <Circle cx={178} cy={38} r={8} fill="#FFFFFF" />
           </G>
         )}
       </Svg>

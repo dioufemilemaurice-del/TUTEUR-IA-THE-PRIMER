@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 
 import { DEFAULT_IDENTITY } from '@/core/memory/schema';
 import { speak } from '@/services/voice';
@@ -14,7 +14,7 @@ import { goHome } from '@/ui/navigation';
 import { colors, fonts, space } from '@/ui/theme';
 
 const LINES = [
-  "Hi! I'm Leon. I'm your personal teacher — an AI teacher.",
+  "Hi! I'm Leon. I'm your very own teacher.",
   "Together, we're going to discover lots of things: letters, sounds, words, numbers…",
   'But first, let’s get to know each other. Can you find a grown-up to help set me up?',
 ];
@@ -23,12 +23,17 @@ export default function Welcome() {
   const { household, learner } = useLeon();
   const [line, setLine] = useState(-1);
   const [speaking, setSpeaking] = useState(false);
-  const [pose, setPose] = useState<Pose>('idle');
-  const rise = useSharedValue(260);
+  const [pose, setPose] = useState<Pose>('wave');
+  const reduced = useReducedMotion();
+  // Leon hops up onto the meadow once: the one authored entrance of the app.
+  const rise = useSharedValue(0);
   useEffect(() => {
-    rise.value = withDelay(250, withSpring(0, { damping: 11, stiffness: 90 }));
-  }, [rise]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: rise.value }] }));
+    rise.set(withDelay(250, reduced ? withTiming(1, { duration: 300 }) : withSpring(1, { duration: 700, dampingRatio: 0.62 })));
+  }, [rise, reduced]);
+  const style = useAnimatedStyle(() => {
+    const v = rise.get();
+    return reduced ? { opacity: v } : { opacity: Math.min(1, v * 2), transform: [{ translateY: (1 - v) * 220 }] };
+  });
 
   const greet = async () => {
     for (let i = 0; i < LINES.length; i++) {
@@ -54,7 +59,7 @@ export default function Welcome() {
       <View style={styles.stage}>
         {line >= 0 && <Bubble text={LINES[line]!} testID="welcome-bubble" />}
         <Animated.View style={style}>
-          <Teacher identity={DEFAULT_IDENTITY} pose={pose} speaking={speaking} size={230} />
+          <Teacher identity={DEFAULT_IDENTITY} pose={pose} speaking={speaking} size={240} reduceMotion={reduced} />
         </Animated.View>
       </View>
       <View style={styles.actions}>

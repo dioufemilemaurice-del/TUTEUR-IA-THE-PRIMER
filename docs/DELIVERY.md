@@ -1,4 +1,6 @@
-# Delivery report — v0.1.0 (2026-12-03)
+# Delivery report — v0.2.0 (2026-12-03)
+
+v0.2 redesigns the look and feel: a new Leon, a studio where the child builds their own Leon, and a playful grown-up onboarding. See PROGRESS.md.
 
 ## 1. What you can open now
 **Web demo on your phone (private):** https://claude.ai/artifact/QA2RpUtKTx54ySRA97dedy
@@ -20,7 +22,7 @@ node scripts/build-artifact.mjs dist-single dist-artifact/index.html
 ## 2. What works (verified)
 | Area | Evidence |
 |---|---|
-| Full onboarding → placement → golden reading → mistake → new explanation → restart → accurate recall → golden math with drag → journey → library → parent dashboard → export → delete all | Playwright E2E, 2/2 pass |
+| Intro slides → gate → privacy → child → goal → hand-off → child's studio → placement → golden reading → mistake → new explanation → restart → accurate recall → golden math with drag → journey → library → parent dashboard → export → delete all | Playwright E2E, 2/2 pass |
 | Agent, memory, continuity, model switch, fallback, BKT, canvas contract, safety filters, migration | 37/37 Vitest pass |
 | Gateway contract, CORS, size cap, rate limit, timeout, answer-leak rejection | Gateway tests with fake models |
 | Gateway → real Anthropic API | The built gateway reached the API with a dummy key and got `AuthenticationError`, reported as an honest 502. A real response has **not** been obtained. |

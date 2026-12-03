@@ -18,6 +18,9 @@ export interface TeacherIdentity {
   outfit: number;
   outfitColor: number;
   accessory: number;
+  /** Optional (added in v0.2 without a schema bump): 0 = none / default. */
+  hat?: number;
+  eyes?: number;
   voice: 'warm' | 'bright' | 'calm';
   style: 'playful' | 'calm' | 'curious';
 }
@@ -126,6 +129,8 @@ export const DEFAULT_IDENTITY: TeacherIdentity = {
   outfit: 0,
   outfitColor: 0,
   accessory: 1,
+  hat: 0,
+  eyes: 0,
   voice: 'warm',
   style: 'playful',
 };

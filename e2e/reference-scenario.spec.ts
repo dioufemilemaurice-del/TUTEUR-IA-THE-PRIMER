@@ -28,9 +28,10 @@ async function stubSpeech(page: Page) {
 }
 
 async function passGate(page: Page) {
-  const q = await page.getByText(/What is \w+ times \w+\?/).textContent();
-  const [, a, b] = /What is (\w+) times (\w+)/.exec(q ?? '')!;
-  const answer = String(WORDS.indexOf(a!) * WORDS.indexOf(b!));
+  const q = await page.getByText(/(What is \w+ times \w+\?|Combien font \d+ fois \d+)/).textContent();
+  const [, a, b] = /(?:What is|Combien font) (\w+) (?:times|fois) (\w+)/.exec(q ?? '')!;
+  const num = (w: string) => (/^\d+$/.test(w) ? Number(w) : WORDS.indexOf(w));
+  const answer = String(num(a!) * num(b!));
   for (const d of answer) await page.getByTestId(`key-${d}`).click();
 }
 
@@ -52,8 +53,13 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
   await page.screenshot({ path: `${SHOTS}/02-leon-greets.png` });
   await page.getByTestId('grown-up').click();
 
+  await expect(page.getByTestId('intro-next')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/03-onboarding-intro.png` });
+  await page.getByTestId('intro-next').click();
+  await page.getByTestId('intro-skip').click();
+
   await expect(page.getByTestId('parent-gate')).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}/03-parent-gate.png` });
+  await page.screenshot({ path: `${SHOTS}/03b-parent-gate.png` });
   await passGate(page);
   await expect(page.getByTestId('consent-continue')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/04-consent.png`, fullPage: true });
@@ -62,14 +68,20 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
   await page.getByTestId('child-name').fill('Ada');
   await page.getByTestId('age-4-5').click();
   await page.getByTestId('lang-en').click();
+  await page.screenshot({ path: `${SHOTS}/04b-child.png` });
   await page.getByTestId('child-continue').click();
-
-  await page.getByTestId('tab-hair').click();
-  await page.getByTestId('hair-4').click();
-  await page.screenshot({ path: `${SHOTS}/05-teacher-customizer.png` });
-  await page.getByTestId('teacher-continue').click();
   await page.getByTestId('goal-reading').click();
   await page.getByTestId('goal-start').click();
+  await expect(page.getByTestId('handoff-go')).toBeVisible();
+  await page.getByTestId('handoff-go').click();
+
+  // The child builds their own Leon (picture-only studio)
+  await expect(page.getByTestId('studio-done')).toBeVisible();
+  await page.getByTestId('opt-hairStyle-4').click();
+  await page.getByTestId('tab-hat').click();
+  await page.getByTestId('opt-hat-2').click();
+  await page.screenshot({ path: `${SHOTS}/05-studio.png` });
+  await page.getByTestId('studio-done').click();
 
   // Placement (first interactive assessment)
   await answer(page, 'moon');
@@ -170,12 +182,16 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
 test('French learner gets the French programme', async ({ page }) => {
   await stubSpeech(page);
   await page.goto('/setup');
+  await page.getByTestId('ui-fr').click();
+  await expect(page.getByText('Voici Léon')).toBeVisible();
+  await page.getByTestId('intro-skip').click();
   await passGate(page);
   await page.getByTestId('consent-continue').click();
-  await page.getByTestId('lang-fr').click();
   await page.getByTestId('child-continue').click();
-  await page.getByTestId('teacher-default').click();
   await page.getByTestId('goal-start').click();
+  await page.getByTestId('handoff-go').click();
+  await page.getByTestId('studio-surprise').click();
+  await page.getByTestId('studio-done').click();
   await answer(page, 'pineapple');
   await answer(page, 'n4');
   await page.getByTestId('lesson-done').click();

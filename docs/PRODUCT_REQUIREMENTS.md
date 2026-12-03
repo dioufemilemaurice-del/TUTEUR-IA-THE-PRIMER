@@ -8,7 +8,7 @@ Status column: **Done** = implemented and covered by an automated test; **Partia
 | 2 | Parent gate before setup/settings/data | Done | `src/ui/ParentGate.tsx` (multiplication question in words) |
 | 3 | Consent: voice processing and cloud AI separate, cloud AI off by default | Done | `setup.tsx`. Privacy notice is a **draft** and needs legal review. |
 | 4 | Child profile: name, age band, language (EN/FR) | Done | `setup.tsx` |
-| 5 | Teacher customisation: skin, hair, clothes, accessory, voice | Done | `TeacherCustomizer.tsx` |
+| 5 | Teacher customisation, chosen by the child: skin, hair style and colour, eyes, hat, clothes and colour, extras, voice | Done | `src/app/studio.tsx` |
 | 6 | Goal choice and placement assessment | Done | `PLACEMENT`, `PLACEMENT_FR` |
 | 7 | First real lesson after setup | Done | Golden reading / golden math |
 | 8 | Teacher states: breathe, blink, listen, talk, think, point, encourage, celebrate, oops | Done | `avatar/Teacher.tsx` |

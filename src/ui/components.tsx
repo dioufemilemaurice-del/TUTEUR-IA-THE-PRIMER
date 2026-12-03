@@ -1,12 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import type { PictureId } from '@/core/curriculum/content';
 import { Picture } from './illustrations';
+import { DURATION, EASE_OUT } from './motion';
 import { colors, fonts, radius, shadow, space, TOUCH } from './theme';
 
 export function tap() {
@@ -21,23 +22,34 @@ export function Screen({ children, style, tint = colors.sky }: { children: React
   );
 }
 
-/** Pressable that squashes on touch — the one motion signature for every control. */
-export function Squish({ onPress, children, style, disabled, label, testID }: { onPress?: () => void; children: React.ReactNode; style?: StyleProp<ViewStyle>; disabled?: boolean; label?: string; testID?: string }) {
+export function select() {
+  if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {});
+}
+
+/**
+ * Pressable with the one press signature for every control: scale to 0.97 on
+ * press-in (120 ms, strong ease-out), back on release. Feedback on press-in,
+ * commit on press-out. `pressScale` lets big tiles squash a little more.
+ */
+export function Squish({ onPress, children, style, disabled, label, testID, pressScale = 0.97, haptic = 'tap', selected }: { onPress?: () => void; children: React.ReactNode; style?: StyleProp<ViewStyle>; disabled?: boolean; label?: string; testID?: string; pressScale?: number; haptic?: 'tap' | 'select' | 'none'; selected?: boolean }) {
   const s = useSharedValue(1);
-  const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  const a = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: !!disabled, selected }}
       disabled={disabled}
       testID={testID}
-      onPressIn={() => s.set(withSpring(0.94, { damping: 15, stiffness: 400 }))}
-      onPressOut={() => s.set(withSpring(1, { damping: 10 }))}
-      onPress={() => {
-        tap();
-        onPress?.();
+      hitSlop={6}
+      pressRetentionOffset={12}
+      onPressIn={() => {
+        s.set(withTiming(pressScale, { duration: DURATION.press, easing: EASE_OUT }));
+        if (haptic === 'tap') tap();
+        else if (haptic === 'select') select();
       }}
+      onPressOut={() => s.set(withTiming(1, { duration: DURATION.release, easing: EASE_OUT }))}
+      onPress={() => onPress?.()}
     >
       <Animated.View style={[style, a, disabled && { opacity: 0.45 }]}>{children}</Animated.View>
     </Pressable>

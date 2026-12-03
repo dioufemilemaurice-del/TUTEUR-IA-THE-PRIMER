@@ -14,6 +14,8 @@ export const SKIN_TONES = [
   { base: '#BF7E55', shade: '#A26541', label: 'Caramel' },
   { base: '#8C5A3B', shade: '#74472D', label: 'Cocoa' },
   { base: '#5E3B27', shade: '#4A2D1D', label: 'Ebony' },
+  { base: '#FFD2C2', shade: '#F0B39F', label: 'Rose' },
+  { base: '#C99B6D', shade: '#AE7F53', label: 'Olive' },
 ] as const;
 
 export const HAIR_COLORS = [
@@ -23,10 +25,13 @@ export const HAIR_COLORS = [
   { base: '#E9B54C', shine: '#F7D27C', label: 'Sunny' },
   { base: '#C7CCD8', shine: '#E6E9F0', label: 'Silver' },
   { base: '#3D57C8', shine: '#6079E0', label: 'Ocean' },
+  { base: '#F27BB0', shine: '#F9A6CB', label: 'Bubblegum' },
+  { base: '#3FB28F', shine: '#6FD0B0', label: 'Mint' },
+  { base: '#8A63D2', shine: '#A98AE4', label: 'Grape' },
 ] as const;
 
-export const HAIR_STYLES = ['Curly cloud', 'Short crop', 'Top bun', 'Long waves', 'Twin puffs', 'Shaved'] as const;
-export const OUTFITS = ['Star sweater', 'Overalls', 'Cardigan', 'Hoodie'] as const;
+export const HAIR_STYLES = ['Curly cloud', 'Short crop', 'Top bun', 'Long waves', 'Twin puffs', 'Buzz cut', 'Ponytail', 'Spiky'] as const;
+export const OUTFITS = ['Star tee', 'Overalls', 'Cardigan', 'Hoodie', 'Stripes', 'Hero cape'] as const;
 export const OUTFIT_COLORS = [
   { base: '#FFB938', shade: '#E89A16', label: 'Marigold' },
   { base: '#2F4BB8', shade: '#22388C', label: 'Indigo' },
@@ -34,8 +39,13 @@ export const OUTFIT_COLORS = [
   { base: '#4FA865', shade: '#3B8A50', label: 'Meadow' },
   { base: '#7B5CC4', shade: '#5F44A3', label: 'Plum' },
   { base: '#2BA7B8', shade: '#1E8796', label: 'Lagoon' },
+  { base: '#4DB3F0', shade: '#2E93D1', label: 'Sky' },
+  { base: '#D6457A', shade: '#B3305F', label: 'Berry' },
 ] as const;
-export const ACCESSORIES = ['None', 'Round glasses', 'Flower', 'Headband', 'Bow tie', 'Star earrings'] as const;
+export const ACCESSORIES = ['None', 'Round glasses', 'Flower', 'Headband', 'Bow tie', 'Star earrings', 'Freckles', 'Heart glasses'] as const;
+/** Hats sit on top of any hairstyle. Index 0 = no hat. */
+export const HATS = ['None', 'Cap', 'Crown', 'Beanie', 'Wizard hat', 'Headphones', 'Flower crown', 'Explorer hat'] as const;
+export const EYES = ['Round', 'Lashes', 'Sparkly', 'Sleepy'] as const;
 
 export const VOICES = [
   { id: 'warm', label: 'Warm', pitch: 1.0, rate: 0.9 },
@@ -43,4 +53,4 @@ export const VOICES = [
   { id: 'calm', label: 'Calm', pitch: 0.9, rate: 0.82 },
 ] as const;
 
-export type Pose = 'idle' | 'listen' | 'talk' | 'think' | 'point' | 'encourage' | 'celebrate' | 'oops';
+export type Pose = 'idle' | 'listen' | 'talk' | 'think' | 'point' | 'encourage' | 'celebrate' | 'oops' | 'wave';
