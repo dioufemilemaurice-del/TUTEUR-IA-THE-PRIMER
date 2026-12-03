@@ -188,7 +188,7 @@ export function generateItem(skill: SkillDefinition, locale: Locale, rnd: () => 
       id,
       skillId: skill.id,
       kind: 'count',
-      prompt: 'How many stars?',
+      prompt: fr ? "Combien d'étoiles ?" : 'How many stars?',
       choices: shuffle([k, k === 1 ? 3 : k - 1, k + 1], rnd).map(n),
       answer: `n${k}`,
       setup: [{ type: 'clear_scene' }, { type: 'show_objects', id: 'stars', object: 'star', count: k, group: 'center', draggable: false }],
@@ -206,7 +206,7 @@ export function generateItem(skill: SkillDefinition, locale: Locale, rnd: () => 
       id,
       skillId: skill.id,
       kind: 'choice',
-      prompt: `${a} and ${b} more. How many?`,
+      prompt: fr ? `${a}, et encore ${b}. Combien en tout ?` : `${a} and ${b} more. How many?`,
       choices: shuffle([sum, sum - 1, sum + 1], rnd).map(n),
       answer: `n${sum}`,
       setup: visual

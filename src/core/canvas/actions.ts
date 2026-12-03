@@ -29,7 +29,7 @@ export const ActionSchemas = {
   say: z.strictObject({
     type: z.literal('say'),
     text: shortText,
-    pose: z.enum(['talk', 'point', 'encourage', 'think', 'celebrate', 'oops']).optional(),
+    pose: z.enum(['talk', 'listen', 'point', 'encourage', 'think', 'celebrate', 'oops']).optional(),
   }),
   clear_scene: z.strictObject({ type: z.literal('clear_scene') }),
   set_teacher_pose: z.strictObject({
@@ -170,6 +170,7 @@ export const CanvasAction = z.discriminatedUnion('type', [
   ActionSchemas.assess_response,
   ActionSchemas.update_mastery,
 ]);
+// eslint-disable-next-line @typescript-eslint/no-redeclare -- zod schema and its inferred type share one name on purpose
 export type CanvasAction = z.infer<typeof CanvasAction>;
 export type ActionOf<T extends ActionType> = Extract<CanvasAction, { type: T }>;
 
@@ -296,7 +297,7 @@ export function describeActionsForModel(): string {
   return [
     `LEON canvas action contract v${ACTION_CONTRACT_VERSION}. Respond ONLY with JSON {"v":"1","actions":[...]}.`,
     'Allowed actions:',
-    '- say {text, pose?: talk|point|encourage|think|celebrate|oops}',
+    '- say {text, pose?: talk|listen|point|encourage|think|celebrate|oops}',
     '- clear_scene {}',
     '- set_teacher_pose {pose: idle|listen|think|point|encourage|celebrate|oops}',
     '- show_objects {id, object: apple|star|block, count 0-10, group: left|right|center, draggable}',

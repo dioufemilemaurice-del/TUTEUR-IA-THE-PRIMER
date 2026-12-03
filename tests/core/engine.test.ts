@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { assessSpokenWord } from '../../src/core/agent/assessment';
 import { buildExplanation, IMPLEMENTED_EXPLANATIONS } from '../../src/core/agent/explanations';
+import type { ExplainTarget } from '../../src/core/agent/lesson-types';
 import { validateModelActions } from '../../src/core/canvas/actions';
 import { STORIES, undecodableWords } from '../../src/core/curriculum/content';
 import { chooseNextSkill, generatePractice, planSession } from '../../src/core/curriculum/engine';
@@ -47,7 +48,7 @@ describe('curriculum', () => {
       { kind: 'add', a: 3, b: 2 },
       { kind: 'count', n: 4 },
       { kind: 'letter', grapheme: 'l', locale: 'fr-FR' },
-    ] as const;
+    ] as ExplainTarget[];
     for (const e of IMPLEMENTED_EXPLANATIONS) {
       for (const t of targets) {
         const actions = buildExplanation(e, t);

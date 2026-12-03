@@ -123,8 +123,9 @@ export function buildRecall(memory: LearnerMemory, now: Date): { text: string; b
     };
   }
   const { succeededWith, struggledWith } = last.summary;
-  const worked = joinList([...new Set(last.skillIds.filter((s) => last.observations.some((o) => o.skillId === s)))].slice(0, 2).map((s) => skillPhrase(s, locale)), locale);
-  const good = succeededWith.filter((s) => !struggledWith.includes(s)).slice(0, 2).map((s) => skillPhrase(s, locale));
+  const workedIds = [...new Set(last.observations.map((o) => o.skillId))];
+  const worked = joinList(workedIds.slice(-2).map((s) => skillPhrase(s, locale)), locale);
+  const good = succeededWith.filter((s) => !struggledWith.includes(s) && workedIds.slice(-2).includes(s)).map((s) => skillPhrase(s, locale));
   const hard = struggledWith.slice(0, 1).map((s) => skillPhrase(s, locale));
   const gap = daysBetween(new Date(last.endedAt ?? last.startedAt), now);
   const when = fr
@@ -132,11 +133,18 @@ export function buildRecall(memory: LearnerMemory, now: Date): { text: string; b
     : gap <= 0 ? 'Earlier today' : gap === 1 ? 'Yesterday' : `${gap} days ago`;
   const parts: string[] = [];
   parts.push(fr ? `Re-bonjour ! ${when}, on a travaillé ${worked}.` : `Welcome back! ${when}, we worked on ${worked}.`);
-  if (good.length) parts.push(fr ? `Tu as réussi ${joinList(good, locale)} tout seul.` : `You did ${joinList(good, locale)} on your own.`);
+  if (good.length) {
+    const same = good.length === worked.split(/, | and | et /).length && hard.length === 0;
+    parts.push(
+      same
+        ? fr ? 'Tu as tout réussi seul.' : 'You did it all on your own.'
+        : fr ? `Tu as réussi ${joinList(good, locale)} seul.` : `You did ${joinList(good, locale)} on your own.`,
+    );
+  }
   if (hard.length) {
     parts.push(
       fr
-        ? `${hard[0]!.charAt(0).toUpperCase() + hard[0]!.slice(1)}, c’était encore un peu difficile. Aujourd’hui, je vais te le montrer autrement.`
+        ? `${hard[0]!.charAt(0).toUpperCase() + hard[0]!.slice(1)}, c’était encore difficile : aujourd’hui, je te montre autrement.`
         : `${hard[0]!.charAt(0).toUpperCase() + hard[0]!.slice(1)} was still a bit tricky, so today I’ll show you another way.`,
     );
   }

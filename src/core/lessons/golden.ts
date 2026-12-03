@@ -215,6 +215,69 @@ export const GOLDEN_MATH: LessonPlan = {
   ],
 };
 
+/**
+ * First interactive assessment during onboarding: three quick, game-like
+ * items. Results are recorded as real observations that seed the learner model.
+ */
+export const PLACEMENT: LessonPlan = {
+  id: 'placement-v1',
+  title: 'Warm-up game',
+  subject: 'reading',
+  locale: 'en-US',
+  skillIds: ['en.pa.initial-sound', 'en.ls.m', 'math.count.to5'],
+  intro: [
+    { type: 'clear_scene' },
+    { type: 'say', pose: 'talk', text: "Let's play a tiny warm-up game, so I know where to start. There are no wrong answers here — just do your best." },
+  ],
+  items: [
+    { ...GOLDEN_READING.items[0]!, id: 'p1-first-sound', prompt: `Which one starts with ${S.m!.say}?`, answer: 'moon' },
+    {
+      id: 'p2-letter-s',
+      skillId: 'en.ls.s',
+      kind: 'choice',
+      prompt: `Tap the letter that says ${S.s!.say}.`,
+      choices: [
+        { id: 't', label: 't' },
+        { id: 'a', label: 'a' },
+        { id: 's', label: 's' },
+      ],
+      answer: 's',
+      setup: [{ type: 'clear_scene' }],
+      target: { kind: 'letter', grapheme: 's', locale: 'en-US' },
+    },
+    { ...GOLDEN_MATH.items[0]!, id: 'p3-count' },
+  ],
+};
+
+export const PLACEMENT_FR: LessonPlan = {
+  id: 'placement-fr-v1',
+  title: "Jeu d'échauffement",
+  subject: 'reading',
+  locale: 'fr-FR',
+  skillIds: ['fr.ls.a', 'math.count.to5'],
+  intro: [
+    { type: 'clear_scene' },
+    { type: 'say', pose: 'talk', text: 'On fait un petit jeu pour que je sache par où commencer. Fais de ton mieux, il n’y a pas de piège.' },
+  ],
+  items: [
+    {
+      id: 'p1-fr-a',
+      skillId: 'fr.ls.a',
+      kind: 'choice',
+      prompt: 'Quelle image commence par le son de cette lettre ?',
+      choices: [
+        { id: 'melon', picture: 'melon' },
+        { id: 'pineapple', picture: 'pineapple' },
+        { id: 'moon', picture: 'moon' },
+      ],
+      answer: 'pineapple',
+      setup: [{ type: 'clear_scene' }, { type: 'show_letter', id: 'letter', grapheme: 'a' }],
+      target: { kind: 'letter', grapheme: 'a', locale: 'fr-FR' },
+    },
+    { ...GOLDEN_MATH.items[0]!, id: 'p2-fr-count', prompt: "Combien d'étoiles ?" },
+  ],
+};
+
 export function isGoldenItem(item: ExerciseItem): boolean {
   return [...GOLDEN_READING.items, ...GOLDEN_MATH.items].some((i) => i.id === item.id);
 }

@@ -61,7 +61,7 @@ export function migrateLearner(raw: unknown): LearnerMemory {
     out.goals = out.goals ?? [];
     out.audit = out.audit ?? [];
     out.identity = { ...DEFAULT_IDENTITY, ...(out.identity ?? {}) };
-    out.profile = { experience: 'storybook', ...out.profile } as LearnerProfile;
+    out.profile = { ...out.profile, experience: out.profile.experience ?? 'storybook' } as LearnerProfile;
     v = 2;
   }
   out.schemaVersion = v;

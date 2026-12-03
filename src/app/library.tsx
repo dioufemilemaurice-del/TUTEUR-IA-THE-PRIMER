@@ -1,0 +1,142 @@
+import { Redirect } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { STORIES, type Story } from '@/core/curriculum/content';
+import { speak, stopSpeaking } from '@/services/voice';
+import { t } from '@/state/i18n';
+import { store, useLeon } from '@/state/LeonContext';
+import { Button, ChoiceCard, Screen, Squish } from '@/ui/components';
+import { Picture } from '@/ui/illustrations';
+import { NavBar } from '@/ui/NavBar';
+import { colors, fonts, radius, shadow, space } from '@/ui/theme';
+
+/**
+ * Library: decodable stories that unlock only when their letters have been
+ * taught. "Read to me" highlights each word as LEON reads (echo reading);
+ * "I'll read" lets the child read, then answers a literal question.
+ */
+function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
+  const { learner, saveLearner } = useLeon();
+  const [page, setPage] = useState(0);
+  const [word, setWord] = useState(-1);
+  const [asking, setAsking] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+  const locale = learner!.profile.locale;
+  const words = story.pages[page]!.text.split(' ');
+
+  useEffect(() => () => stopSpeaking(), []);
+
+  const readToMe = async () => {
+    for (let i = 0; i < words.length; i++) {
+      setWord(i);
+      await speak(words[i]!, { locale, voice: learner!.identity.voice });
+    }
+    setWord(-1);
+  };
+
+  const answer = async (choice: string) => {
+    const q = story.question!;
+    const correct = choice === q.answer;
+    const next = store.recordObservation(learner!, {
+      skillId: 'en.comp.literal',
+      outcome: correct ? 'correct' : 'incorrect',
+      assisted: false,
+      hintsUsed: 0,
+      modality: 'touch',
+      captureConfidence: 1,
+      at: new Date().toISOString(),
+    });
+    await saveLearner(next);
+    const msg = correct ? 'Yes! You found it in the story.' : `Let's look back. Page 2 says: "${story.pages[1]!.text}"`;
+    setResult(msg);
+    await speak(msg, { locale, voice: learner!.identity.voice });
+  };
+
+  return (
+    <View style={{ flex: 1, padding: space.l, gap: space.m }} testID={`reader-${story.id}`}>
+      <View style={styles.readerTop}>
+        <Button title={t(locale, 'back')} kind="secondary" onPress={onClose} />
+        <Text style={styles.pageNo}>{page + 1} / {story.pages.length}</Text>
+      </View>
+      {!asking ? (
+        <View style={[styles.page, shadow.card]}>
+          <Picture id={story.pages[page]!.picture} size={150} />
+          <Text style={styles.storyText} accessibilityLabel={story.pages[page]!.text}>
+            {words.map((w, i) => (
+              <Text key={i} style={i === word ? styles.wordOn : undefined}>
+                {w}{i < words.length - 1 ? ' ' : ''}
+              </Text>
+            ))}
+          </Text>
+        </View>
+      ) : (
+        <View style={[styles.page, shadow.card]}>
+          <Text style={styles.storyText}>{story.question!.prompt}</Text>
+          <View style={{ gap: space.s, width: '100%' }}>
+            {story.question!.choices.map((c) => (
+              <ChoiceCard key={c} label={c} onPress={() => answer(c)} size="s" testID={`answer-${c}`} />
+            ))}
+          </View>
+          {result && <Text style={styles.result}>{result}</Text>}
+        </View>
+      )}
+      <View style={styles.readerActions}>
+        {!asking && <Button title={t(locale, 'readToMe')} kind="secondary" onPress={readToMe} />}
+        {!asking && page < story.pages.length - 1 && <Button title={t(locale, 'next')} onPress={() => { stopSpeaking(); setWord(-1); setPage(page + 1); }} testID="story-next" />}
+        {!asking && page === story.pages.length - 1 && story.question && <Button title={t(locale, 'question')} onPress={() => setAsking(true)} testID="story-question" />}
+      </View>
+    </View>
+  );
+}
+
+export default function Library() {
+  const { learner } = useLeon();
+  const [open, setOpen] = useState<Story | null>(null);
+  if (!learner) return <Redirect href="/welcome" />;
+  const locale = learner.profile.locale;
+  const stories = STORIES.filter((s) => s.locale === locale);
+  if (open) {
+    return (
+      <Screen tint={colors.skyHigh}>
+        <Reader story={open} onClose={() => setOpen(null)} />
+      </Screen>
+    );
+  }
+  return (
+    <Screen tint={colors.skyHigh}>
+      <ScrollView contentContainerStyle={{ padding: space.l, gap: space.m }}>
+        <Text style={styles.h1}>{t(locale, 'myLibrary')}</Text>
+        <View style={styles.shelf}>
+          {stories.map((s) => {
+            const st = learner.skills[s.requires];
+            const unlocked = !!st && (st.independentCorrect >= 1 || st.status === 'mastered');
+            return (
+              <Squish key={s.id} onPress={() => unlocked && setOpen(s)} disabled={!unlocked} label={s.title} testID={`book-${s.id}`} style={[styles.book, shadow.card]}>
+                <Picture id={s.pages[0]!.picture} size={92} />
+                <Text style={styles.bookTitle}>{s.title}</Text>
+                <Text style={styles.bookSub}>{unlocked ? `${s.pages.length} pages` : locale === 'fr-FR' ? 'Bientôt : continue tes leçons' : 'Unlocks as you learn its letters'}</Text>
+              </Squish>
+            );
+          })}
+        </View>
+      </ScrollView>
+      <NavBar locale={locale} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  h1: { fontFamily: fonts.displayBold, fontSize: 32, color: colors.ink },
+  shelf: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m },
+  book: { width: 160, padding: space.m, borderRadius: radius.l, backgroundColor: colors.paper, alignItems: 'center', gap: 4, borderLeftWidth: 10, borderLeftColor: colors.coral },
+  bookTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.ink, textAlign: 'center' },
+  bookSub: { fontFamily: fonts.body, fontSize: 12, color: colors.inkSoft, textAlign: 'center' },
+  readerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  pageNo: { fontFamily: fonts.bodyMedium, color: colors.inkSoft },
+  page: { flex: 1, backgroundColor: colors.paper, borderRadius: radius.l, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.l },
+  storyText: { fontFamily: fonts.reading, fontSize: 36, lineHeight: 52, color: colors.ink, textAlign: 'center' },
+  wordOn: { backgroundColor: '#FFE7A8', color: colors.consonant },
+  result: { fontFamily: fonts.bodyMedium, fontSize: 18, color: colors.ink, textAlign: 'center' },
+  readerActions: { flexDirection: 'row', gap: space.m, justifyContent: 'center', flexWrap: 'wrap' },
+});
