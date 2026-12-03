@@ -1,0 +1,262 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { z } from 'zod';
+
+import { buildExplanation, resolveExplanation, type ExplanationId } from '../../src/core/agent/explanations';
+import type { ExplainContext } from '../../src/core/agent/providers';
+import { validateModelActions } from '../../src/core/canvas/actions';
+import { EN_GRAPHEMES, FR_GRAPHEMES } from '../../src/core/curriculum/content';
+import { redactPersonalData, sanitizeLearnerUtterance, screenTeacherText } from '../../src/core/safety/content-filter';
+
+/**
+ * LEON gateway — connected mode.
+ *
+ * Security model (docs/SAFETY_AND_PRIVACY.md):
+ * - Provider API keys live ONLY in this process's environment, never in the app.
+ * - The model never writes canvas actions. It chooses ONE explanation strategy
+ *   among those the app already implements and writes ONE short intro line.
+ *   The actions are built by the same deterministic, tested code the app uses,
+ *   then validated against the action contract.
+ * - Model output is screened (child-safety filter, no answer reveal). Anything
+ *   rejected returns an error so the app falls back to its deterministic
+ *   engine and records that it did — a fallback is never labelled as AI.
+ * - Request bodies are size-capped and schema-validated; per-client rate limit.
+ * - Nothing is stored. Only sanitised, redacted context reaches the model:
+ *   no name, no age beyond the band, no free text except a filtered utterance.
+ */
+
+export const ALLOWED_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'] as const;
+export type AllowedModel = (typeof ALLOWED_MODELS)[number];
+
+const Id = z.string().min(1).max(64).regex(/^[\w.:-]+$/);
+const Grapheme = z.string().min(1).max(3);
+const Locale = z.enum(['en-US', 'fr-FR']);
+
+const Target = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('letter'), grapheme: Grapheme, locale: Locale }),
+  z.strictObject({ kind: z.literal('initial-sound'), grapheme: Grapheme, locale: Locale }),
+  z.strictObject({ kind: z.literal('oral-blend'), graphemes: z.array(Grapheme).min(1).max(8), locale: Locale }),
+  z.strictObject({ kind: z.literal('decode'), graphemes: z.array(Grapheme).min(1).max(8), locale: Locale }),
+  z.strictObject({ kind: z.literal('add'), a: z.int().min(0).max(20), b: z.int().min(0).max(20) }),
+  z.strictObject({ kind: z.literal('count'), n: z.int().min(0).max(20) }),
+]);
+
+export const ExplainRequest = z.strictObject({
+  model: z.enum(ALLOWED_MODELS),
+  context: z.strictObject({
+    skillId: Id,
+    target: Target,
+    attempt: z.int().min(0).max(10),
+    tried: z.array(Id).max(16),
+    worked: z.array(Id).max(16),
+    candidates: z.array(Id).max(16),
+    ageBand: z.string().max(8),
+    locale: Locale,
+    utterance: z.string().max(200).optional(),
+  }),
+});
+export type ExplainRequest = z.infer<typeof ExplainRequest>;
+
+/** What the model is allowed to decide. */
+export interface ModelChoice {
+  explanationId: string;
+  intro: string;
+}
+
+export interface ModelChooserInput {
+  model: AllowedModel;
+  locale: 'en-US' | 'fr-FR';
+  ageBand: string;
+  skillId: string;
+  attempt: number;
+  /** Strategies the app can render for this target, with a one-line description each. */
+  options: { id: ExplanationId; description: string; alreadyTriedThisSession: boolean; workedBefore: boolean }[];
+  /** Filtered, redacted learner utterance, if any. */
+  utterance?: string;
+  /** Words/numbers the intro must not contain (the answer of the item in progress). */
+  forbidden: string[];
+}
+
+export interface ModelChooser {
+  readonly provider: string;
+  choose(input: ModelChooserInput, signal: AbortSignal): Promise<ModelChoice>;
+}
+
+export const STRATEGY_DESCRIPTIONS: Record<ExplanationId, string> = {
+  'keyword-picture': 'Show the letter next to a keyword picture that starts with its sound.',
+  'stretch-the-sound': 'Say the sound slowly and stretched, with the mouth movement, then try again.',
+  'sound-slide': 'Letter tiles with an arrow: slide from one sound into the next without stopping.',
+  'build-the-word': 'Build the word tile by tile, saying each sound as it is added.',
+  'objects-join': 'Show two groups of objects moving together into one group.',
+  'number-line-hops': 'Start on the first number on a number line and hop forward.',
+  'count-on': 'Keep the first number in your head and count on from it.',
+  'touch-each-once': 'Touch each object exactly once while saying one number per object.',
+};
+
+const NUMBER_WORDS: Record<string, string[]> = {
+  'en-US': ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
+  'fr-FR': ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt'],
+};
+
+/** The answer of the item in progress, in every form an intro could leak it. */
+export function forbiddenFor(target: ExplainContext['target'], locale: 'en-US' | 'fr-FR'): string[] {
+  switch (target.kind) {
+    case 'decode':
+    case 'oral-blend':
+      return [target.graphemes.join('')];
+    case 'letter':
+    case 'initial-sound': {
+      const info = (locale === 'fr-FR' ? FR_GRAPHEMES : EN_GRAPHEMES)[target.grapheme.toLowerCase()];
+      return info ? [info.keyword] : [];
+    }
+    case 'add':
+      return [String(target.a + target.b), NUMBER_WORDS[locale]![target.a + target.b] ?? ''].filter(Boolean);
+    case 'count':
+      return [String(target.n), NUMBER_WORDS[locale]![target.n] ?? ''].filter(Boolean);
+  }
+}
+
+function containsWord(text: string, word: string) {
+  const esc = word.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${esc}($|[^\\p{L}\\p{N}])`, 'u').test(text.toLowerCase());
+}
+
+export type GatewayResult = { status: number; body: Record<string, unknown> };
+
+export async function handleExplain(raw: unknown, chooser: ModelChooser, opts: { timeoutMs?: number } = {}): Promise<GatewayResult> {
+  const parsed = ExplainRequest.safeParse(raw);
+  if (!parsed.success) return { status: 400, body: { error: 'invalid_request', issues: parsed.error.issues.slice(0, 5).map((i) => i.path.join('.')) } };
+  const { model, context: ctx } = parsed.data;
+  if ('locale' in ctx.target && ctx.target.locale !== ctx.locale) return { status: 400, body: { error: 'locale_mismatch' } };
+
+  // Only strategies the app can actually render for this target.
+  const seen = new Set<ExplanationId>();
+  const options: ModelChooserInput['options'] = [];
+  for (const id of [...ctx.worked, ...ctx.candidates]) {
+    const r = resolveExplanation(id);
+    if (!r || seen.has(r) || !buildExplanation(r, ctx.target)) continue;
+    seen.add(r);
+    options.push({ id: r, description: STRATEGY_DESCRIPTIONS[r], alreadyTriedThisSession: ctx.tried.some((t) => resolveExplanation(t) === r), workedBefore: ctx.worked.some((t) => resolveExplanation(t) === r) });
+  }
+  if (options.length === 0) return { status: 422, body: { error: 'no_renderable_strategy' } };
+
+  let utterance: string | undefined;
+  if (ctx.utterance) {
+    const s = sanitizeLearnerUtterance(ctx.utterance);
+    utterance = s.flagged ? undefined : redactPersonalData(s.text);
+  }
+  const forbidden = forbiddenFor(ctx.target, ctx.locale);
+
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), opts.timeoutMs ?? 7000);
+  let choice: ModelChoice;
+  try {
+    choice = await chooser.choose({ model, locale: ctx.locale, ageBand: ctx.ageBand, skillId: ctx.skillId, attempt: ctx.attempt, options, utterance, forbidden }, ac.signal);
+  } catch (e) {
+    return { status: 502, body: { error: 'model_unavailable', detail: ac.signal.aborted ? 'timeout' : (e as Error).name } };
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const chosen = resolveExplanation(String(choice.explanationId));
+  if (!chosen || !seen.has(chosen)) return { status: 502, body: { error: 'model_output_rejected', reason: 'strategy_not_offered' } };
+
+  const intro = String(choice.intro ?? '').trim();
+  const screen = screenTeacherText(intro);
+  if (!screen.ok) return { status: 502, body: { error: 'model_output_rejected', reason: `intro: ${screen.reason}` } };
+  if (intro.length > 160) return { status: 502, body: { error: 'model_output_rejected', reason: 'intro too long' } };
+  if (forbidden.some((w) => containsWord(intro, w))) return { status: 502, body: { error: 'model_output_rejected', reason: 'intro reveals the answer' } };
+
+  const actions = [{ type: 'say', text: intro, pose: 'think' }, ...buildExplanation(chosen, ctx.target)!];
+  const envelope = { v: '1', actions };
+  const check = validateModelActions(envelope, { source: 'model' });
+  if (check.rejected.length > 0) return { status: 502, body: { error: 'model_output_rejected', reason: 'action contract' } };
+
+  return { status: 200, body: { explanationId: chosen, envelope, provider: chooser.provider, model } };
+}
+
+/** Fixed-window limiter per client key. In-memory: one gateway instance. */
+export class RateLimiter {
+  private hits = new Map<string, { windowStart: number; count: number }>();
+  constructor(
+    private readonly max: number,
+    private readonly windowMs: number,
+    private readonly now: () => number = Date.now,
+  ) {}
+  allow(key: string): boolean {
+    const t = this.now();
+    const h = this.hits.get(key);
+    if (!h || t - h.windowStart >= this.windowMs) {
+      this.hits.set(key, { windowStart: t, count: 1 });
+      if (this.hits.size > 10_000) this.hits.clear();
+      return true;
+    }
+    h.count += 1;
+    return h.count <= this.max;
+  }
+}
+
+export interface GatewayOptions {
+  chooser: ModelChooser;
+  allowedOrigins: string[];
+  limiter?: RateLimiter;
+  maxBodyBytes?: number;
+  timeoutMs?: number;
+}
+
+function readBody(req: IncomingMessage, max: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      // Past the cap we keep draining (so the client gets a clean 413) but store nothing.
+      if (size <= max) chunks.push(c);
+    });
+    req.on('end', () => (size > max ? reject(new Error('too_large')) : resolve(Buffer.concat(chunks).toString('utf8'))));
+    req.on('error', reject);
+  });
+}
+
+export function createGateway(opts: GatewayOptions): Server {
+  const limiter = opts.limiter ?? new RateLimiter(30, 60_000);
+  const maxBody = opts.maxBodyBytes ?? 16_384;
+
+  const send = (res: ServerResponse, status: number, body: unknown, origin?: string) => {
+    const headers: Record<string, string> = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+    if (origin && opts.allowedOrigins.includes(origin)) {
+      headers['access-control-allow-origin'] = origin;
+      headers.vary = 'origin';
+    }
+    res.writeHead(status, headers);
+    res.end(JSON.stringify(body));
+  };
+
+  return createServer(async (req, res) => {
+    const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+    if (req.method === 'OPTIONS') {
+      if (!origin || !opts.allowedOrigins.includes(origin)) return send(res, 403, { error: 'origin_not_allowed' });
+      res.writeHead(204, { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600', vary: 'origin' });
+      return res.end();
+    }
+    if (req.method === 'GET' && req.url === '/healthz') return send(res, 200, { ok: true, provider: opts.chooser.provider, models: ALLOWED_MODELS });
+    if (req.method !== 'POST' || req.url !== '/v1/explain') return send(res, 404, { error: 'not_found' }, origin);
+    // Browsers send Origin; native apps do not. A browser origin must be allow-listed.
+    if (origin && !opts.allowedOrigins.includes(origin)) return send(res, 403, { error: 'origin_not_allowed' });
+    const key = req.socket.remoteAddress ?? 'unknown';
+    if (!limiter.allow(key)) return send(res, 429, { error: 'rate_limited' }, origin);
+    if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: 'json_required' }, origin);
+
+    if (Number(req.headers['content-length'] ?? 0) > maxBody) {
+      res.setHeader('connection', 'close');
+      return send(res, 413, { error: 'bad_body' }, origin);
+    }
+    let raw: unknown;
+    try {
+      raw = JSON.parse(await readBody(req, maxBody));
+    } catch (e) {
+      return send(res, (e as Error).message === 'too_large' ? 413 : 400, { error: 'bad_body' }, origin);
+    }
+    const out = await handleExplain(raw, opts.chooser, { timeoutMs: opts.timeoutMs });
+    send(res, out.status, out.body, origin);
+  });
+}

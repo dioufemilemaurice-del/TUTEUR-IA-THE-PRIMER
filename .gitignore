@@ -45,3 +45,6 @@ example
 # test output
 test-results/
 playwright-report/
+dist-single/
+dist-artifact/
+server/dist/

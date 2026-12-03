@@ -54,6 +54,8 @@ export function migrateLearner(raw: unknown): LearnerMemory {
   const m = raw as Partial<LearnerMemory> & { schemaVersion?: number };
   if (!m || typeof m !== 'object' || !m.profile) throw new Error('corrupt learner memory');
   let v = m.schemaVersion ?? 1;
+  // An older app must not rewrite memory saved by a newer one: refuse, don't guess.
+  if (v > MEMORY_SCHEMA_VERSION) throw new Error(`learner memory is schema v${v}; this app understands up to v${MEMORY_SCHEMA_VERSION}`);
   const out = { ...m } as LearnerMemory;
   if (v < 2) {
     // v1 had no interests/goals/audit and stored identity without voice/style.

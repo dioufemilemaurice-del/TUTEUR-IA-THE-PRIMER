@@ -1,0 +1,34 @@
+# Safety and privacy
+
+> **Status: engineering controls only.** This is not legal advice. The privacy notice in the app is a **draft** (`2026-12-draft-1`). Before any real child uses LEON, counsel must review COPPA (US), GDPR-K and the CNIL recommendations (FR/EU), store kids-category rules and the AI provider's terms for minors. Until then, the app warns parents not to enter real children's data.
+
+## Data minimisation
+| Data | Stored | Leaves the device |
+|---|---|---|
+| Child display name | on device | **never** (not sent to the gateway) |
+| Age band, locale | on device | the band only, in connected mode |
+| Answers, skill estimates, episodes | on device | no; the gateway receives only the current skill, target and strategy ids |
+| Audio | **not stored** | web STT goes to the browser's speech service only if the parent enabled voice processing |
+| Learner utterance | not stored raw | in connected mode, filtered for injection and redacted (emails, phone numbers) before it is sent |
+
+## Consent
+- A parent gate (multiplication question in words) protects setup, the parent space, settings, data export and deletion.
+- Voice processing and cloud AI are **separate** switches, and cloud AI is **off** by default.
+- A consent record keeps the notice version and the time of acceptance.
+
+## AI controls
+- API keys exist only in the gateway's environment. The app holds only a gateway URL.
+- The model chooses among implemented strategies and writes one line. The gateway screens that line for unsafe content and answer leaks, and the app validates the actions.
+- A model output that is refused, times out or is invalid becomes an error, and the app falls back to the deterministic engine. A fallback is never displayed as AI.
+- The gateway uses a strict request schema, a 16 KB body cap, a per-IP rate limit (30/min by default), a CORS allow-list and `no-store` responses. It logs no request bodies.
+
+## Child-facing rules
+No ads, no behavioural tracking, no third-party analytics SDKs, no external links without a gate, no chat with strangers, no open-ended chat with the model, no streak pressure or loss-aversion, and no purchase prompts aimed at the child. The subscription screen is in the parent space and currently sells nothing.
+
+## Deletion
+"Delete everything" removes every `leon/` key; the E2E test verifies that none remain. Deleting one child removes only that child.
+
+## Known gaps (tracked in RELEASE_CHECKLIST)
+- On-device data is not encrypted at rest (AsyncStorage). A production build should use encrypted storage for the household record.
+- The parent gate deters children but is not identity verification. COPPA "verifiable parental consent" requires an approved method.
+- There is no server-side account system yet, so there is nothing to breach server-side, but also no cross-device sync.

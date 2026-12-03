@@ -109,7 +109,8 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
   const provider = useMemo<ReasoningProvider>(() => {
     const s = household.settings;
     if (s.mode === 'connected' && s.serverUrl && household.consent?.cloudAI) {
-      return new RemoteProvider(s.serverUrl, s.provider);
+      const model = s.provider.startsWith('claude-') ? s.provider : 'claude-opus-5-5';
+      return new RemoteProvider(s.serverUrl, model);
     }
     return new DeterministicProvider();
   }, [household]);

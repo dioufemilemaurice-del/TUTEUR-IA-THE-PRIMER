@@ -16,7 +16,8 @@ import { colors, fonts, radius, space } from '@/ui/theme';
  * and never invents statistics.
  */
 
-const MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'gpt-realtime'] as const;
+// Must match server/src/gateway.ts ALLOWED_MODELS. Other providers are not implemented yet (docs/DECISIONS.md).
+const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'] as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (

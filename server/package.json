@@ -1,0 +1,21 @@
+{
+  "name": "leon-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LEON connected-mode gateway: holds AI provider keys server-side, never in the app.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/gateway.mjs --packages=external",
+    "start": "node dist/gateway.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

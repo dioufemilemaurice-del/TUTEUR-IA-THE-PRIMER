@@ -1,0 +1,28 @@
+# Builds an installable Android APK and an iOS internal build with EAS.
+# Manual trigger only. Requires the repository secret EXPO_TOKEN
+# (expo.dev → Account settings → Access tokens). Nothing is published to a store.
+name: EAS preview build
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: android, ios or all
+        default: android
+        required: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: eas build --profile preview --platform ${{ inputs.platform }} --non-interactive --no-wait

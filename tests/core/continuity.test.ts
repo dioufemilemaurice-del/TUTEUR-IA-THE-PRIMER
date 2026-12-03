@@ -5,7 +5,7 @@ import { DeterministicProvider, type ExplainContext, type ReasoningProvider } fr
 import { LessonSession, type Turn } from '../../src/core/agent/session';
 import { GOLDEN_MATH, GOLDEN_READING } from '../../src/core/lessons/golden';
 import type { LearnerMemory } from '../../src/core/memory/schema';
-import { MemoryMap, MemoryStore } from '../../src/core/memory/store';
+import { MemoryMap, MemoryStore, migrateLearner } from '../../src/core/memory/store';
 import { buildRecall } from '../../src/core/personality/voice';
 
 /**
@@ -164,5 +164,17 @@ describe('LEON continuity', () => {
     const first = await p.explain({ ...base, tried: [] });
     const second = await p.explain({ ...base, tried: [first.explanationId] });
     expect(first.explanationId).not.toBe(second.explanationId);
+  });
+});
+
+describe('memory migrations', () => {
+  it('upgrades v1 without losing data and refuses memory from a newer app', () => {
+    const v1 = { profile: { id: 'p1', displayName: 'Test', ageBand: '4-5', locale: 'en-US', createdAt: '2026-01-01T00:00:00Z' }, identity: { name: 'Leon' }, skills: {}, episodes: [], plan: [] };
+    const up = migrateLearner(v1);
+    expect(up.schemaVersion).toBe(2);
+    expect(up.identity.voice).toBe('warm');
+    expect(up.profile.experience).toBe('storybook');
+    expect(up.profile.displayName).toBe('Test');
+    expect(() => migrateLearner({ ...up, schemaVersion: 99 })).toThrow(/schema v99/);
   });
 });
