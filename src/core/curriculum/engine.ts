@@ -1,0 +1,226 @@
+import type { ExerciseItem, LessonPlan } from '../agent/lesson-types';
+import type { LearnerMemory } from '../memory/schema';
+import { GOLDEN_MATH, GOLDEN_READING } from '../lessons/golden';
+import type { Locale, SkillDefinition, Subject } from '../types';
+import { EN_GRAPHEMES, EN_WORDS, FR_GRAPHEMES, PICTURE_IDS, type PictureId } from './content';
+import { SKILLS, getSkill } from './skills';
+
+/** Small deterministic PRNG so generated practice is reproducible in tests. */
+export function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle<T>(arr: T[], rnd: () => number): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
+}
+
+const statusOf = (m: LearnerMemory, id: string) => m.skills[id]?.status ?? 'locked';
+const isMastered = (m: LearnerMemory, id: string) => ['mastered', 'review-due'].includes(statusOf(m, id));
+
+export function skillsFor(locale: Locale, subject: Subject): SkillDefinition[] {
+  return SKILLS.filter((s) => s.subject === subject && (s.locale === locale || s.locale === 'any')).sort((a, b) => a.stage - b.stage);
+}
+
+/** A skill is available when all its prerequisites are at least being learned with evidence. */
+export function isUnlocked(memory: LearnerMemory, skill: SkillDefinition): boolean {
+  return skill.prerequisites.every((p) => {
+    const st = memory.skills[p];
+    return st && (isMastered(memory, p) || (st.independentCorrect >= 1 && st.pKnown >= 0.5));
+  });
+}
+
+export interface NextStep {
+  skillId: string;
+  reason: 'review-due' | 'remediate' | 'next-in-sequence' | 'all-mastered';
+}
+
+/** Curriculum engine: review first, then unfinished learning, then the next new skill. */
+export function chooseNextSkill(memory: LearnerMemory, subject: Subject): NextStep {
+  const skills = skillsFor(memory.profile.locale, subject);
+  const due = skills.find((s) => statusOf(memory, s.id) === 'review-due');
+  if (due) return { skillId: due.id, reason: 'review-due' };
+  const learning = skills.find((s) => statusOf(memory, s.id) === 'learning' && isUnlocked(memory, s));
+  if (learning) return { skillId: learning.id, reason: 'remediate' };
+  const fresh = skills.find((s) => !isMastered(memory, s.id) && isUnlocked(memory, s));
+  if (fresh) return { skillId: fresh.id, reason: 'next-in-sequence' };
+  return { skillId: skills[skills.length - 1]!.id, reason: 'all-mastered' };
+}
+
+/** Picks the first golden lesson for a newcomer, generated practice afterwards. */
+export function planSession(memory: LearnerMemory, subject: Subject, seed = Date.now()): LessonPlan {
+  const golden = subject === 'reading' ? GOLDEN_READING : GOLDEN_MATH;
+  const done = memory.episodes.some((e) => e.lessonId === golden.id && e.completed);
+  if (!done && memory.profile.locale === golden.locale) return golden;
+  return generatePractice(memory, subject, seed);
+}
+
+export function generatePractice(memory: LearnerMemory, subject: Subject, seed: number): LessonPlan {
+  const rnd = mulberry32(seed);
+  const primary = chooseNextSkill(memory, subject);
+  const skills = skillsFor(memory.profile.locale, subject);
+  // Interleave: 3 items of the focus skill + up to 2 retrieval items from mastered skills.
+  const mastered = skills.filter((s) => isMastered(memory, s.id) && s.id !== primary.skillId);
+  const focus = getSkill(primary.skillId);
+  const items: ExerciseItem[] = [];
+  for (let i = 0; i < 3; i++) {
+    const it = generateItem(focus, memory.profile.locale, rnd, i);
+    if (it) items.push(it);
+  }
+  for (const s of shuffle(mastered, rnd).slice(0, 2)) {
+    const it = generateItem(s, memory.profile.locale, rnd, items.length);
+    if (it) items.splice(Math.floor(rnd() * (items.length + 1)), 0, it);
+  }
+  if (items.length === 0) {
+    // Focus skill has no item generator yet: practise the latest skills that do.
+    for (const s of [...skills].reverse()) {
+      if (items.length >= 3) break;
+      if (!isUnlocked(memory, s) && s.prerequisites.length > 0) continue;
+      const it = generateItem(s, memory.profile.locale, rnd, items.length);
+      if (it) items.push(it);
+    }
+  }
+  const fr = memory.profile.locale === 'fr-FR';
+  return {
+    id: `practice-${focus.id}-${seed}`,
+    title: focus.title,
+    subject,
+    locale: memory.profile.locale,
+    skillIds: [...new Set(items.map((i) => i.skillId))],
+    intro: [
+      { type: 'clear_scene' },
+      {
+        type: 'say',
+        pose: 'talk',
+        text:
+          primary.reason === 'review-due'
+            ? fr
+              ? "On revoit quelque chose que tu connais, pour que ça reste bien dans ta tête."
+              : "Let's revisit something you already know, so it stays strong."
+            : fr
+              ? "C'est parti. Je t'ai préparé quelques défis."
+              : "Here we go. I've prepared a few challenges for you.",
+      },
+    ],
+    items,
+  };
+}
+
+const n = (k: number) => ({ id: `n${k}`, label: String(k) });
+
+export function generateItem(skill: SkillDefinition, locale: Locale, rnd: () => number, index: number): ExerciseItem | null {
+  const id = `${skill.id.replace(/\./g, '-')}-${index}-${Math.floor(rnd() * 1e6)}`.slice(0, 32).toLowerCase();
+  const graphemes = locale === 'fr-FR' ? FR_GRAPHEMES : EN_GRAPHEMES;
+  const fr = locale === 'fr-FR';
+
+  if (/\.ls\./.test(skill.id)) {
+    const letter = skill.id.split('.').pop()!;
+    const info = graphemes[letter];
+    if (!info) return null;
+    const distractors = shuffle(
+      PICTURE_IDS.filter((p) => !Object.values(graphemes).some((x) => x.picture === p && x.grapheme === letter) && p !== info.picture && ['sun', 'top', 'apple', 'moon', 'pig', 'nest', 'fish', 'star'].includes(p)),
+      rnd,
+    ).slice(0, 2) as PictureId[];
+    const choices = shuffle([info.picture, ...distractors], rnd).map((p) => ({ id: p, picture: p }));
+    return {
+      id,
+      skillId: skill.id,
+      kind: 'choice',
+      prompt: fr ? `Quelle image commence par le son de cette lettre ?` : 'Which picture starts with the sound of this letter?',
+      choices,
+      answer: info.picture,
+      setup: [{ type: 'clear_scene' }, { type: 'show_letter', id: 'letter', grapheme: info.grapheme }],
+      target: { kind: 'letter', grapheme: info.grapheme, locale },
+    };
+  }
+
+  if (skill.id.startsWith('en.dec.') || skill.id === 'en.pa.blend-oral') {
+    const pool = EN_WORDS.filter((w) => w.picture && (w.skillId === skill.id || skill.id === 'en.pa.blend-oral' || w.skillId === 'en.dec.blend-mast'));
+    const word = pool[Math.floor(rnd() * pool.length)]!;
+    const others = shuffle(EN_WORDS.filter((w) => w.picture && w.picture !== word.picture), rnd).slice(0, 2);
+    const choices = shuffle([word, ...others], rnd).map((w) => ({ id: w.picture!, picture: w.picture!, label: w.word }));
+    const oral = skill.id === 'en.pa.blend-oral';
+    return {
+      id,
+      skillId: skill.id,
+      kind: 'choice',
+      prompt: oral
+        ? `Robot talk: ${word.graphemes.map((x) => EN_GRAPHEMES[x.toLowerCase()]?.say ?? x).join('… ')}. Which picture?`
+        : 'Read the word, then tap its picture.',
+      choices: oral ? choices : choices.map(({ id: cid, picture }) => ({ id: cid, picture })),
+      answer: word.picture!,
+      setup: oral ? [{ type: 'clear_scene' }] : [{ type: 'clear_scene' }, { type: 'show_word', id: 'word', graphemes: word.graphemes, split: true }],
+      target: { kind: oral ? 'oral-blend' : 'decode', graphemes: word.graphemes, locale },
+    };
+  }
+
+  if (skill.id === 'en.pa.initial-sound') {
+    const targets = ['m', 's', 't', 'p', 'n'] as const;
+    const letter = targets[Math.floor(rnd() * targets.length)]!;
+    const info = EN_GRAPHEMES[letter]!;
+    const distractors = shuffle(['apple', 'sun', 'moon', 'top', 'pig', 'nest'].filter((p) => p !== info.picture), rnd).slice(0, 2) as PictureId[];
+    return {
+      id,
+      skillId: skill.id,
+      kind: 'choice',
+      prompt: `Which one starts with ${info.say}?`,
+      choices: shuffle([info.picture, ...distractors], rnd).map((p) => ({ id: p, picture: p, label: p })),
+      answer: info.picture,
+      setup: [{ type: 'clear_scene' }],
+      target: { kind: 'initial-sound', grapheme: letter, locale },
+    };
+  }
+
+  if (skill.id === 'math.count.to5') {
+    const k = 1 + Math.floor(rnd() * 5);
+    return {
+      id,
+      skillId: skill.id,
+      kind: 'count',
+      prompt: 'How many stars?',
+      choices: shuffle([k, k === 1 ? 3 : k - 1, k + 1], rnd).map(n),
+      answer: `n${k}`,
+      setup: [{ type: 'clear_scene' }, { type: 'show_objects', id: 'stars', object: 'star', count: k, group: 'center', draggable: false }],
+      target: { kind: 'count', n: k },
+    };
+  }
+
+  if (skill.id.startsWith('math.add.')) {
+    const limit = skill.id.endsWith('within10') ? 10 : 5;
+    const a = 1 + Math.floor(rnd() * (limit - 1));
+    const b = 1 + Math.floor(rnd() * (limit - a));
+    const sum = a + b;
+    const visual = rnd() < 0.5 && limit === 5;
+    return {
+      id,
+      skillId: skill.id,
+      kind: 'choice',
+      prompt: `${a} and ${b} more. How many?`,
+      choices: shuffle([sum, sum - 1, sum + 1], rnd).map(n),
+      answer: `n${sum}`,
+      setup: visual
+        ? [
+            { type: 'clear_scene' },
+            { type: 'show_objects', id: 'left-group', object: 'apple', count: a, group: 'left', draggable: false },
+            { type: 'show_objects', id: 'right-group', object: 'apple', count: b, group: 'right', draggable: false },
+          ]
+        : [{ type: 'clear_scene' }],
+      target: { kind: 'add', a, b },
+    };
+  }
+
+  // Skills without a generator yet (fluency, comprehension, French syllables) are
+  // taught through the library's read-along stories instead.
+  return null;
+}

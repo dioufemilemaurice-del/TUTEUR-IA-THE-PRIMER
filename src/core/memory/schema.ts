@@ -1,0 +1,131 @@
+import type { AgeBand, Locale, Observation, Provenance, SkillState } from '../types';
+
+/**
+ * LEON Memory — five kinds of durable memory (docs/MEMORY_ARCHITECTURE.md).
+ *
+ * A long context window is not memory, and chat history is not pedagogical
+ * knowledge. Everything here is structured, timestamped, attributed to a
+ * source, and carries a confidence. Model-produced items are always
+ * provenance 'model' and never override observed facts.
+ */
+export const MEMORY_SCHEMA_VERSION = 2;
+
+export interface TeacherIdentity {
+  name: string;
+  skin: number;
+  hairStyle: number;
+  hairColor: number;
+  outfit: number;
+  outfitColor: number;
+  accessory: number;
+  voice: 'warm' | 'bright' | 'calm';
+  style: 'playful' | 'calm' | 'curious';
+}
+
+export interface MemoryFact<T = string> {
+  id: string;
+  value: T;
+  provenance: Provenance;
+  confidence: number; // 0..1
+  createdAt: string;
+  updatedAt: string;
+  /** Previous values, newest first — corrections never erase history silently. */
+  history: { value: T; provenance: Provenance; at: string; reason: string }[];
+  /** Set when a fact was retracted (e.g. parent corrected it). */
+  retractedAt?: string;
+}
+
+export interface LessonEpisode {
+  id: string;
+  lessonId: string;
+  skillIds: string[];
+  startedAt: string;
+  endedAt?: string;
+  completed: boolean;
+  /** Explanations tried, in order, with whether an independent success followed. */
+  explanations: { skillId: string; explanationId: string; followedBySuccess: boolean }[];
+  observations: Observation[];
+  /** Deterministic, data-derived summary. Never written by a model. */
+  summary: {
+    independentCorrect: number;
+    assistedCorrect: number;
+    incorrect: number;
+    uncertain: number;
+    struggledWith: string[];
+    succeededWith: string[];
+  };
+  /** Which reasoning provider ran the session (for model-switch audits). */
+  provider: string;
+}
+
+export interface PlanItem {
+  id: string;
+  skillId: string;
+  reason: 'next-in-sequence' | 'review-due' | 'remediate' | 'parent-goal';
+  createdAt: string;
+  provenance: Provenance;
+}
+
+export interface LearnerProfile {
+  id: string;
+  /** Display name chosen by the parent. Optional; never sent to AI providers. */
+  displayName: string;
+  ageBand: AgeBand;
+  locale: Locale;
+  createdAt: string;
+  /** Visual experience chosen explicitly — never changed automatically. */
+  experience: 'storybook' | 'explorer' | 'studio';
+}
+
+export interface LearnerMemory {
+  schemaVersion: number;
+  profile: LearnerProfile;
+  /** 11.1 Identity memory */
+  identity: TeacherIdentity;
+  /** 11.2 Skill memory */
+  skills: Record<string, SkillState>;
+  /** 11.3 Pedagogical experience memory */
+  episodes: LessonEpisode[];
+  /** 11.4 Personal memory (only learning-relevant interests) */
+  interests: MemoryFact[];
+  /** 11.5 Prospective memory */
+  goals: MemoryFact[];
+  plan: PlanItem[];
+  /** Audit log of memory changes (no raw audio, no raw transcripts). */
+  audit: { at: string; action: string; detail: string }[];
+}
+
+export interface ConsentRecord {
+  parentVerifiedAt: string;
+  /** Version of the privacy notice that was accepted. */
+  noticeVersion: string;
+  voiceProcessing: boolean;
+  cloudAI: boolean;
+}
+
+export interface Household {
+  schemaVersion: number;
+  consent?: ConsentRecord;
+  activeLearnerId?: string;
+  learnerIds: string[];
+  settings: {
+    mode: 'demo' | 'connected';
+    provider: string;
+    serverUrl?: string;
+    sessionMinutes: number;
+    soundOn: boolean;
+    reduceMotion: boolean;
+  };
+}
+
+export const DEFAULT_IDENTITY: TeacherIdentity = {
+  name: 'Leon',
+  skin: 2,
+  hairStyle: 0,
+  hairColor: 0,
+  outfit: 0,
+  outfitColor: 0,
+  accessory: 1,
+  voice: 'warm',
+  style: 'playful',
+};
