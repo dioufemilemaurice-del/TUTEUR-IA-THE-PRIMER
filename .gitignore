@@ -48,3 +48,6 @@ playwright-report/
 dist-single/
 dist-artifact/
 server/dist/
+
+# Local Android builds (sent directly, too large for git)
+*.apk

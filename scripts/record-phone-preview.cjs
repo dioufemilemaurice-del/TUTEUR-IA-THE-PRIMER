@@ -1,0 +1,56 @@
+const http = require('http'); const fs = require('fs'); const path = require('path');
+const { chromium } = require('playwright');
+const [appFile, outDir] = process.argv.slice(2);
+const app = fs.readFileSync(appFile); const frame = fs.readFileSync(path.join(__dirname, 'frame.html'));
+const s1 = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(app); }).listen(8091);
+const s2 = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(frame); }).listen(8092);
+const W = ['zero','one','two','three','four','five','six','seven','eight','nine'];
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 560, height: 960 }, recordVideo: { dir: outDir, size: { width: 560, height: 960 } } });
+  await ctx.addInitScript(() => {
+    if (window.speechSynthesis) { speechSynthesis.speak = (u) => { setTimeout(() => u.onstart && u.onstart(), 5); setTimeout(() => u.onend && u.onend(), Math.max(900, u.text.length * 55)); }; speechSynthesis.cancel = () => {}; }
+    if (location.port === '8091') addEventListener('pointerdown', (e) => {
+      const d = document.createElement('div');
+      d.style.cssText = `position:fixed;left:${e.clientX - 22}px;top:${e.clientY - 22}px;width:44px;height:44px;border-radius:50%;background:rgba(31,42,86,.28);border:2px solid rgba(255,255,255,.9);pointer-events:none;z-index:99999;transition:transform .45s cubic-bezier(.23,1,.32,1),opacity .45s`;
+      document.body.appendChild(d); requestAnimationFrame(() => { d.style.transform = 'scale(1.6)'; d.style.opacity = '0'; }); setTimeout(() => d.remove(), 600);
+    }, true);
+  });
+  const p = await ctx.newPage();
+  await p.goto('http://localhost:8092/');
+  const f = p.frameLocator('#app');
+  const wait = (ms) => p.waitForTimeout(ms);
+  const tap = async (id, pause = 900) => { await f.getByTestId(id).click(); await wait(pause); };
+  await f.getByTestId('say-hi').waitFor({ timeout: 60000 }); await wait(2200);
+  await tap('say-hi', 600);
+  await f.getByTestId('grown-up').waitFor({ timeout: 60000 }); await wait(800);
+  await tap('grown-up', 1600);
+  await tap('intro-next', 2400); await tap('intro-next', 2600); await tap('intro-next', 1400);
+  const q = await f.getByText(/What is \w+ times \w+\?/).textContent();
+  const [, a, c] = /What is (\w+) times (\w+)/.exec(q);
+  for (const d of String(W.indexOf(a) * W.indexOf(c))) await tap('key-' + d, 450);
+  await wait(1400);
+  await f.getByTestId('privacy-details').click(); await wait(900);
+  await p.mouse.move(280, 600); await p.mouse.wheel(0, 500); await wait(1200);
+  await tap('consent-continue', 1000);
+  await f.getByTestId('child-name').click(); await f.getByTestId('child-name').pressSequentially('Ada', { delay: 180 }); await wait(500);
+  await tap('age-6-7', 700); await tap('lang-en', 1100);
+  await tap('child-continue', 1100);
+  await tap('goal-reading', 1200);
+  await tap('goal-start', 2200);
+  await tap('handoff-go', 2400);
+  await tap('opt-hairStyle-6', 1300); await tap('opt-hairStyle-4', 1300);
+  await tap('tab-hairColor', 800); await tap('opt-hairColor-6', 1300);
+  await tap('tab-eyes', 800); await tap('opt-eyes-2', 1300);
+  await tap('tab-hat', 800); await tap('opt-hat-2', 1500);
+  await tap('tab-outfit', 800); await tap('opt-outfit-5', 1300);
+  await tap('tab-outfitColor', 800); await tap('opt-outfitColor-4', 1400);
+  await tap('studio-done', 2600);
+  const answer = async (id) => { await f.getByTestId('answers-ready').waitFor({ timeout: 60000 }); await wait(900); await tap('choice-' + id, 1200); };
+  await answer('moon'); await answer('s'); await answer('n4');
+  await f.getByTestId('lesson-done').waitFor({ timeout: 60000 }); await wait(1500); await tap('lesson-done', 1200);
+  await answer('sun'); await answer('m');
+  await wait(2500);
+  await ctx.close(); await b.close(); s1.close(); s2.close();
+  console.log('done');
+})().catch(async (e) => { console.error(e.message); process.exit(1); });

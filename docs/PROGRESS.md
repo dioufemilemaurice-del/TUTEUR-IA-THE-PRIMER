@@ -12,6 +12,7 @@
   - A hand-off screen, then the studio, then the warm-up game.
 - Motion pass after Emil Kowalski's Expo rules: one set of tokens (`src/ui/motion.tsx`), `Squish` at 0.97, `Gesture.Pan` instead of PanResponder, `.get()`/`.set()` everywhere, springs written as `{duration, dampingRatio}`, and reduced motion respected.
 - Scenery: a cottage with door and chimney, trees and flowers. The welcome no longer calls the demo "an AI teacher".
+- Android APK compiled locally (debug-signed, arm64), not yet tested on a device. Phone-frame video of a real run: `apercu/leon-sur-telephone.mp4`.
 - E2E updated for the new flow; 2/2 pass. 37/37 unit tests pass; typecheck and lint are clean.
 
 **Next** (unchanged from v0.1, below)

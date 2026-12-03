@@ -1,0 +1,20 @@
+// Route Maven Central through Google's official mirror (Central was rate-limiting this build host),
+// and try the mirror first wherever plugins or build scripts resolve (the plugin portal redirects to Central).
+def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def swap = { RepositoryHandler repos ->
+  repos.configureEach { r ->
+    if (r instanceof MavenArtifactRepository && r.url.toString().contains('repo.maven.apache.org')) r.url = MIRROR
+  }
+  if (!repos.findByName('centralMirrorFirst')) {
+    def m = repos.maven { name = 'centralMirrorFirst'; url = MIRROR }
+    repos.remove(m); repos.addFirst(m)
+  }
+}
+// Adding any repository replaces Gradle's implicit plugin portal, so keep it explicitly.
+def withPortal = { RepositoryHandler repos ->
+  if (!repos.findByName('Gradle Central Plugin Repository')) repos.gradlePluginPortal()
+  if (!repos.findByName('Google')) repos.google()
+}
+beforeSettings { s -> swap(s.pluginManagement.repositories); withPortal(s.pluginManagement.repositories); swap(s.buildscript.repositories); withPortal(s.buildscript.repositories) }
+settingsEvaluated { s -> swap(s.pluginManagement.repositories); withPortal(s.pluginManagement.repositories) }
+allprojects { swap(buildscript.repositories); swap(repositories) }
