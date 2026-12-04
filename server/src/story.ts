@@ -2,9 +2,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 
-import { undecodableWords, type Story } from '../../src/core/curriculum/content';
+import { checkDraft, type StoryDraft } from '../../src/core/curriculum/story-check';
 import { allowedFor } from '../../src/core/curriculum/programme';
-import { screenTeacherText } from '../../src/core/safety/content-filter';
 
 /**
  * Decodable story generator (bible §6): a model may DRAFT a short story, but
@@ -15,10 +14,7 @@ import { screenTeacherText } from '../../src/core/safety/content-filter';
  * only the language, the skill id, the allowed letters and a theme word.
  */
 
-export interface StoryDraft {
-  title: string;
-  pages: string[];
-}
+export { checkDraft, type StoryDraft };
 
 export interface StoryWriter {
   readonly provider: string;
@@ -33,31 +29,6 @@ const Request = z.strictObject({
 const THEME_WORDS: Record<string, string> = { animals: 'animals', sea: 'the sea', friends: 'friends', food: 'food', space: 'the sky', garden: 'a garden', music: 'music' };
 
 export type StoryResult = { status: number; body: Record<string, unknown> };
-
-export function checkDraft(draft: StoryDraft, skillId: string): { ok: true; story: Story } | { ok: false; problems: string[] } {
-  const allowed = allowedFor(skillId);
-  if (!allowed) return { ok: false, problems: ['unknown skill'] };
-  const problems: string[] = [];
-  if (draft.pages.length < 3 || draft.pages.length > 6) problems.push('3 to 6 pages');
-  const story: Story = {
-    id: `gen-${skillId}`,
-    locale: allowed.locale,
-    title: draft.title.slice(0, 40),
-    requires: skillId,
-    allowedGraphemes: allowed.letters,
-    heartWords: allowed.heartWords,
-    pages: draft.pages.map((text) => ({ text, picture: 'star' })),
-  };
-  for (const page of [draft.title, ...draft.pages]) {
-    if (page.length > 90) problems.push(`too long: ${page.slice(0, 30)}…`);
-    const screened = screenTeacherText(page);
-    if (!screened.ok) problems.push(`unsafe: ${screened.reason}`);
-  }
-  const bad = undecodableWords(story);
-  const badTitle = undecodableWords({ ...story, pages: [{ text: draft.title, picture: 'star' }] });
-  if (bad.length || badTitle.length) problems.push(`not decodable yet: ${[...new Set([...badTitle, ...bad])].slice(0, 8).join(', ')}`);
-  return problems.length ? { ok: false, problems } : { ok: true, story };
-}
 
 /** Ask the writer up to `attempts` times, feeding back exactly what failed. */
 export async function handleStory(raw: unknown, writer: StoryWriter, opts: { attempts?: number; timeoutMs?: number } = {}): Promise<StoryResult> {

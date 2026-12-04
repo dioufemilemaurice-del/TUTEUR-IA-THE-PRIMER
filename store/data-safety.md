@@ -10,12 +10,17 @@ Based on the code in this repository at version 0.2.0. Re-check if connected mod
 | Microphone audio (only after the parent enables voice) | processed by the OS on-device recogniser; not stored | **no** on iOS/Android (`requiresOnDeviceRecognition`). Devices without on-device recognition get tap answers. |
 | Connected mode (off by default) | — | skill id, age band and exercise context go to the publisher's LEON gateway, then to the AI provider. No name, no audio, no device identifiers. |
 
+| New AI stories (connected mode) | — | a reading-unit id and a theme word only. |
+| Family sync (opt-in, needs the publisher's server) | server stores ciphertext + version | yes, **end-to-end encrypted**: the publisher cannot read it (key derived from a family secret kept on the family's devices). |
+| Class sharing (opt-in, parent taps "Share counts") | server | a parent-chosen alias + 4 counts (lessons, skills mastered, focus, language). Shared with that class's teacher. |
+
 No advertising ID (AD_ID permission blocked), no location, no contacts, no analytics or crash SDKs, no account, no purchases in 0.2.0.
 
 ## Google Play — Data safety form
 - **Does your app collect or share any of the required user data types?**
   - *Demo mode only (default build):* **No.** Data processed only on the device is not "collected" under Play's definition. Audio is processed on-device and never leaves the device.
   - *If connected mode is offered in the release:* **Yes — "App activity › Other user-generated content"** is collected (the exercise context sent to the gateway), **not shared**, processed ephemerally, purpose "App functionality". Answer this way before shipping connected mode.
+  - *If family sync / classes are offered:* end-to-end encrypted sync data does not need to be declared as collected under Play's definition (the developer cannot read it) — **confirm with the current Play help page before submitting**. Class sharing **is** collection and sharing: "App activity › App interactions" (the 4 counts), shared with the teacher the parent chose, purpose "App functionality", user-initiated, deletable (delete the family). 👤 Legal review needed before enabling classes in a release.
 - **Is all data encrypted in transit?** Yes. The gateway URL must be HTTPS in production.
 - **Can users request data deletion?** Yes, in the app: Parent space → Privacy & data → Delete.
 - **Committed to the Families Policy:** Yes.

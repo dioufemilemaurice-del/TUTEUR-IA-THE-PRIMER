@@ -28,6 +28,14 @@ Un parent peut activer le mode connecté dans l’espace parent. LEON envoie alo
 
 Le prénom de l’enfant et l’audio ne sont jamais envoyés. Le texte libre est filtré et les informations personnelles retirées avant l’envoi. La passerelle n’enregistre pas le contenu des requêtes. Fournisseur d’IA : [nom du fournisseur et ses conditions pour les mineurs].
 
+Nouvelles histoires : quand l’enfant demande une nouvelle histoire, LEON envoie seulement l’unité de lecture et un thème (par exemple « la mer »). L’histoire est vérifiée par LEON sur la passerelle puis sur l’appareil, et elle est signalée comme écrite avec l’IA.
+
+## Synchronisation familiale et classes (facultatif)
+
+Un parent peut créer une famille pour utiliser LEON sur plusieurs appareils. La progression est chiffrée sur l’appareil avec un secret familial que le serveur ne reçoit jamais ; le serveur ne garde que des données illisibles et un numéro de version.
+
+Si un parent rejoint la classe d’un enseignant, seuls un pseudonyme choisi par le parent et quatre nombres (leçons terminées, compétences maîtrisées, domaine en cours, langue) sont partagés, et seulement quand le parent touche « Partager ». Les prénoms, réponses et enregistrements ne sont jamais partagés. Supprimer la famille la retire de toutes les classes.
+
 ## Ce que nous ne faisons jamais
 
 Pas de publicité, pas de pistage, pas de SDK d’analyse, pas de vente ni de partage de données, pas de discussion avec d’autres personnes, pas de lien vers l’extérieur sans barrière parentale, et aucun achat proposé aux enfants.

@@ -28,6 +28,14 @@ A parent can turn on connected mode in the parent space. LEON then sends the cur
 
 The child’s name and audio are never sent. Free text is filtered and personal details are removed before sending. The gateway does not log request contents. AI service provider: [provider name and its terms for minors].
 
+New stories: when the child asks for a new story, LEON sends only the reading unit and a theme (for example “the sea”). The story is checked by LEON on the gateway and again on the device, and is labelled as written with AI.
+
+## Family sync and classes (optional)
+
+A parent can create a family to use LEON on several devices. Progress is encrypted on the device with a family secret the server never receives; the server stores only unreadable data and a version number.
+
+If a parent joins a teacher’s class, only an alias chosen by the parent and four counts (lessons finished, skills mastered, current focus, language) are shared, and only when the parent taps “Share counts”. Names, answers and audio are never shared. Deleting the family removes it from every class.
+
 ## What we never do
 
 No advertising, no tracking, no analytics SDKs, no selling or sharing of data, no chat with other people, no links out of the app without a parental gate, and no purchases offered to children.

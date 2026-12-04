@@ -249,3 +249,59 @@ test('Spanish learner gets the Spanish programme', async ({ page }) => {
   await expect(page.getByText('2 / 5')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/22-game.png` });
 });
+
+test('connected mode: a new AI story is shown only if LEON’s own check passes on the device', async ({ page }) => {
+  await stubSpeech(page);
+  // A stand-in for the publisher's gateway. The first story is decodable at
+  // en.dec.u1; the second one has words the child was not taught.
+  const drafts = [
+    { title: 'Sam', pages: ['Sam sat.', 'Sam is a cat.', 'Sam can nap.'] },
+    { title: 'Sam', pages: ['Sam saw a shark.', 'The shark swam.', 'The end.'] },
+  ];
+  let calls = 0;
+  const sent: unknown[] = [];
+  await page.route('https://gateway.test/**', async (route) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    sent.push(route.request().postDataJSON());
+    const d = drafts[Math.min(calls++, 1)]!;
+    await route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ story: { title: d.title, pages: d.pages.map((text) => ({ text, picture: 'star' })) }, provider: 'test', checked: true }) });
+  });
+  await page.goto('/setup');
+  await page.getByTestId('intro-skip').click();
+  await passGate(page);
+  await page.getByTestId('consent-continue').click();
+  await page.getByTestId('lang-en').click();
+  await page.getByTestId('child-continue').click();
+  await page.getByTestId('goal-start').click();
+  await page.getByTestId('handoff-go').click();
+  await page.getByTestId('studio-surprise').click();
+  await page.getByTestId('studio-done').click();
+  await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
+
+  // Parent turned on connected mode; the child has practised the first decoding unit.
+  await page.evaluate(() => {
+    const h = JSON.parse(localStorage.getItem('leon/household')!);
+    h.settings.mode = 'connected';
+    h.settings.serverUrl = 'https://gateway.test';
+    localStorage.setItem('leon/household', JSON.stringify(h));
+    const key = `leon/learner/${h.learnerIds[0]}`;
+    const m = JSON.parse(localStorage.getItem(key)!);
+    m.skills['en.dec.u1'] = { skillId: 'en.dec.u1', pKnown: 0.5, attempts: 2, independentCorrect: 1, assistedCorrect: 0, incorrect: 1, hintsUsed: 0, status: 'learning', reviewStreak: 0, errorPatterns: {}, explanationsThatWorked: [] };
+    localStorage.setItem(key, JSON.stringify(m));
+  });
+  await page.goto('/library');
+  await page.getByTestId('theme-sea').click();
+  await expect(page.getByTestId('ai-story-badge')).toBeVisible();
+  await expect(page.getByText('Sam sat.', { exact: true })).toBeVisible();
+  await page.getByTestId('story-next').click();
+  await expect(page.getByText('Sam is a cat.', { exact: true })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/23-ai-story.png` });
+  // Only the unit and the theme were sent.
+  expect(sent[0]).toEqual({ skillId: 'en.dec.u1', theme: 'sea' });
+
+  await page.getByText('Back').click();
+  await page.getByTestId('theme-animals').click();
+  await expect(page.getByText(/No new story this time/)).toBeVisible();
+  await expect(page.getByTestId('ai-story-badge')).toHaveCount(0);
+});

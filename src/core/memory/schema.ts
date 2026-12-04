@@ -122,7 +122,16 @@ export interface Household {
     reduceMotion: boolean;
   };
   /** Family sync (optional). The secret never leaves the family's devices (D-023). */
-  family?: { familyId: string; deviceToken: string; secret: string; versions: Record<string, number> };
+  family?: {
+    familyId: string;
+    deviceToken: string;
+    secret: string;
+    versions: Record<string, number>;
+    /** Classes a child was added to, with the alias the parent chose (D-025). */
+    classes?: { classCode: string; memberId: string; learnerId: string; alias: string }[];
+  };
+  /** Classes this device teaches (teacher space). The token only opens the class view. */
+  teaching?: { classId: string; classCode: string; teacherToken: string }[];
 }
 
 export const DEFAULT_IDENTITY: TeacherIdentity = {

@@ -44,6 +44,14 @@ const EN: PolicySection[] = [
     body: [
       'A parent can turn on connected mode in the parent space. LEON then sends the current skill, the age band and the teaching context of the exercise to the LEON gateway, which asks an AI service to choose among LEON’s built-in explanations and to write one short line.',
       'The child’s name and audio are never sent. Free text is filtered and personal details are removed before sending. The gateway does not log request contents. AI service provider: [provider name and its terms for minors].',
+      'New stories: when the child asks for a new story, LEON sends only the reading unit and a theme (for example “the sea”). The story is checked by LEON on the gateway and again on the device, and is labelled as written with AI.',
+    ],
+  },
+  {
+    title: 'Family sync and classes (optional)',
+    body: [
+      'A parent can create a family to use LEON on several devices. Progress is encrypted on the device with a family secret the server never receives; the server stores only unreadable data and a version number.',
+      'If a parent joins a teacher’s class, only an alias chosen by the parent and four counts (lessons finished, skills mastered, current focus, language) are shared, and only when the parent taps “Share counts”. Names, answers and audio are never shared. Deleting the family removes it from every class.',
     ],
   },
   {
@@ -101,6 +109,14 @@ const FR: PolicySection[] = [
     body: [
       'Un parent peut activer le mode connecté dans l’espace parent. LEON envoie alors la compétence en cours, la tranche d’âge et le contexte pédagogique de l’exercice à la passerelle LEON, qui demande à un service d’IA de choisir parmi les explications prévues par LEON et d’écrire une courte phrase.',
       'Le prénom de l’enfant et l’audio ne sont jamais envoyés. Le texte libre est filtré et les informations personnelles retirées avant l’envoi. La passerelle n’enregistre pas le contenu des requêtes. Fournisseur d’IA : [nom du fournisseur et ses conditions pour les mineurs].',
+      'Nouvelles histoires : quand l’enfant demande une nouvelle histoire, LEON envoie seulement l’unité de lecture et un thème (par exemple « la mer »). L’histoire est vérifiée par LEON sur la passerelle puis sur l’appareil, et elle est signalée comme écrite avec l’IA.',
+    ],
+  },
+  {
+    title: 'Synchronisation familiale et classes (facultatif)',
+    body: [
+      'Un parent peut créer une famille pour utiliser LEON sur plusieurs appareils. La progression est chiffrée sur l’appareil avec un secret familial que le serveur ne reçoit jamais ; le serveur ne garde que des données illisibles et un numéro de version.',
+      'Si un parent rejoint la classe d’un enseignant, seuls un pseudonyme choisi par le parent et quatre nombres (leçons terminées, compétences maîtrisées, domaine en cours, langue) sont partagés, et seulement quand le parent touche « Partager ». Les prénoms, réponses et enregistrements ne sont jamais partagés. Supprimer la famille la retire de toutes les classes.',
     ],
   },
   {

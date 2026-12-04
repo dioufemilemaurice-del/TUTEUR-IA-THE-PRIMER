@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-04 — phase 2b: AI stories in the app, classes, teacher space
+**Done**
+- **"A new story" in the library** (connected mode): the child picks a theme picture; LEON sends only the reading unit and the theme. The story is checked again on the device and labelled "Written with AI · checked by LEON". If it fails, the child is told kindly and goes back to the shelf (D-025).
+- **Classes**: a parent joins a class with an alias and shares four counts when they choose. A **teacher space** creates a class and shows aliases + counts. A parent can **delete the family** from the server.
+- Privacy policy (in app + store copies) and data-safety notes updated for stories, sync and classes.
+- New E2E: a stand-in gateway returns one decodable and one undecodable story; only the first is shown (screenshot 23). Checks: 77/77 unit + server tests, 4/4 E2E, typecheck and lint clean.
+
 ## 2026-12-04 — phase 2: parent space v2, families, schools, AI stories (gateway)
 **Done**
 - **Weekly report** at the top of the parent space (`src/core/parent/weekly.ts`): lessons, minutes, answers, what started, what was mastered, which explanations helped, what comes next, and 1–3 home activities in the child's language. Built only from recorded episodes; with no data it says so.

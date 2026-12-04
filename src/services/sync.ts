@@ -1,6 +1,7 @@
 import { getRandomBytes } from 'expo-crypto';
 
 import type { Household, LearnerMemory } from '@/core/memory/schema';
+import type { ClassSummary } from '@/core/parent/school';
 import { deriveFamilyKey, newFamilySecret, open, seal } from '@/core/sync/crypto';
 
 /**
@@ -54,4 +55,36 @@ export async function pullLearners(base: string, fam: NonNullable<Household['fam
   const key = deriveFamilyKey(fam.secret, fam.familyId);
   const data = open<{ learners: LearnerMemory[] }>(String(r.json.ciphertext), key, 'learners');
   return { version: Number(r.json.version), learners: data.learners };
+}
+
+/* ---------- Schools (D-025) ---------- */
+
+export async function joinClass(base: string, fam: NonNullable<Household['family']>, classCode: string, alias: string) {
+  const r = await call(base, 'POST', '/v1/school/join', fam.deviceToken, { classCode, alias });
+  if (r.status === 404) throw new Error('no class with this code');
+  if (r.status !== 200) throw new Error(`server ${r.status}`);
+  return String(r.json.memberId);
+}
+
+export async function shareSummary(base: string, fam: NonNullable<Household['family']>, classCode: string, memberId: string, summary: ClassSummary) {
+  const r = await call(base, 'PUT', '/v1/school/summary', fam.deviceToken, { classCode, memberId, summary });
+  if (r.status !== 200) throw new Error(`server ${r.status}`);
+}
+
+export async function createClass(base: string) {
+  const r = await call(base, 'POST', '/v1/school/class');
+  if (r.status !== 200) throw new Error(`server ${r.status}`);
+  return { classId: String(r.json.classId), classCode: String(r.json.classCode), teacherToken: String(r.json.teacherToken) };
+}
+
+export async function classView(base: string, classId: string, teacherToken: string) {
+  const r = await call(base, 'GET', `/v1/school/class/${classId}`, teacherToken);
+  if (r.status !== 200) throw new Error(`server ${r.status}`);
+  return r.json as { classCode: string; members: { alias: string; summary: ClassSummary | null }[] };
+}
+
+/** Deletes the family on the server (all sealed data, devices and class memberships). */
+export async function deleteFamily(base: string, fam: NonNullable<Household['family']>) {
+  const r = await call(base, 'DELETE', '/v1/family', fam.deviceToken);
+  if (r.status !== 200 && r.status !== 401) throw new Error(`server ${r.status}`);
 }

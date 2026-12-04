@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { getSkill, hasSkill } from '@/core/curriculum/skills';
-import type { LearnerMemory } from '@/core/memory/schema';
+import type { Household, LearnerMemory } from '@/core/memory/schema';
+import { classSummary, isValidAlias, type ClassSummary } from '@/core/parent/school';
 import { weeklyReport } from '@/core/parent/weekly';
 import { PLANS } from '@/core/plans';
 import { tr } from '@/core/types';
@@ -184,6 +185,7 @@ export default function Parent() {
         </Section>
 
         <FamilySection />
+          <TeacherSection />
 
         <Section title="Plans">
           <Card style={{ gap: space.s }}>
@@ -308,6 +310,91 @@ function Stat({ n, label }: { n: number; label: string }) {
   );
 }
 
+function SchoolBlock({ base, fam, setMsg, run }: { base: string; fam: NonNullable<Household['family']>; setMsg: (m: string) => void; run: (f: () => Promise<void>) => Promise<void> }) {
+  const { household, saveHousehold, learners } = useLeon();
+  const [classCode, setClassCode] = useState('');
+  const [alias, setAlias] = useState('');
+  const [child, setChild] = useState(learners[0]?.profile.id ?? '');
+  const joined = fam.classes ?? [];
+  const join = () =>
+    run(async () => {
+      const code = classCode.trim().toUpperCase();
+      if (!/^[A-F0-9]{6}$/.test(code)) return setMsg('A class code has 6 letters or digits (A–F, 0–9).');
+      if (!isValidAlias(alias.trim())) return setMsg('Choose an alias of 1–16 letters or digits — not the child’s real name.');
+      const memberId = await sync.joinClass(base, fam, code, alias.trim());
+      await saveHousehold({ ...household, family: { ...fam, classes: [...joined, { classCode: code, memberId, learnerId: child, alias: alias.trim() }] } });
+      setMsg(`Joined class ${code} as “${alias.trim()}”. Nothing is shared until you tap “Share counts”.`);
+    });
+  const share = () =>
+    run(async () => {
+      for (const c of joined) {
+        const m = learners.find((l) => l.profile.id === c.learnerId);
+        if (m) await sync.shareSummary(base, fam, c.classCode, c.memberId, classSummary(m));
+      }
+      setMsg('Shared: lessons finished, skills mastered, current focus and language. Nothing else.');
+    });
+  return (
+    <View style={{ gap: space.s }} testID="school-block">
+      <Text style={styles.small}>Schools: a teacher gives you a class code. Only an alias you choose and four counts are shared — never names, answers or audio. You decide when to share.</Text>
+      {joined.map((c) => (
+        <Text key={c.memberId} style={styles.small}>• Class {c.classCode}: “{c.alias}” ({learners.find((l) => l.profile.id === c.learnerId)?.profile.displayName ?? '—'})</Text>
+      ))}
+      {learners.length > 1 && (
+        <View style={styles.row}>
+          {learners.map((l) => (
+            <Button key={l.profile.id} title={l.profile.displayName} kind={child === l.profile.id ? 'primary' : 'secondary'} onPress={() => setChild(l.profile.id)} />
+          ))}
+        </View>
+      )}
+      <TextInput value={classCode} onChangeText={setClassCode} placeholder="Class code (e.g. 3FA9C1)" autoCapitalize="characters" style={styles.input} />
+      <TextInput value={alias} onChangeText={setAlias} placeholder="Alias shown to the teacher (not the real name)" style={styles.input} />
+      <View style={styles.row}>
+        <Button title="Join class" kind="secondary" onPress={join} testID="join-class" />
+        {joined.length > 0 && <Button title="Share counts" kind="secondary" onPress={share} />}
+      </View>
+    </View>
+  );
+}
+
+/** Teacher space: create a class and see aliases + counts. No child data is readable here. */
+function TeacherSection() {
+  const { household, saveHousehold } = useLeon();
+  const base = household.settings.serverUrl;
+  const [msg, setMsg] = useState<string | null>(null);
+  const [views, setViews] = useState<Record<string, { alias: string; summary: ClassSummary | null }[]>>({});
+  const classes = household.teaching ?? [];
+  const run = async (f: () => Promise<void>) => {
+    try {
+      await f();
+    } catch (e) {
+      setMsg(`Not done: ${(e as Error).message}`);
+    }
+  };
+  if (!base) return null;
+  return (
+    <Section title="Teacher space">
+      <Card style={{ gap: space.s }} testID="teacher-section">
+        <Text style={styles.p}>For teachers: create a class and give the code to families. You will see only the alias each family chose and four counts. Families decide when to share.</Text>
+        <Button title="Create a class" kind="secondary" onPress={() => run(async () => { const c = await sync.createClass(base); await saveHousehold({ ...household, teaching: [...classes, c] }); setMsg(`Class created. Give families the code ${c.classCode}.`); })} />
+        {classes.map((c) => (
+          <View key={c.classId} style={{ gap: 4 }}>
+            <View style={styles.row}>
+              <Text style={styles.p}>Class {c.classCode}</Text>
+              <Button title="Refresh" kind="secondary" onPress={() => run(async () => { const v = await sync.classView(base, c.classId, c.teacherToken); setViews({ ...views, [c.classId]: v.members }); })} />
+            </View>
+            {(views[c.classId] ?? []).map((m, i) => (
+              <Text key={i} style={styles.small}>
+                {m.alias}: {m.summary ? `${m.summary.lessons} lessons · ${m.summary.mastered} skills mastered · ${m.summary.focus} · ${m.summary.language}` : 'not shared yet'}
+              </Text>
+            ))}
+          </View>
+        ))}
+        {msg && <Text style={styles.small}>{msg}</Text>}
+      </Card>
+    </Section>
+  );
+}
+
 function FamilySection() {
   const { household, saveHousehold, learners, reload } = useLeon();
   const base = household.settings.serverUrl;
@@ -344,7 +431,8 @@ function FamilySection() {
               <Button title="Send progress" kind="secondary" onPress={() => run(async () => { const v = await sync.pushLearners(base, fam, learners); await saveHousehold({ ...household, family: { ...fam, versions: { ...fam.versions, learners: v } } }); setMsg('Progress sent (encrypted).'); })} />
               <Button title="Get progress" kind="secondary" onPress={() => run(async () => { const r = await sync.pullLearners(base, fam); if (!r) return setMsg('Nothing saved yet.'); for (const m of r.learners) await store.saveLearner(m); await saveHousehold({ ...household, learnerIds: [...new Set([...household.learnerIds, ...r.learners.map((m) => m.profile.id)])], family: { ...fam, versions: { ...fam.versions, learners: r.version } } }); await reload(); setMsg(`Received ${r.learners.length} child profile(s).`); })} />
             </View>
-            <Text style={styles.small}>Schools: a teacher gives you a class code. Only an alias you choose and a few counts are shared — never names, answers or audio. (Class joining arrives with the teacher space.)</Text>
+            <SchoolBlock base={base} fam={fam} setMsg={setMsg} run={run} />
+            <Button title="Delete the family from the server" kind="danger" onPress={() => run(async () => { await sync.deleteFamily(base, fam); const { family: _gone, ...rest } = household; await saveHousehold(rest); setMsg('Family deleted from the server. Progress stays on this device.'); })} />
           </>
         )}
         {msg && <Text style={styles.small} testID="family-msg">{msg}</Text>}

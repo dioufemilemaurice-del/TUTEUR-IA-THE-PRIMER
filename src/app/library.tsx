@@ -2,9 +2,11 @@ import { Redirect } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { STORIES, type Story } from '@/core/curriculum/content';
+import { STORIES, type PictureId, type Story } from '@/core/curriculum/content';
+import { STORY_THEMES, storySkillFor, type StoryTheme } from '@/core/curriculum/story-check';
 import { tr } from '@/core/types';
 import { stickersFromEpisodes } from '@/core/rewards/stickers';
+import { requestStory } from '@/services/stories';
 import { speak, stopSpeaking } from '@/services/voice';
 import { t } from '@/state/i18n';
 import { store, useLeon } from '@/state/LeonContext';
@@ -62,6 +64,7 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
         <Button title={t(locale, 'back')} kind="secondary" onPress={onClose} />
         <Text style={styles.pageNo}>{page + 1} / {story.pages.length}</Text>
       </View>
+      {story.id.startsWith('ai-') && <Text style={styles.aiBadge} testID="ai-story-badge">{tr(locale, { en: 'Written with AI · checked by LEON', fr: 'Écrite avec l’IA · vérifiée par LEON', es: 'Escrita con IA · revisada por LEON', pt: 'Escrita com IA · verificada pelo LEON' })}</Text>}
       {!asking ? (
         <View style={[styles.page, shadow.card]}>
           <Picture id={story.pages[page]!.picture} size={150} />
@@ -93,6 +96,43 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
   );
 }
 
+const THEME_PICTURE: Record<StoryTheme, PictureId> = { animals: 'pig', sea: 'fish', friends: 'ant', food: 'apple', space: 'moon', garden: 'melon', music: 'star' };
+
+/** Connected mode only: Leon asks the gateway for a brand-new decodable story. */
+function NewStory({ onStory }: { onStory: (s: Story) => void }) {
+  const { learner, household } = useLeon();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const locale = learner!.profile.locale;
+  const base = household.settings.serverUrl;
+  const skillId = storySkillFor(learner!.skills, locale);
+  if (household.settings.mode !== 'connected' || !base || !skillId) return null;
+  const ask = async (theme: StoryTheme) => {
+    setBusy(true);
+    setMsg(tr(locale, { en: 'Leon is writing…', fr: 'Léon écrit…', es: 'Leon está escribiendo…', pt: 'Leon está escrevendo…' }));
+    const story = await requestStory(base, skillId, theme);
+    setBusy(false);
+    if (story) {
+      setMsg(null);
+      onStory(story);
+    } else setMsg(tr(locale, { en: 'No new story this time. Pick a book from the shelf!', fr: 'Pas de nouvelle histoire cette fois. Choisis un livre sur l’étagère !', es: 'Esta vez no hay historia nueva. ¡Elige un libro del estante!', pt: 'Desta vez não tem história nova. Escolha um livro da estante!' }));
+  };
+  return (
+    <View style={[styles.newStory, shadow.card]} testID="new-story">
+      <Text style={styles.h3}>{tr(locale, { en: 'A new story, just for now', fr: 'Une histoire toute neuve', es: 'Una historia nueva', pt: 'Uma história novinha' })}</Text>
+      <Text style={styles.bookSub}>{tr(locale, { en: 'Written with AI, then checked by LEON: only letters you know.', fr: 'Écrite avec l’IA, puis vérifiée par LEON : seulement des lettres que tu connais.', es: 'Escrita con IA y revisada por LEON: solo letras que conoces.', pt: 'Escrita com IA e verificada pelo LEON: só letras que você conhece.' })}</Text>
+      <View style={styles.themes}>
+        {STORY_THEMES.map((th) => (
+          <Squish key={th} onPress={() => !busy && ask(th)} disabled={busy} label={th} testID={`theme-${th}`} style={styles.theme}>
+            <Picture id={THEME_PICTURE[th]} size={44} />
+          </Squish>
+        ))}
+      </View>
+      {msg && <Text style={styles.result}>{msg}</Text>}
+    </View>
+  );
+}
+
 export default function Library() {
   const { learner } = useLeon();
   const [open, setOpen] = useState<Story | null>(null);
@@ -111,6 +151,7 @@ export default function Library() {
     <Screen tint={colors.skyHigh}>
       <ScrollView contentContainerStyle={{ padding: space.l, gap: space.m }}>
         <Text style={styles.h1}>{t(locale, 'myLibrary')}</Text>
+        <NewStory onStory={setOpen} />
         <View style={styles.shelf}>
           {stories.map((s) => {
             const st = learner.skills[s.requires];
@@ -145,6 +186,11 @@ export default function Library() {
 
 const styles = StyleSheet.create({
   h1: { fontFamily: fonts.displayBold, fontSize: 32, color: colors.ink },
+  h3: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
+  newStory: { backgroundColor: colors.paper, borderRadius: radius.l, padding: space.m, gap: space.s },
+  themes: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  theme: { width: 64, height: 64, borderRadius: radius.m, backgroundColor: colors.skyHigh, alignItems: 'center', justifyContent: 'center' },
+  aiBadge: { alignSelf: 'center', fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.inkSoft, backgroundColor: '#FFF6E0', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
   h2: { fontFamily: fonts.display, fontSize: 24, color: colors.ink, marginTop: space.m },
   album: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, padding: space.m, borderRadius: radius.l, backgroundColor: '#FFF6E0', borderWidth: 2, borderColor: '#F3DDAA', borderStyle: 'dashed' },
   shelf: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m },
