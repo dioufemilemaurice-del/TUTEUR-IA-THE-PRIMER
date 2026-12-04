@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { allows, annualSaving, canOpenBookLevel, FEATURE_ROWS, hasPlus, maxProfiles, perMonth, PLANS, renewalText, shouldOfferAfterFirstLesson, trialTimeline, type Entitlement } from '../../src/core/commerce/plans';
+import { allows, annualSaving, canOpenBookLevel, FEATURE_ROWS, hasPlus, maxProfiles, perMonth, PLANS, renewalText, shouldOfferAfterFirstLesson, trialTimeline, withServerVerdict, type Entitlement } from '../../src/core/commerce/plans';
 
 const now = new Date('2026-12-04T10:00:00Z');
 const plus = (o: Partial<Entitlement> = {}): Entitlement => ({ plan: 'plus-annual', source: 'store', startedAt: '2026-12-01T00:00:00Z', expiresAt: '2027-12-01T00:00:00Z', ...o });
@@ -46,5 +46,17 @@ describe('LEON Plus', () => {
   it('discloses renewal and cancellation in every language', () => {
     for (const l of ['en-US', 'fr-FR', 'es-ES', 'pt-BR'] as const) expect(renewalText(l, 7, 'X').length).toBeGreaterThan(120);
     expect(PLANS.every((p) => p.productId.startsWith('app.leon.teacher.'))).toBe(true);
+  });
+});
+
+describe('gateway receipt check (D-053)', () => {
+  const now = new Date('2026-12-04T12:00:00Z');
+  const e: Entitlement = { plan: 'plus-monthly', source: 'store', startedAt: '2026-12-04T11:00:00.000Z', willRenew: true };
+  it('a refusal removes Plus, a confirmation brings the store dates, no answer keeps the device view', () => {
+    expect(withServerVerdict(e, { valid: false, reason: 'revoked' }, now)).toBeUndefined();
+    expect(withServerVerdict(e, { valid: true, productId: 'app.leon.teacher.plus.annual', expiresAt: '2026-12-11T12:00:00.000Z', inTrial: true }, now)).toEqual({ ...e, plan: 'plus-annual', expiresAt: '2026-12-11T12:00:00.000Z', inTrial: true, willRenew: true, verifiedAt: now.toISOString() });
+    expect(withServerVerdict(e, { valid: true, productId: 'unknown', expiresAt: '2027-01-01T00:00:00.000Z', inTrial: false }, now)).toBeUndefined();
+    expect(withServerVerdict(e, 'unreachable', now)).toBe(e);
+    expect(withServerVerdict(e, undefined, now)).toBe(e);
   });
 });

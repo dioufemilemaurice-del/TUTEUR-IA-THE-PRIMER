@@ -6,6 +6,7 @@ import { createGateway, RateLimiter } from './gateway';
 import { AnthropicStoryWriter } from './story';
 import { DEFAULT_TTS, ElevenLabsTts } from './tts';
 import { AzurePronunciation } from './assess';
+import { purchaseVerificationFromEnv } from './purchases';
 
 /**
  * Environment:
@@ -18,6 +19,11 @@ import { AzurePronunciation } from './assess';
  *   LEON_TTS_VOICE_EN/FR/ES/PT  ElevenLabs voice ids the publisher is licensed to use
  *   LEON_TTS_MODEL         default eleven_multilingual_v2
  *   AZURE_SPEECH_KEY, AZURE_SPEECH_REGION  optional — enables POST /v1/assess (children's read-aloud scoring); needs ffmpeg on PATH
+ *   POST /v1/purchases/verify (LEON Plus receipts) is on when either store is set up:
+ *   APPLE_ROOT_CA_FILES    comma-separated paths to Apple root certificates (.cer, from apple.com/certificateauthority)
+ *   APPLE_APP_ID           numeric App Apple ID (needed to accept Production transactions); APPLE_BUNDLE_ID default app.leon.teacher
+ *   GOOGLE_PLAY_SERVICE_ACCOUNT_FILE  path to the Play Console service-account JSON; ANDROID_PACKAGE default app.leon.teacher
+ *   LEON_ALLOW_TEST_PURCHASES=1  accept sandbox / licence-tester purchases (testing only)
  */
 if (!process.env.ANTHROPIC_API_KEY) {
   console.error('ANTHROPIC_API_KEY is not set. The gateway refuses to start without a server-side key.');
@@ -55,5 +61,6 @@ const server = createGateway({
       })
     : undefined,
   assess: process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION ? new AzurePronunciation(process.env.AZURE_SPEECH_KEY, process.env.AZURE_SPEECH_REGION) : undefined,
+  purchases: purchaseVerificationFromEnv(process.env),
 });
 server.listen(port, () => console.log(`LEON gateway listening on :${port} (origins: ${allowedOrigins.join(', ') || 'none'})`));

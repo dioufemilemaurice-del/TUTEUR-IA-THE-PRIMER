@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { z } from 'zod';
 
 import { routeAccounts, type AccountStore } from './accounts';
+import { handleVerifyPurchase, type PurchaseVerification } from './purchases';
 import { TEACHER_PAGE, TEACHER_PAGE_CSP } from './teacher-page';
 import { handleStory, type StoryWriter } from './story';
 import { AudioCache, handleTts, type TtsProvider } from './tts';
@@ -231,6 +232,8 @@ export interface GatewayOptions {
   tts?: TtsProvider;
   /** Read-aloud scoring (Azure pronunciation assessment; key held here). */
   assess?: PronunciationScorer;
+  /** Store receipt verification for LEON Plus (App Store / Play; credentials held here). */
+  purchases?: PurchaseVerification;
 }
 
 function readBody(req: IncomingMessage, max: number): Promise<string> {
@@ -295,7 +298,8 @@ export function createGateway(opts: GatewayOptions): Server {
     const isAccount = !!opts.accounts && (path.startsWith('/v1/family') || path.startsWith('/v1/sync/') || path.startsWith('/v1/school/'));
     const isTts = req.method === 'GET' && path === '/v1/tts' && !!opts.tts;
     const isAssess = req.method === 'POST' && path === '/v1/assess' && !!opts.assess;
-    if (!isExplain && !isStory && !isAccount && !isTts && !isAssess) return send(res, 404, { error: 'not_found' }, origin);
+    const isPurchase = req.method === 'POST' && path === '/v1/purchases/verify' && !!opts.purchases;
+    if (!isExplain && !isStory && !isAccount && !isTts && !isAssess && !isPurchase) return send(res, 404, { error: 'not_found' }, origin);
     // Browsers send Origin; native apps do not. A browser origin must be allow-listed,
     // except the gateway's own teacher page calling the school routes.
     const sameOrigin = !!origin && !!req.headers.host && (origin === `https://${req.headers.host}` || origin === `http://${req.headers.host}`);
@@ -347,6 +351,10 @@ export function createGateway(opts: GatewayOptions): Server {
       raw = JSON.parse(await readBody(req, maxBody));
     } catch (e) {
       return send(res, (e as Error).message === 'too_large' ? 413 : 400, { error: 'bad_body' }, origin);
+    }
+    if (isPurchase) {
+      const out = await handleVerifyPurchase(raw, opts.purchases!);
+      return send(res, out.status, out.body, origin);
     }
     const out = isStory ? await handleStory(raw, opts.storyWriter!) : await handleExplain(raw, opts.chooser, { timeoutMs: opts.timeoutMs });
     send(res, out.status, out.body, origin);

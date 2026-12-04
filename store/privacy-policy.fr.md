@@ -52,7 +52,7 @@ Si un parent rejoint la classe d’un enseignant, seuls un pseudonyme choisi par
 
 Apprendre est gratuit. Un adulte peut souscrire LEON Plus depuis l’espace parent, derrière la barrière parentale. Le paiement est entièrement géré par Apple (App Store) ou Google (Google Play), selon leurs propres politiques ; LEON ne voit jamais les données de carte.
 
-L’application garde sur l’appareil le plan actif et sa date de fin, pour ouvrir les fonctions Plus. Aucune donnée d’achat n’est envoyée à l’éditeur. Avant la publication, le serveur de l’éditeur pourra vérifier un reçu du store pour confirmer l’abonnement ; ce reçu ne contient aucune donnée d’enfant.
+L’application garde sur l’appareil le plan actif et sa date de fin, pour ouvrir les fonctions Plus. Si la famille utilise la passerelle de l’éditeur (mode connecté), la preuve d’achat du store lui est envoyée pour confirmer l’abonnement auprès d’Apple ou de Google. Elle ne contient aucune donnée d’enfant et n’est pas conservée. Sinon, aucune donnée d’achat n’est envoyée à l’éditeur.
 
 Résiliez ou modifiez l’abonnement à tout moment dans les réglages de votre compte App Store ou Google Play.
 

@@ -54,6 +54,26 @@ export interface Entitlement {
   inTrial?: boolean;
   /** The parent cancelled auto-renew: access continues until expiresAt. */
   willRenew?: boolean;
+  /** When the publisher's gateway last confirmed it with the store (D-053). */
+  verifiedAt?: string;
+}
+
+/** What POST /v1/purchases/verify answers (server/src/purchases.ts). */
+export type ServerVerdict =
+  | { valid: true; productId: string; expiresAt: string; inTrial: boolean; willRenew?: boolean }
+  | { valid: false; reason: string };
+
+/**
+ * Combines the device's store answer with the gateway's check. A refusal
+ * wins (no Plus); a confirmation brings the store's own dates. When no
+ * gateway is set up, or it cannot be reached, the device's answer stands.
+ */
+export function withServerVerdict(e: Entitlement, v: ServerVerdict | 'unreachable' | undefined, now: Date): Entitlement | undefined {
+  if (!v || v === 'unreachable') return e;
+  if (!v.valid) return undefined;
+  const plan = planByProduct(v.productId);
+  if (!plan) return undefined;
+  return { ...e, plan: plan.id, expiresAt: v.expiresAt, inTrial: v.inTrial || undefined, willRenew: v.willRenew ?? e.willRenew, verifiedAt: now.toISOString() };
 }
 
 export function hasPlus(e: Entitlement | undefined, now: Date): boolean {

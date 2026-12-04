@@ -97,7 +97,7 @@ export default function Plus() {
     if (!chosen || busy) return;
     setBusy(true);
     setNote(null);
-    const r = await buy(plan, chosen);
+    const r = await buy(plan, chosen, household.settings.mode === 'connected' ? household.settings.serverUrl : null);
     setBusy(false);
     if (r.ok) {
       await saveHousehold({ ...household, entitlement: r.entitlement });
@@ -109,7 +109,7 @@ export default function Plus() {
   };
 
   const doRestore = async () => {
-    const r = await restore();
+    const r = await restore(household.settings.mode === 'connected' ? household.settings.serverUrl : null);
     if (r === 'unavailable') return setNote(unavailable ?? T({ en: 'The store could not be reached.', fr: 'Le store est injoignable.', es: 'No se pudo conectar con la tienda.', pt: 'Não foi possível acessar a loja.' }));
     if (!r) return setNote(T({ en: 'No LEON Plus subscription was found for this store account.', fr: 'Aucun abonnement LEON Plus trouvé pour ce compte.', es: 'No se encontró ninguna suscripción LEON Plus para esta cuenta.', pt: 'Nenhuma assinatura LEON Plus encontrada para esta conta.' }));
     await saveHousehold({ ...household, entitlement: r });

@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { planByProduct, PLANS, type Entitlement, type PlanDef } from '../core/commerce/plans';
+import { planByProduct, PLANS, withServerVerdict, type Entitlement, type PlanDef, type ServerVerdict } from '../core/commerce/plans';
 
 /**
  * Store purchases for LEON Plus (D-049), through expo-iap (StoreKit 2 / Play
@@ -10,9 +10,29 @@ import { planByProduct, PLANS, type Entitlement, type PlanDef } from '../core/co
  * from the store. When the store is not reachable (web, a build whose products
  * are not set up yet), the paywall says so and sells nothing.
  *
- * Production note: the publisher should also verify receipts on the gateway
- * (App Store Server API / Play Developer API) — docs/NEEDS_PEOPLE_OR_MONEY.md.
+ * When the family uses the publisher's gateway, every purchase and restore is
+ * also checked there with the store (POST /v1/purchases/verify, D-053): the
+ * signed StoreKit transaction or the Play token, nothing about the child.
  */
+
+/** Asks the gateway to confirm a store proof with Apple / Google. */
+export async function verifyOnGateway(gateway: string, token: string | null | undefined): Promise<ServerVerdict | 'unreachable' | undefined> {
+  if (!token || !storeSupported()) return undefined;
+  try {
+    const r = await fetch(`${gateway.replace(/\/$/, '')}/v1/purchases/verify`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ platform: Platform.OS === 'ios' ? 'ios' : 'android', token }),
+    });
+    // 404/501: this gateway does not verify purchases (not set up): the store's answer stands.
+    if (r.status === 404 || r.status === 501) return undefined;
+    if (!r.ok) return 'unreachable';
+    const v = (await r.json()) as ServerVerdict;
+    return typeof v?.valid === 'boolean' ? v : 'unreachable';
+  } catch {
+    return 'unreachable';
+  }
+}
 
 export interface StoreProduct {
   productId: string;
@@ -91,7 +111,7 @@ const toEntitlement = (p: { productId: string; transactionDate?: number; expirat
   };
 };
 
-export async function buy(plan: PlanDef, product: StoreProduct): Promise<BuyResult> {
+export async function buy(plan: PlanDef, product: StoreProduct, gateway?: string | null): Promise<BuyResult> {
   if (!storeSupported()) return { ok: false, reason: 'unavailable' };
   let m: Iap;
   try {
@@ -113,7 +133,8 @@ export async function buy(plan: PlanDef, product: StoreProduct): Promise<BuyResu
       if (purchase.productId !== plan.productId) return;
       if (purchase.purchaseState === 'pending') return finish({ ok: false, reason: 'pending' });
       await m.finishTransaction({ purchase, isConsumable: false }).catch(() => {});
-      const e = toEntitlement(purchase as never, product.trialDays);
+      let e = toEntitlement(purchase as never, product.trialDays);
+      if (e && gateway) e = withServerVerdict(e, await verifyOnGateway(gateway, purchase.purchaseToken), new Date());
       finish(e ? { ok: true, entitlement: e } : { ok: false, reason: 'error' });
     });
     const err = m.purchaseErrorListener((e) => finish({ ok: false, reason: e.code === m.ErrorCode.UserCancelled ? 'cancelled' : 'error' }));
@@ -129,13 +150,14 @@ export async function buy(plan: PlanDef, product: StoreProduct): Promise<BuyResu
 }
 
 /** The store's view of the family's subscription (restore on a new device, renewals, cancellations). */
-export async function restore(): Promise<Entitlement | undefined | 'unavailable'> {
+export async function restore(gateway?: string | null): Promise<Entitlement | undefined | 'unavailable'> {
   if (!storeSupported()) return 'unavailable';
   try {
     const m = await iap();
-    const subs = (await m.getActiveSubscriptions(PLANS.map((p) => p.productId))) as unknown as { productId: string; transactionDate?: number; expirationDateIOS?: number | null; willExpireSoon?: boolean; isActive?: boolean; autoRenewingAndroid?: boolean | null }[];
+    const subs = (await m.getActiveSubscriptions(PLANS.map((p) => p.productId))) as unknown as { productId: string; transactionDate?: number; expirationDateIOS?: number | null; willExpireSoon?: boolean; isActive?: boolean; autoRenewingAndroid?: boolean | null; purchaseToken?: string | null }[];
     const active = subs.find((s) => s.isActive !== false);
-    return active ? toEntitlement({ ...active, isAutoRenewing: active.autoRenewingAndroid ?? undefined }) : undefined;
+    const e = active ? toEntitlement({ ...active, isAutoRenewing: active.autoRenewingAndroid ?? undefined }) : undefined;
+    return e && gateway ? withServerVerdict(e, await verifyOnGateway(gateway, active!.purchaseToken), new Date()) : e;
   } catch {
     return 'unavailable';
   }

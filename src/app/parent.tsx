@@ -627,7 +627,7 @@ function PlusSection() {
             title={x('Restore purchases')}
             kind="quiet"
             onPress={async () => {
-              const r = await restore();
+              const r = await restore(household.settings.mode === 'connected' ? household.settings.serverUrl : null);
               if (r === 'unavailable') return setMsg(x('Purchases are made in the phone app, not in the browser demo.'));
               if (!r) return setMsg(x('No subscription found for this store account.'));
               await saveHousehold({ ...household, entitlement: r });

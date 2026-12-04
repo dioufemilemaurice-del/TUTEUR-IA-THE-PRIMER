@@ -69,7 +69,7 @@ const EN: PolicySection[] = [
     title: 'Subscription (LEON Plus, optional)',
     body: [
       'Learning is free. A grown-up may subscribe to LEON Plus from the parent space, behind the parental gate. Payment is handled entirely by Apple (App Store) or Google (Google Play) under their own privacy policies; LEON never sees card details.',
-      'The app keeps on the device which plan is active and until when, so it can open the Plus features. No purchase data is sent to the publisher. Before release, the publisher’s server may check a store receipt to confirm a subscription; the receipt contains no child data.',
+      'The app keeps on the device which plan is active and until when, so it can open the Plus features. When the family uses the publisher’s gateway (connected mode), the store’s proof of purchase is sent to it once, so it can confirm the subscription with Apple or Google. It contains no child data and is not kept. Otherwise no purchase data is sent to the publisher.',
       'Cancel or change the subscription in your App Store or Google Play account settings at any time.',
     ],
   },
@@ -154,7 +154,7 @@ const FR: PolicySection[] = [
     title: 'Abonnement (LEON Plus, facultatif)',
     body: [
       'Apprendre est gratuit. Un adulte peut souscrire LEON Plus depuis l’espace parent, derrière la barrière parentale. Le paiement est entièrement géré par Apple (App Store) ou Google (Google Play), selon leurs propres politiques ; LEON ne voit jamais les données de carte.',
-      'L’application garde sur l’appareil le plan actif et sa date de fin, pour ouvrir les fonctions Plus. Aucune donnée d’achat n’est envoyée à l’éditeur. Avant la publication, le serveur de l’éditeur pourra vérifier un reçu du store pour confirmer l’abonnement ; ce reçu ne contient aucune donnée d’enfant.',
+      'L’application garde sur l’appareil le plan actif et sa date de fin, pour ouvrir les fonctions Plus. Si la famille utilise la passerelle de l’éditeur (mode connecté), la preuve d’achat du store lui est envoyée pour confirmer l’abonnement auprès d’Apple ou de Google. Elle ne contient aucune donnée d’enfant et n’est pas conservée. Sinon, aucune donnée d’achat n’est envoyée à l’éditeur.',
       'Résiliez ou modifiez l’abonnement à tout moment dans les réglages de votre compte App Store ou Google Play.',
     ],
   },
