@@ -1,5 +1,35 @@
 # Progress
 
+## 2026-12-04 — phase 1: a lot more to learn, in four languages
+**Done**
+- **Reading programmes v2** (D-020), with original sequences and every word checked by a test:
+  - **English**: 18 new units after m-a-s-t-p-i-n: c o d, g h u, b e f r, l k ck, j w v x, y z qu, double letters, sh, ch/tch, th, wh/ng/nk, blends, ee/ea, ai/ay, oa/ow, oo, ar/or, er/ir/ur. About 250 words and 4 groups of heart words.
+  - **French**: 11 new units (o u r … ai gn ph qu, including ou on an en in oi au eau), with 3 groups of mots outils.
+  - **Spanish (new, beta)**: 10 units, from the vowels to ñ, ll, ch, rr, qu, z, y.
+  - **Brazilian Portuguese (new, beta)**: 10 units, from the vowels to ch, lh, nh, ão, ã, ss, rr, qu.
+  - In total: about 480 decodable words and about 200 new skills.
+- **Maths to 100**: 11 new skills:
+  - count to 10;
+  - compare to 10 and to 100;
+  - what comes next / before;
+  - take away within 5 and within 10;
+  - add within 20;
+  - count by tens;
+  - tens and ones;
+  - add tens.
+  - Practice is generated, so it never runs out.
+- **New explanations**: take-away, number path, letter-by-letter spelling for heart words. Every explanation is now spoken in the child's language; maths explanations were English-only before.
+- **New exercise types for every language**:
+  - "hear the sound, find the letters";
+  - "read this word" aloud, with "find the word from its sounds" as the touch fallback;
+  - heart words: the word is spoken but hidden from the subtitle.
+- **11 new decodable stories**: 5 EN, 2 FR, 2 ES, 2 PT.
+- **Spanish and Portuguese in the child's world**: Leon's lines, praise, recall, the parental gate, the studio and the UI strings. Setup offers 4 languages and announces Wolof honestly (D-021).
+- Checks: 58/58 unit tests (12 new), 3/3 E2E (Spanish scenario new), typecheck and lint clean.
+
+**Still to do (bible targets):** 60 books per language (16 so far), Portuguese/Spanish/French specialist review, recorded phoneme audio.
+
+
 ## 2026-12-04 — phase 1 of the product bible: sounds
 **Done**
 - **The product bible** ("LEON — Bible produit v1", a Claude Doc) covers the world, characters, rewards, music, learning modes, AI, content, languages, parents, accounts and schools, the business model, simplicity and the build plan.

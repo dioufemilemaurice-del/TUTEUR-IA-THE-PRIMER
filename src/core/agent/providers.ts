@@ -1,4 +1,5 @@
-import { buildExplanation, resolveExplanation } from './explanations';
+import { tr, type Locale } from '../types';
+import { buildExplanation, DEFAULT_STRATEGIES, resolveExplanation } from './explanations';
 import type { ExplainTarget } from './lesson-types';
 
 /**
@@ -17,7 +18,7 @@ export interface ExplainContext {
   worked: string[];
   candidates: string[];
   ageBand: string;
-  locale: string;
+  locale: Locale;
   /** Sanitised, redacted learner utterance if any. */
   utterance?: string;
 }
@@ -32,14 +33,14 @@ export interface ReasoningProvider {
 
 /** Picks the next explanation strategy: what worked before, then untried ones. */
 export function chooseExplanation(ctx: ExplainContext): string | null {
-  const ordered = [...ctx.worked, ...ctx.candidates];
+  const ordered = [...ctx.worked, ...ctx.candidates, ...(DEFAULT_STRATEGIES[ctx.target.kind] ?? [])];
   for (const id of ordered) {
     const resolved = resolveExplanation(id);
-    if (resolved && !ctx.tried.includes(resolved) && buildExplanation(resolved, ctx.target)) return resolved;
+    if (resolved && !ctx.tried.includes(resolved) && buildExplanation(resolved, ctx.target, ctx.locale)) return resolved;
   }
   for (const id of ordered) {
     const resolved = resolveExplanation(id);
-    if (resolved && buildExplanation(resolved, ctx.target)) return resolved;
+    if (resolved && buildExplanation(resolved, ctx.target, ctx.locale)) return resolved;
   }
   return null;
 }
@@ -51,8 +52,9 @@ export class DeterministicProvider implements ReasoningProvider {
   readonly isAI = false;
   async explain(ctx: ExplainContext) {
     const explanationId = chooseExplanation(ctx);
-    const actions = explanationId ? buildExplanation(explanationId as never, ctx.target) : null;
-    return { explanationId: explanationId ?? 'none', envelope: { v: '1', actions: actions ?? [{ type: 'say', text: 'Let’s look again, slowly.' }] } };
+    const actions = explanationId ? buildExplanation(explanationId as never, ctx.target, ctx.locale) : null;
+    const again = tr(ctx.locale, { en: 'Let’s look again, slowly.', fr: 'Regardons encore, doucement.', es: 'Miremos otra vez, despacio.', pt: 'Vamos olhar de novo, devagar.' });
+    return { explanationId: explanationId ?? 'none', envelope: { v: '1', actions: actions ?? [{ type: 'say', text: again }] } };
   }
 }
 

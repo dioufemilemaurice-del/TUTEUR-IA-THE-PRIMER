@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { isUnlocked, skillsFor } from '@/core/curriculum/engine';
-import type { Subject, SkillStatus } from '@/core/types';
+import { tr, type Subject, type SkillStatus } from '@/core/types';
 import { t, type StringKey } from '@/state/i18n';
 import { useLeon } from '@/state/LeonContext';
 import { Screen } from '@/ui/components';
@@ -62,17 +62,16 @@ function Path3({ subject }: { subject: Subject }) {
 export default function Journey() {
   const { learner } = useLeon();
   if (!learner) return <Redirect href="/welcome" />;
-  const fr = learner.profile.locale === 'fr-FR';
   return (
     <Screen tint={colors.skyHigh}>
       <ScrollView contentContainerStyle={{ padding: space.l, gap: space.l }}>
-        <Text style={styles.h1}>{fr ? 'Mon parcours' : 'My journey'}</Text>
+        <Text style={styles.h1}>{tr(learner.profile.locale, { en: 'My journey', fr: 'Mon parcours', es: 'Mi camino', pt: 'Meu caminho' })}</Text>
         <Svg width="100%" height={8}>
           <Circle cx={4} cy={4} r={4} fill={colors.marigold} />
         </Svg>
-        <Text style={styles.h2}>{fr ? 'Lecture' : 'Reading'}</Text>
+        <Text style={styles.h2}>{tr(learner.profile.locale, { en: 'Reading', fr: 'Lecture', es: 'Lectura', pt: 'Leitura' })}</Text>
         <Path3 subject="reading" />
-        <Text style={styles.h2}>{fr ? 'Nombres' : 'Numbers'}</Text>
+        <Text style={styles.h2}>{tr(learner.profile.locale, { en: 'Numbers', fr: 'Nombres', es: 'Números', pt: 'Números' })}</Text>
         <Path3 subject="math" />
       </ScrollView>
       <NavBar locale={learner.profile.locale} />

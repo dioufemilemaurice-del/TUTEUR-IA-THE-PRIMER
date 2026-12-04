@@ -1,3 +1,4 @@
+import { tr, type Locale } from '@/core/types';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -17,7 +18,7 @@ import { colors, fonts, radius, shadow, space } from './theme';
  */
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
-export function ParentGate({ onPass, onCancel, locale = 'en-US', announce = false }: { onPass: () => void; onCancel?: () => void; locale?: 'en-US' | 'fr-FR'; announce?: boolean }) {
+export function ParentGate({ onPass, onCancel, locale = 'en-US', announce = false }: { onPass: () => void; onCancel?: () => void; locale?: Locale; announce?: boolean }) {
   // Lazy initial state: the question is drawn once per gate, outside render.
   const [q] = useState(() => {
     const a = 3 + Math.floor(Math.random() * 6);
@@ -26,8 +27,7 @@ export function ParentGate({ onPass, onCancel, locale = 'en-US', announce = fals
   });
   const [entry, setEntry] = useState('');
   const [wrong, setWrong] = useState(false);
-  const fr = locale === 'fr-FR';
-  const spoken = fr ? 'Cette partie est pour les grandes personnes. Demande à un adulte de t’aider.' : 'This part is for grown-ups. Please ask a grown-up to help.';
+  const spoken = tr(locale, { en: 'This part is for grown-ups. Please ask a grown-up to help.', fr: 'Cette partie est pour les grandes personnes. Demande à un adulte de t’aider.', es: 'Esta parte es para los mayores. Pide ayuda a un adulto.', pt: 'Esta parte é para os adultos. Peça ajuda a um adulto.' });
   const sayIt = () => void speak(spoken, { locale });
   useEffect(() => {
     if (announce) void speak(spoken, { locale });
@@ -49,18 +49,18 @@ export function ParentGate({ onPass, onCancel, locale = 'en-US', announce = fals
   return (
     <View style={styles.wrap} testID="parent-gate">
       <View style={styles.titleRow}>
-        <Text style={styles.title}>{fr ? 'Pour les adultes' : 'For grown-ups'}</Text>
-        <Squish onPress={sayIt} label={fr ? 'Écouter' : 'Listen'} style={styles.speaker} testID="gate-listen">
+        <Text style={styles.title}>{tr(locale, { en: 'For grown-ups', fr: 'Pour les adultes', es: 'Para adultos', pt: 'Para adultos' })}</Text>
+        <Squish onPress={sayIt} label={tr(locale, { en: 'Listen', fr: 'Écouter', es: 'Escuchar', pt: 'Ouvir' })} style={styles.speaker} testID="gate-listen">
           <SpeakerIcon size={24} />
         </Squish>
       </View>
       <Text style={styles.q}>
-        {fr ? `Combien font ${q.a} fois ${q.b} ?` : `What is ${WORDS[q.a]} times ${WORDS[q.b]}?`}
+        {tr(locale, { en: `What is ${WORDS[q.a]} times ${WORDS[q.b]}?`, fr: `Combien font ${q.a} fois ${q.b} ?`, es: `¿Cuánto es ${q.a} por ${q.b}?`, pt: `Quanto é ${q.a} vezes ${q.b}?` })}
       </Text>
       <View style={styles.display} accessibilityLabel={`answer ${entry}`}>
         <Text style={styles.entry}>{entry || ' '}</Text>
       </View>
-      {wrong && <Text style={styles.wrong}>{fr ? 'Ce n’est pas ça, réessayez.' : 'Not quite — try again.'}</Text>}
+      {wrong && <Text style={styles.wrong}>{tr(locale, { en: 'Not quite — try again.', fr: 'Ce n’est pas ça, réessayez.', es: 'No es eso, inténtelo de nuevo.', pt: 'Não é isso, tente de novo.' })}</Text>}
       <View style={styles.pad}>
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((d) => (
           <Squish key={d} onPress={() => press(d)} label={d} testID={`key-${d}`} style={styles.key}>
@@ -68,7 +68,7 @@ export function ParentGate({ onPass, onCancel, locale = 'en-US', announce = fals
           </Squish>
         ))}
       </View>
-      {onCancel && <Button title={fr ? 'Annuler' : 'Cancel'} kind="quiet" onPress={onCancel} />}
+      {onCancel && <Button title={tr(locale, { en: 'Cancel', fr: 'Annuler', es: 'Cancelar', pt: 'Cancelar' })} kind="quiet" onPress={onCancel} />}
     </View>
   );
 }

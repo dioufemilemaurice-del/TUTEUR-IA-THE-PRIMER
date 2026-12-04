@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import type { Locale } from '@/core/types';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -46,11 +47,13 @@ const CAT_LABEL: Record<Cat, [string, string]> = {
   voice: ['Voice', 'Voix'],
 };
 
-const CHEERS: Record<'en-US' | 'fr-FR', string[]> = {
+const CHEERS: Record<Locale, string[]> = {
+  'es-ES': ['¡Me encanta!', '¡Qué guay!', '¡Mírame!', '¡Buena elección!', 'Me queda perfecto.'],
+  'pt-BR': ['Adorei!', 'Que legal!', 'Olha só pra mim!', 'Boa escolha!', 'Ficou perfeito.'],
   'en-US': ['Ooh, I love it!', 'So cool!', 'Look at me!', 'Wow, nice pick!', 'That feels just right.'],
   'fr-FR': ['Oh, j’adore !', 'Trop bien !', 'Regarde-moi !', 'Super choix !', 'Ça me va très bien.'],
 };
-const VOICE_SAMPLE: Record<'en-US' | 'fr-FR', string> = { 'en-US': 'Hi! I’m Leon. Let’s learn together!', 'fr-FR': 'Coucou ! Je suis Léon. On apprend ensemble ?' };
+const VOICE_SAMPLE: Record<Locale, string> = { 'es-ES': '¡Hola! Soy Leon. ¡Aprendamos juntos!', 'pt-BR': 'Oi! Eu sou o Leon. Vamos aprender juntos!', 'en-US': 'Hi! I’m Leon. Let’s learn together!', 'fr-FR': 'Coucou ! Je suis Léon. On apprend ensemble ?' };
 
 /* ------------------------------ tab icons ------------------------------- */
 

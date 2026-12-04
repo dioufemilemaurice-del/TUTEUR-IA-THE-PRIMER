@@ -1,4 +1,6 @@
 import type { BktParams, SkillDefinition } from '../types';
+import { MATH_SKILLS } from './math';
+import { PROGRAMMES, programmeSkills } from './programme';
 
 /**
  * LEON skill graph v1.
@@ -264,6 +266,9 @@ export const SKILLS: SkillDefinition[] = [
     bkt: BKT_MATH,
   },
 ];
+
+// v2: generated reading programmes (EN/FR continued, ES, PT) and maths to 100.
+SKILLS.push(...PROGRAMMES.flatMap(programmeSkills), ...MATH_SKILLS);
 
 const BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
 

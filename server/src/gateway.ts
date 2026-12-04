@@ -1,10 +1,11 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { z } from 'zod';
 
-import { buildExplanation, resolveExplanation, type ExplanationId } from '../../src/core/agent/explanations';
+import { buildExplanation, DEFAULT_STRATEGIES, resolveExplanation, type ExplanationId } from '../../src/core/agent/explanations';
 import type { ExplainContext } from '../../src/core/agent/providers';
 import { validateModelActions } from '../../src/core/canvas/actions';
-import { EN_GRAPHEMES, FR_GRAPHEMES } from '../../src/core/curriculum/content';
+import { graphemesFor } from '../../src/core/curriculum/content';
+import type { Locale } from '../../src/core/types';
 import { redactPersonalData, sanitizeLearnerUtterance, screenTeacherText } from '../../src/core/safety/content-filter';
 
 /**
@@ -29,15 +30,18 @@ export type AllowedModel = (typeof ALLOWED_MODELS)[number];
 
 const Id = z.string().min(1).max(64).regex(/^[\w.:-]+$/);
 const Grapheme = z.string().min(1).max(3);
-const Locale = z.enum(['en-US', 'fr-FR']);
+const Locale = z.enum(['en-US', 'fr-FR', 'es-ES', 'pt-BR']);
 
 const Target = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('letter'), grapheme: Grapheme, locale: Locale }),
   z.strictObject({ kind: z.literal('initial-sound'), grapheme: Grapheme, locale: Locale }),
   z.strictObject({ kind: z.literal('oral-blend'), graphemes: z.array(Grapheme).min(1).max(8), locale: Locale }),
   z.strictObject({ kind: z.literal('decode'), graphemes: z.array(Grapheme).min(1).max(8), locale: Locale }),
-  z.strictObject({ kind: z.literal('add'), a: z.int().min(0).max(20), b: z.int().min(0).max(20) }),
+  z.strictObject({ kind: z.literal('add'), a: z.int().min(0).max(100), b: z.int().min(0).max(100) }),
   z.strictObject({ kind: z.literal('count'), n: z.int().min(0).max(20) }),
+  z.strictObject({ kind: z.literal('sub'), a: z.int().min(0).max(20), b: z.int().min(0).max(20) }),
+  z.strictObject({ kind: z.literal('number'), n: z.int().min(0).max(100) }),
+  z.strictObject({ kind: z.literal('heart-word'), word: z.string().regex(/^\p{L}{1,12}$/u), locale: Locale }),
 ]);
 
 export const ExplainRequest = z.strictObject({
@@ -64,7 +68,7 @@ export interface ModelChoice {
 
 export interface ModelChooserInput {
   model: AllowedModel;
-  locale: 'en-US' | 'fr-FR';
+  locale: Locale;
   ageBand: string;
   skillId: string;
   attempt: number;
@@ -90,28 +94,38 @@ export const STRATEGY_DESCRIPTIONS: Record<ExplanationId, string> = {
   'number-line-hops': 'Start on the first number on a number line and hop forward.',
   'count-on': 'Keep the first number in your head and count on from it.',
   'touch-each-once': 'Touch each object exactly once while saying one number per object.',
+  'take-away': 'Show all the objects, cover the ones taken away, count what is left.',
+  'number-path': 'Show a short piece of the number line around the number and step along it.',
+  'look-say-spell': 'Spell the sight word letter by letter so the child can find it.',
 };
 
 const NUMBER_WORDS: Record<string, string[]> = {
   'en-US': ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
   'fr-FR': ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt'],
+  'es-ES': ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte'],
+  'pt-BR': ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove', 'vinte'],
 };
 
 /** The answer of the item in progress, in every form an intro could leak it. */
-export function forbiddenFor(target: ExplainContext['target'], locale: 'en-US' | 'fr-FR'): string[] {
+export function forbiddenFor(target: ExplainContext['target'], locale: Locale): string[] {
   switch (target.kind) {
     case 'decode':
     case 'oral-blend':
       return [target.graphemes.join('')];
     case 'letter':
     case 'initial-sound': {
-      const info = (locale === 'fr-FR' ? FR_GRAPHEMES : EN_GRAPHEMES)[target.grapheme.toLowerCase()];
+      const info = graphemesFor(locale)[target.grapheme.toLowerCase()];
       return info ? [info.keyword] : [];
     }
     case 'add':
       return [String(target.a + target.b), NUMBER_WORDS[locale]![target.a + target.b] ?? ''].filter(Boolean);
     case 'count':
+    case 'number':
       return [String(target.n), NUMBER_WORDS[locale]![target.n] ?? ''].filter(Boolean);
+    case 'sub':
+      return [String(target.a - target.b), NUMBER_WORDS[locale]![target.a - target.b] ?? ''].filter(Boolean);
+    case 'heart-word':
+      return [target.word];
   }
 }
 
@@ -131,9 +145,9 @@ export async function handleExplain(raw: unknown, chooser: ModelChooser, opts: {
   // Only strategies the app can actually render for this target.
   const seen = new Set<ExplanationId>();
   const options: ModelChooserInput['options'] = [];
-  for (const id of [...ctx.worked, ...ctx.candidates]) {
+  for (const id of [...ctx.worked, ...ctx.candidates, ...(DEFAULT_STRATEGIES[ctx.target.kind] ?? [])]) {
     const r = resolveExplanation(id);
-    if (!r || seen.has(r) || !buildExplanation(r, ctx.target)) continue;
+    if (!r || seen.has(r) || !buildExplanation(r, ctx.target, ctx.locale)) continue;
     seen.add(r);
     options.push({ id: r, description: STRATEGY_DESCRIPTIONS[r], alreadyTriedThisSession: ctx.tried.some((t) => resolveExplanation(t) === r), workedBefore: ctx.worked.some((t) => resolveExplanation(t) === r) });
   }
@@ -166,7 +180,7 @@ export async function handleExplain(raw: unknown, chooser: ModelChooser, opts: {
   if (intro.length > 160) return { status: 502, body: { error: 'model_output_rejected', reason: 'intro too long' } };
   if (forbidden.some((w) => containsWord(intro, w))) return { status: 502, body: { error: 'model_output_rejected', reason: 'intro reveals the answer' } };
 
-  const actions = [{ type: 'say', text: intro, pose: 'think' }, ...buildExplanation(chosen, ctx.target)!];
+  const actions = [{ type: 'say', text: intro, pose: 'think' }, ...buildExplanation(chosen, ctx.target, ctx.locale)!];
   const envelope = { v: '1', actions };
   const check = validateModelActions(envelope, { source: 'model' });
   if (check.rejected.length > 0) return { status: 502, body: { error: 'model_output_rejected', reason: 'action contract' } };

@@ -65,6 +65,72 @@ const fr: Record<StringKey, string> = {
   question: 'Question',
 };
 
+const es: Record<StringKey, string> = {
+  start: 'Empezar',
+  continue: 'Continuar',
+  next: 'Siguiente',
+  back: 'Atrás',
+  skip: 'Más tarde',
+  myTeacher: 'Maestro',
+  myJourney: 'Camino',
+  myLibrary: 'Biblioteca',
+  parents: 'Padres',
+  letsRead: 'Lee conmigo',
+  letsCount: 'Los números',
+  demoBadge: 'Modo demo · maestro con guion, sin IA conectada',
+  connectedBadge: 'Conectado · explicaciones con IA a través de la pasarela LEON',
+  tapToRead: 'Toca y lee',
+  listening: 'Te escucho…',
+  cantTalk: 'Ahora no puedo hablar',
+  close: 'Salir de la lección',
+  sessionDone: 'Volver con Leon',
+  stickerGift: '¡Una pegatina para tu álbum!',
+  myStickers: 'Mis pegatinas',
+  noStickers: 'Termina una lección y Leon te dará una pegatina.',
+  mastered: 'Dominado',
+  learning: 'Aprendiendo',
+  discovered: 'Empezado',
+  reviewDue: 'Repasar hoy',
+  locked: 'Próximamente',
+  readToMe: 'Léeme',
+  readMyself: 'Yo leo',
+  question: 'Pregunta',
+};
+
+const pt: Record<StringKey, string> = {
+  start: 'Começar',
+  continue: 'Continuar',
+  next: 'Próximo',
+  back: 'Voltar',
+  skip: 'Mais tarde',
+  myTeacher: 'Professor',
+  myJourney: 'Caminho',
+  myLibrary: 'Biblioteca',
+  parents: 'Pais',
+  letsRead: 'Leia comigo',
+  letsCount: 'Os números',
+  demoBadge: 'Modo demo · professor roteirizado, sem IA conectada',
+  connectedBadge: 'Conectado · explicações com IA pelo gateway LEON',
+  tapToRead: 'Toque e leia',
+  listening: 'Estou ouvindo…',
+  cantTalk: 'Não posso falar agora',
+  close: 'Sair da lição',
+  sessionDone: 'Voltar para o Leon',
+  stickerGift: 'Um adesivo para o seu álbum!',
+  myStickers: 'Meus adesivos',
+  noStickers: 'Termine uma lição e o Leon vai te dar um adesivo.',
+  mastered: 'Dominado',
+  learning: 'Aprendendo',
+  discovered: 'Começado',
+  reviewDue: 'Revisar hoje',
+  locked: 'Em breve',
+  readToMe: 'Leia para mim',
+  readMyself: 'Eu leio',
+  question: 'Pergunta',
+};
+
+const TABLES: Record<Locale, Record<StringKey, string>> = { 'en-US': en, 'fr-FR': fr, 'es-ES': es, 'pt-BR': pt };
+
 export function t(locale: Locale, key: StringKey): string {
-  return (locale === 'fr-FR' ? fr : en)[key];
+  return TABLES[locale][key];
 }

@@ -15,7 +15,10 @@ export type ExplainTarget =
   | { kind: 'oral-blend'; graphemes: string[]; locale: Locale }
   | { kind: 'decode'; graphemes: string[]; locale: Locale }
   | { kind: 'add'; a: number; b: number }
-  | { kind: 'count'; n: number };
+  | { kind: 'count'; n: number }
+  | { kind: 'sub'; a: number; b: number }
+  | { kind: 'number'; n: number }
+  | { kind: 'heart-word'; word: string; locale: Locale };
 
 export interface ExerciseItem {
   id: string;

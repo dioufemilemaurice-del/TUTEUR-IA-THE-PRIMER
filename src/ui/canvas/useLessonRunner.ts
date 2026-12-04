@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ExerciseItem } from '@/core/agent/lesson-types';
 import type { LearnerResponse, LessonSession, Turn } from '@/core/agent/session';
 import { validateModelActions, type CanvasAction } from '@/core/canvas/actions';
-import { EN_GRAPHEMES, FR_GRAPHEMES } from '@/core/curriculum/content';
+import { spokenText, shownText } from '@/core/agent/prompt-text';
+import { graphemesFor } from '@/core/curriculum/content';
 import type { Locale } from '@/core/types';
 import { playSfx } from '@/services/sound';
 import { speak, stopSpeaking } from '@/services/voice';
@@ -60,7 +61,7 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
     const actions: CanvasAction[] = check.ok;
     if (check.rejected.length) console.warn('[LEON canvas] rejected actions', check.rejected);
     setState((st) => ({ ...st, awaiting: false, progress: turn.progress }));
-    const gmap = optsRef.current.locale === 'fr-FR' ? FR_GRAPHEMES : EN_GRAPHEMES;
+    const gmap = graphemesFor(optsRef.current.locale);
     const quick = optsRef.current.reduceMotion ? 0.5 : 1;
 
     for (const a of actions) {
@@ -70,8 +71,8 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
           // Correct → a bright chime; a first miss → two soft notes (never a buzzer).
           if (a.pose === 'celebrate') playSfx('chime');
           else if (a.pose === 'oops') playSfx('tryAgain');
-          setState((st) => ({ ...st, subtitle: a.text, pose: (a.pose as Pose) ?? 'talk', speaking: true }));
-          await speak(a.text, { locale: optsRef.current.locale, voice: optsRef.current.voice });
+          setState((st) => ({ ...st, subtitle: shownText(a.text), pose: (a.pose as Pose) ?? 'talk', speaking: true }));
+          await speak(spokenText(a.text), { locale: optsRef.current.locale, voice: optsRef.current.voice });
           if (cancelled.current) return;
           setState((st) => ({ ...st, speaking: false }));
           await sleep(220);
@@ -204,8 +205,8 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
   const replayPrompt = useCallback(async () => {
     const ex = state.exercise;
     if (!ex) return;
-    setState((st) => ({ ...st, speaking: true, subtitle: ex.prompt, pose: 'talk' }));
-    await speak(ex.prompt, { locale: optsRef.current.locale, voice: optsRef.current.voice });
+    setState((st) => ({ ...st, speaking: true, subtitle: shownText(ex.prompt), pose: 'talk' }));
+    await speak(spokenText(ex.prompt), { locale: optsRef.current.locale, voice: optsRef.current.voice });
     setState((st) => ({ ...st, speaking: false, pose: 'listen' }));
   }, [state.exercise]);
 

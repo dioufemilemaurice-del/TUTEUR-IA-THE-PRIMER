@@ -22,10 +22,11 @@ import { StickerGift } from '@/ui/stickers';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
 function pickPlan(kind: string, memory: NonNullable<ReturnType<typeof useLeon>['learner']>): LessonPlan {
-  const fr = memory.profile.locale === 'fr-FR';
+  const locale = memory.profile.locale;
   switch (kind) {
     case 'placement':
-      return fr ? PLACEMENT_FR : PLACEMENT;
+      // Spanish and Portuguese start at the beginning of their programme (vowels), no placement yet.
+      return locale === 'fr-FR' ? PLACEMENT_FR : locale === 'en-US' ? PLACEMENT : planSession(memory, 'reading');
     case 'golden-reading':
       return GOLDEN_READING;
     case 'golden-math':

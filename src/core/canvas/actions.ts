@@ -57,9 +57,9 @@ export const ActionSchemas = {
   show_number_line: z.strictObject({
     type: z.literal('show_number_line'),
     id,
-    min: z.number().int().min(0).max(20),
-    max: z.number().int().min(1).max(20),
-    start: z.number().int().min(0).max(20).optional(),
+    min: z.number().int().min(0).max(99),
+    max: z.number().int().min(1).max(100),
+    start: z.number().int().min(0).max(100).optional(),
     hops: z.number().int().min(0).max(10).optional(),
   }),
   show_letter: z.strictObject({
@@ -303,7 +303,7 @@ export function describeActionsForModel(): string {
     '- show_objects {id, object: apple|star|block, count 0-10, group: left|right|center, draggable}',
     '- animate_objects {id, animation: arrive|bounce|count}',
     '- group_objects {ids: [id,id], into: id}',
-    '- show_number_line {id, min, max (<=20), start?, hops?}',
+    '- show_number_line {id, min, max (0-100, at most 20 apart), start?, hops?}',
     `- show_letter {id, grapheme, picture?: ${PICTURE_IDS.join('|')}}`,
     '- show_word {id, graphemes: string[], picture?, split}',
     '- highlight_grapheme {wordId, index}',

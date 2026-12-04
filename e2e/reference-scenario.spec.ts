@@ -211,3 +211,20 @@ test('French learner gets the French programme', async ({ page }) => {
   await expect(page.getByTestId('subtitle')).toContainText(/[éèàç]|image|lettre|Combien/);
   await page.screenshot({ path: `${SHOTS}/18-french-lesson.png` });
 });
+
+test('Spanish learner gets the Spanish programme', async ({ page }) => {
+  await stubSpeech(page);
+  await page.goto('/setup');
+  await page.getByTestId('intro-skip').click();
+  await passGate(page);
+  await page.getByTestId('consent-continue').click();
+  await page.getByTestId('lang-es').click();
+  await page.getByTestId('child-continue').click();
+  await page.getByTestId('goal-start').click();
+  await page.getByTestId('handoff-go').click();
+  await page.getByTestId('studio-surprise').click();
+  await page.getByTestId('studio-done').click();
+  await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
+  await expect(page.getByTestId('subtitle')).toContainText(/Escucha|letras|Busca|palabra/);
+  await page.screenshot({ path: `${SHOTS}/19-spanish-lesson.png` });
+});

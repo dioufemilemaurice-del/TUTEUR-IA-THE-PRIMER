@@ -108,10 +108,21 @@ export function Cupcake({ candles, size = 76 }: { candles: number; size?: number
 }
 
 /** Simplified, original flag drawings for the language cards. */
-export function Flag({ kind, size = 58 }: { kind: 'us' | 'fr'; size?: number }) {
+export function Flag({ kind, size = 58 }: { kind: 'us' | 'fr' | 'es' | 'br'; size?: number }) {
   return (
     <Svg width={size} height={(size * 40) / 58} viewBox="0 0 58 40">
-      {kind === 'fr' ? (
+      {kind === 'es' ? (
+        <G>
+          <Rect x={0} y={0} width={58} height={40} fill="#C8352B" />
+          <Rect x={0} y={10} width={58} height={20} fill="#F4C430" />
+        </G>
+      ) : kind === 'br' ? (
+        <G>
+          <Rect x={0} y={0} width={58} height={40} fill="#2E9B4E" />
+          <Path d="M29 5 L52 20 L29 35 L6 20 Z" fill="#F4C430" />
+          <Circle cx={29} cy={20} r={8.5} fill="#2F4BB8" />
+        </G>
+      ) : kind === 'fr' ? (
         <G>
           <Rect x={0} y={0} width={20} height={40} fill="#2F4BB8" />
           <Rect x={19} y={0} width={20} height={40} fill="#FFFFFF" />

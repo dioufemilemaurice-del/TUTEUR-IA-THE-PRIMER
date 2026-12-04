@@ -1,0 +1,203 @@
+import type { ExerciseItem } from '../agent/lesson-types';
+import { tr, type BktParams, type Locale, type SkillDefinition } from '../types';
+
+/**
+ * LEON maths v2: from counting to 10 up to numbers to 100, adding and taking
+ * away within 20, tens and ones. Original sequence following the usual early
+ * number progression (count → compare → compose → place value). Every item is
+ * generated, so there is unlimited practice; prompts never show the answer.
+ */
+
+const BKT: BktParams = { pInit: 0.2, pLearn: 0.3, pSlip: 0.1, pGuess: 0.33 };
+
+type Def = { id: string; stage: number; pre: string[]; title: { en: string; fr: string; es: string; pt: string }; strategies: string[] };
+
+const DEFS: Def[] = [
+  { id: 'math.count.to10', stage: 10, pre: ['math.count.to5'], title: { en: 'Count up to 10', fr: 'Compter jusqu’à 10', es: 'Contar hasta 10', pt: 'Contar até 10' }, strategies: ['touch-each-once'] },
+  { id: 'math.compare.to10', stage: 11, pre: ['math.count.to10'], title: { en: 'Which number is bigger (to 10)', fr: 'Quel nombre est le plus grand (jusqu’à 10)', es: '¿Qué número es mayor? (hasta 10)', pt: 'Qual número é maior (até 10)' }, strategies: ['number-path'] },
+  { id: 'math.next.to20', stage: 12, pre: ['math.count.to10'], title: { en: 'What comes next (to 20)', fr: 'Le nombre qui suit (jusqu’à 20)', es: '¿Qué número sigue? (hasta 20)', pt: 'Qual número vem depois (até 20)' }, strategies: ['number-path'] },
+  { id: 'math.sub.within5', stage: 13, pre: ['math.add.within5'], title: { en: 'Take away within 5', fr: 'Enlever jusqu’à 5', es: 'Restar hasta 5', pt: 'Tirar até 5' }, strategies: ['take-away', 'number-path'] },
+  { id: 'math.sub.within10', stage: 14, pre: ['math.sub.within5', 'math.add.within10'], title: { en: 'Take away within 10', fr: 'Enlever jusqu’à 10', es: 'Restar hasta 10', pt: 'Tirar até 10' }, strategies: ['take-away', 'number-path'] },
+  { id: 'math.add.within20', stage: 15, pre: ['math.add.within10', 'math.next.to20'], title: { en: 'Add within 20', fr: 'Additionner jusqu’à 20', es: 'Sumar hasta 20', pt: 'Somar até 20' }, strategies: ['count-on', 'number-line-hops'] },
+  { id: 'math.skip.tens', stage: 16, pre: ['math.next.to20'], title: { en: 'Count by tens', fr: 'Compter de 10 en 10', es: 'Contar de 10 en 10', pt: 'Contar de 10 em 10' }, strategies: ['number-path'] },
+  { id: 'math.place.tens-ones', stage: 17, pre: ['math.skip.tens'], title: { en: 'Tens and ones', fr: 'Dizaines et unités', es: 'Decenas y unidades', pt: 'Dezenas e unidades' }, strategies: ['number-path'] },
+  { id: 'math.next.to100', stage: 18, pre: ['math.place.tens-ones'], title: { en: 'Before and after (to 100)', fr: 'Avant et après (jusqu’à 100)', es: 'Antes y después (hasta 100)', pt: 'Antes e depois (até 100)' }, strategies: ['number-path'] },
+  { id: 'math.compare.to100', stage: 19, pre: ['math.next.to100'], title: { en: 'Which number is bigger (to 100)', fr: 'Quel nombre est le plus grand (jusqu’à 100)', es: '¿Qué número es mayor? (hasta 100)', pt: 'Qual número é maior (até 100)' }, strategies: ['number-path'] },
+  { id: 'math.add.tens', stage: 20, pre: ['math.place.tens-ones'], title: { en: 'Add tens', fr: 'Ajouter des dizaines', es: 'Sumar decenas', pt: 'Somar dezenas' }, strategies: ['number-path'] },
+];
+
+export const MATH_SKILLS: SkillDefinition[] = DEFS.map((d) => ({
+  id: d.id,
+  subject: 'math',
+  locale: 'any',
+  title: d.title.en,
+  objective: `Without help, the child can: ${d.title.en.toLowerCase()}.`,
+  prerequisites: d.pre,
+  stage: d.stage,
+  activities: ['choose-the-number'],
+  typicalErrors: ['off-by-one'],
+  alternativeExplanations: d.strategies,
+  mastery: { pKnown: 0.9, minIndependentCorrect: 4 },
+  reviewIntervalDays: 3,
+  bkt: BKT,
+}));
+
+export function mathTitle(id: string, locale: Locale): string {
+  const d = DEFS.find((x) => x.id === id);
+  if (d) return tr(locale, d.title);
+  return tr(locale, { en: 'numbers', fr: 'les nombres', es: 'los números', pt: 'os números' });
+}
+
+const n = (k: number) => ({ id: `n${k}`, label: String(k) });
+
+function shuffle<T>(arr: T[], rnd: () => number): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
+}
+
+/** Three distinct numeric choices around the answer, all within [lo, hi]. */
+function around(answer: number, rnd: () => number, lo = 0, hi = 100, spread = [1, -1, 2, -2, 10, -10]): ExerciseItem['choices'] {
+  const set = new Set([answer]);
+  for (const d of shuffle(spread, rnd)) {
+    if (set.size >= 3) break;
+    const v = answer + d;
+    if (v >= lo && v <= hi) set.add(v);
+  }
+  return shuffle([...set], rnd).map(n);
+}
+
+const R = (rnd: () => number, lo: number, hi: number) => lo + Math.floor(rnd() * (hi - lo + 1));
+
+/** Item generator for the v2 maths skills. Returns null for skills it does not know. */
+export function generateMathItem(skillId: string, locale: Locale, rnd: () => number, id: string): ExerciseItem | null {
+  const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(locale, l);
+  const base = { id, skillId, setup: [{ type: 'clear_scene' as const }] };
+  switch (skillId) {
+    case 'math.count.to10': {
+      const k = R(rnd, 5, 10);
+      return {
+        ...base,
+        kind: 'count',
+        prompt: T({ en: 'How many stars?', fr: "Combien d'étoiles ?", es: '¿Cuántas estrellas hay?', pt: 'Quantas estrelas?' }),
+        choices: around(k, rnd, 1, 10, [1, -1, 2]),
+        answer: `n${k}`,
+        setup: [{ type: 'clear_scene' }, { type: 'show_objects', id: 'stars', object: 'star', count: k, group: 'center', draggable: false }],
+        target: { kind: 'count', n: k },
+      };
+    }
+    case 'math.compare.to10':
+    case 'math.compare.to100': {
+      const hi = skillId.endsWith('10') ? 10 : 99;
+      const a = R(rnd, 1, hi);
+      let b = R(rnd, 1, hi);
+      if (b === a) b = a === hi ? a - 1 : a + 1;
+      const big = Math.max(a, b);
+      const visual = hi === 10;
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `Which is more: ${a} or ${b}?`, fr: `Lequel est le plus grand : ${a} ou ${b} ?`, es: `¿Cuál es mayor: ${a} o ${b}?`, pt: `Qual é maior: ${a} ou ${b}?` }),
+        choices: [n(a), n(b)],
+        answer: `n${big}`,
+        setup: visual
+          ? [
+              { type: 'clear_scene' },
+              { type: 'show_objects', id: 'left-group', object: 'block', count: a, group: 'left', draggable: false },
+              { type: 'show_objects', id: 'right-group', object: 'block', count: b, group: 'right', draggable: false },
+            ]
+          : base.setup,
+        target: { kind: 'number', n: big },
+      };
+    }
+    case 'math.next.to20':
+    case 'math.next.to100': {
+      const hi = skillId.endsWith('20') ? 19 : 99;
+      const before = skillId.endsWith('100') && rnd() < 0.5;
+      const k = R(rnd, before ? 2 : 1, hi);
+      const ans = before ? k - 1 : k + 1;
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: before
+          ? T({ en: `Which number comes just before ${k}?`, fr: `Quel nombre vient juste avant ${k} ?`, es: `¿Qué número va justo antes del ${k}?`, pt: `Qual número vem logo antes do ${k}?` })
+          : T({ en: `Which number comes just after ${k}?`, fr: `Quel nombre vient juste après ${k} ?`, es: `¿Qué número va justo después del ${k}?`, pt: `Qual número vem logo depois do ${k}?` }),
+        choices: around(ans, rnd, 0, 100, [1, -1, 2, -2]),
+        answer: `n${ans}`,
+        target: { kind: 'number', n: ans },
+      };
+    }
+    case 'math.sub.within5':
+    case 'math.sub.within10': {
+      const lim = skillId.endsWith('5') ? 5 : 10;
+      const a = R(rnd, 2, lim);
+      const b = R(rnd, 1, a - 1);
+      const visual = lim === 5 || rnd() < 0.5;
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${a} apples. ${b} roll away. How many are left?`, fr: `${a} pommes. ${b} roulent plus loin. Combien en reste-t-il ?`, es: `${a} manzanas. ${b} se van rodando. ¿Cuántas quedan?`, pt: `${a} maçãs. ${b} saem rolando. Quantas sobram?` }),
+        choices: around(a - b, rnd, 0, lim, [1, -1, 2]),
+        answer: `n${a - b}`,
+        setup: visual ? [{ type: 'clear_scene' }, { type: 'show_objects', id: 'apples', object: 'apple', count: a, group: 'center', draggable: false }] : base.setup,
+        target: { kind: 'sub', a, b },
+      };
+    }
+    case 'math.add.within20': {
+      const a = R(rnd, 6, 12);
+      const b = R(rnd, 2, 20 - a);
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${a} and ${b} more. How many?`, fr: `${a}, et encore ${b}. Combien en tout ?`, es: `${a} y ${b} más. ¿Cuántos son?`, pt: `${a} e mais ${b}. Quantos são?` }),
+        choices: around(a + b, rnd, 0, 20, [1, -1, 2]),
+        answer: `n${a + b}`,
+        target: { kind: 'add', a, b },
+      };
+    }
+    case 'math.skip.tens': {
+      const start = R(rnd, 1, 6) * 10;
+      const ans = start + 20;
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${start}, ${start + 10}… what comes next?`, fr: `${start}, ${start + 10}… et ensuite ?`, es: `${start}, ${start + 10}… ¿y después?`, pt: `${start}, ${start + 10}… e depois?` }),
+        choices: around(ans, rnd, 10, 100, [1, -1, 10, -10]),
+        answer: `n${ans}`,
+        target: { kind: 'number', n: ans },
+      };
+    }
+    case 'math.place.tens-ones': {
+      const t = R(rnd, 1, 9);
+      const o = R(rnd, 0, 9);
+      const ans = t * 10 + o;
+      const swapped = o * 10 + t;
+      const choices = new Set([ans, swapped === ans || swapped < 10 ? ans + 10 > 99 ? ans - 10 : ans + 10 : swapped, ans + 1 > 99 ? ans - 1 : ans + 1]);
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${t} tens and ${o} ones. Which number is it?`, fr: `${t} dizaines et ${o} unités. Quel nombre est-ce ?`, es: `${t} decenas y ${o} unidades. ¿Qué número es?`, pt: `${t} dezenas e ${o} unidades. Que número é?` }),
+        choices: shuffle([...choices], rnd).map(n),
+        answer: `n${ans}`,
+        target: { kind: 'number', n: ans },
+      };
+    }
+    case 'math.add.tens': {
+      const a = R(rnd, 1, 6) * 10;
+      const b = R(rnd, 1, (90 - a) / 10) * 10;
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${a} plus ${b}. How much is that?`, fr: `${a} plus ${b}. Ça fait combien ?`, es: `${a} más ${b}. ¿Cuánto es?`, pt: `${a} mais ${b}. Quanto dá?` }),
+        choices: around(a + b, rnd, 10, 100, [10, -10, 1]),
+        answer: `n${a + b}`,
+        target: { kind: 'add', a, b },
+      };
+    }
+    default:
+      return null;
+  }
+}

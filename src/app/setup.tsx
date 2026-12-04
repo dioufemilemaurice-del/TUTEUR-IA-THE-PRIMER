@@ -221,6 +221,19 @@ export default function Setup() {
                   <Text style={styles.cardSub}>Programme de lecture</Text>
                 </PickCard>
               </View>
+              <View style={styles.row}>
+                <PickCard selected={locale === 'es-ES'} onPress={() => setLocale('es-ES')} testID="lang-es" label="Español">
+                  <Flag kind="es" />
+                  <Text style={styles.cardTitle}>Español</Text>
+                  <Text style={styles.cardSub}>Programa de lectura · beta</Text>
+                </PickCard>
+                <PickCard selected={locale === 'pt-BR'} onPress={() => setLocale('pt-BR')} testID="lang-pt" label="Português">
+                  <Flag kind="br" />
+                  <Text style={styles.cardTitle}>Português</Text>
+                  <Text style={styles.cardSub}>Programa de leitura · beta</Text>
+                </PickCard>
+              </View>
+              <Text style={styles.cardSub}>{uiFr ? 'Le wolof arrive : il demande des voix enregistrées et une relecture par des enseignants wolophones.' : 'Wolof is coming: it needs recorded voices and review by Wolof-speaking teachers.'}</Text>
             </Rise>
           )}
 

@@ -1,8 +1,10 @@
 import type { ExerciseItem, LessonPlan } from '../agent/lesson-types';
 import type { LearnerMemory } from '../memory/schema';
 import { GOLDEN_MATH, GOLDEN_READING } from '../lessons/golden';
-import type { Locale, SkillDefinition, Subject } from '../types';
-import { EN_GRAPHEMES, EN_WORDS, FR_GRAPHEMES, PICTURE_IDS, type PictureId } from './content';
+import { tr, type Locale, type SkillDefinition, type Subject } from '../types';
+import { EN_GRAPHEMES, EN_WORDS, graphemesFor, PICTURE_IDS, type PictureId } from './content';
+import { generateMathItem } from './math';
+import { heartWordsFor, wordPool, wordsFor } from './programme';
 import { SKILLS, getSkill } from './skills';
 
 /** Small deterministic PRNG so generated practice is reproducible in tests. */
@@ -91,7 +93,6 @@ export function generatePractice(memory: LearnerMemory, subject: Subject, seed: 
       if (it) items.push(it);
     }
   }
-  const fr = memory.profile.locale === 'fr-FR';
   return {
     id: `practice-${focus.id}-${seed}`,
     title: focus.title,
@@ -105,12 +106,8 @@ export function generatePractice(memory: LearnerMemory, subject: Subject, seed: 
         pose: 'talk',
         text:
           primary.reason === 'review-due'
-            ? fr
-              ? "On revoit quelque chose que tu connais, pour que ça reste bien dans ta tête."
-              : "Let's revisit something you already know, so it stays strong."
-            : fr
-              ? "C'est parti. Je t'ai préparé quelques défis."
-              : "Here we go. I've prepared a few challenges for you.",
+            ? tr(memory.profile.locale, { en: "Let's revisit something you already know, so it stays strong.", fr: 'On revoit quelque chose que tu connais, pour que ça reste bien dans ta tête.', es: 'Repasamos algo que ya sabes, para que no se te olvide.', pt: 'Vamos revisar algo que você já sabe, para não esquecer.' })
+            : tr(memory.profile.locale, { en: "Here we go. I've prepared a few challenges for you.", fr: "C'est parti. Je t'ai préparé quelques défis.", es: '¡Vamos! Te preparé algunos retos.', pt: 'Vamos lá! Preparei alguns desafios para você.' }),
       },
     ],
     items,
@@ -119,30 +116,121 @@ export function generatePractice(memory: LearnerMemory, subject: Subject, seed: 
 
 const n = (k: number) => ({ id: `n${k}`, label: String(k) });
 
+/** Choice ids must match the canvas id rule [a-z0-9-]: accents and other letters are encoded. */
+export const safeId = (prefix: string, s: string) =>
+  `${prefix}-${[...s.toLowerCase()].map((c) => (/[a-z0-9]/.test(c) ? c : `x${c.codePointAt(0)!.toString(36)}`)).join('')}`.slice(0, 32);
+
+const stripAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 export function generateItem(skill: SkillDefinition, locale: Locale, rnd: () => number, index: number): ExerciseItem | null {
   const id = `${skill.id.replace(/\./g, '-')}-${index}-${Math.floor(rnd() * 1e6)}`.slice(0, 32).toLowerCase();
-  const graphemes = locale === 'fr-FR' ? FR_GRAPHEMES : EN_GRAPHEMES;
-  const fr = locale === 'fr-FR';
+  const graphemes = graphemesFor(locale);
 
   if (/\.ls\./.test(skill.id)) {
-    const letter = skill.id.split('.').pop()!;
+    const letter = skill.id.split('.').slice(2).join('.');
     const info = graphemes[letter];
     if (!info) return null;
-    const distractors = shuffle(
-      PICTURE_IDS.filter((p) => !Object.values(graphemes).some((x) => x.picture === p && x.grapheme === letter) && p !== info.picture && ['sun', 'top', 'apple', 'moon', 'pig', 'nest', 'fish', 'star'].includes(p)),
+    // With a keyword picture: "which picture starts with this sound?" (v1 letters).
+    if (info.picture && /^(en|fr)\.ls\.[a-z]$/.test(skill.id) && rnd() < 0.5) {
+      const distractors = shuffle(
+        PICTURE_IDS.filter((p) => p !== info.picture && ['sun', 'top', 'apple', 'moon', 'pig', 'nest', 'fish', 'star'].includes(p) && !Object.values(graphemes).some((x) => x.picture === p && x.grapheme === letter)),
+        rnd,
+      ).slice(0, 2) as PictureId[];
+      return {
+        id,
+        skillId: skill.id,
+        kind: 'choice',
+        prompt: tr(locale, { en: 'Which picture starts with the sound of this letter?', fr: 'Quelle image commence par le son de cette lettre ?', es: '¿Qué dibujo empieza con el sonido de esta letra?', pt: 'Qual figura começa com o som desta letra?' }),
+        choices: shuffle([info.picture, ...distractors], rnd).map((p) => ({ id: p, picture: p })),
+        answer: info.picture,
+        setup: [{ type: 'clear_scene' }, { type: 'show_letter', id: 'letter', grapheme: info.grapheme }],
+        target: { kind: 'letter', grapheme: info.grapheme, locale },
+      };
+    }
+    // Any language: hear the sound, find the letters that make it.
+    // Distractors: letters taught up to this one, never an accent variant or a same-sound spelling.
+    const order = Object.keys(graphemes);
+    const upTo = Math.max(order.indexOf(info.grapheme), 4);
+    const others = shuffle(
+      order
+        .slice(0, upTo + 1)
+        .map((k) => graphemes[k]!)
+        .filter((x) => x.grapheme !== info.grapheme && x.say !== info.say && stripAccents(x.grapheme) !== stripAccents(info.grapheme) && x.grapheme.length <= Math.max(2, info.grapheme.length)),
       rnd,
-    ).slice(0, 2) as PictureId[];
-    const choices = shuffle([info.picture, ...distractors], rnd).map((p) => ({ id: p, picture: p }));
+    ).slice(0, 2);
     return {
       id,
       skillId: skill.id,
       kind: 'choice',
-      prompt: fr ? `Quelle image commence par le son de cette lettre ?` : 'Which picture starts with the sound of this letter?',
-      choices,
-      answer: info.picture,
-      setup: [{ type: 'clear_scene' }, { type: 'show_letter', id: 'letter', grapheme: info.grapheme }],
+      prompt: tr(locale, {
+        en: `Listen: ${info.say}. Which letters make that sound?`,
+        fr: `Écoute : ${info.say}. Quelles lettres font ce son ?`,
+        es: `Escucha: ${info.say}. ¿Qué letras hacen ese sonido?`,
+        pt: `Escute: ${info.say}. Quais letras fazem esse som?`,
+      }),
+      choices: shuffle([info, ...others], rnd).map((x) => ({ id: safeId('g', x.grapheme), label: x.grapheme })),
+      answer: safeId('g', info.grapheme),
+      setup: [{ type: 'clear_scene' }],
       target: { kind: 'letter', grapheme: info.grapheme, locale },
     };
+  }
+
+  // v2 decode units (all languages): read aloud, with "find the word from its sounds" as the touch fallback.
+  if (/^(en|fr|es|pt)\.dec\.u\d+$/.test(skill.id)) {
+    const words = wordsFor(skill.id);
+    if (words.length < 3) return null;
+    const w = words[Math.floor(rnd() * words.length)]!;
+    const pool = wordPool(locale).filter((x) => x.toLowerCase() !== w.word.toLowerCase());
+    const near = shuffle(words.filter((x) => x.word !== w.word).map((x) => x.word), rnd).slice(0, 1);
+    const far = shuffle(pool.filter((x) => !near.includes(x)), rnd).slice(0, 2 - near.length);
+    const choices = shuffle([w.word, ...near, ...far], rnd).map((x) => ({ id: safeId('w', x), label: x }));
+    const sounds = w.graphemes.map((x) => graphemes[x.toLowerCase()]?.say ?? x).join('… ');
+    const target = { kind: 'decode' as const, graphemes: w.graphemes, locale };
+    const fallback: Omit<ExerciseItem, 'speech' | 'teach'> = {
+      id: `${id}-f`.slice(0, 32),
+      skillId: skill.id,
+      kind: 'choice',
+      prompt: tr(locale, { en: `Find the word that says ${sounds}.`, fr: `Trouve le mot qui dit ${sounds}.`, es: `Busca la palabra que dice ${sounds}.`, pt: `Encontre a palavra que diz ${sounds}.` }),
+      choices,
+      answer: safeId('w', w.word),
+      setup: [{ type: 'clear_scene' }],
+      target,
+    };
+    if (rnd() < 0.5) return { ...fallback, id };
+    return {
+      id,
+      skillId: skill.id,
+      kind: 'say-word',
+      prompt: tr(locale, { en: 'Read this word to me.', fr: 'Lis-moi ce mot.', es: 'Léeme esta palabra.', pt: 'Leia esta palavra para mim.' }),
+      answer: w.word.toLowerCase(),
+      setup: [{ type: 'clear_scene' }, { type: 'show_word', id: 'word', graphemes: w.graphemes, split: false }],
+      target,
+      speech: { word: w.word.toLowerCase(), fallback },
+    };
+  }
+
+  // Heart words: hear it, find it.
+  if (/\.hw\.\d+$/.test(skill.id)) {
+    const set = heartWordsFor(skill.id);
+    if (set.length < 3) return null;
+    const word = set[Math.floor(rnd() * set.length)]!;
+    const others = shuffle(set.filter((x) => x !== word), rnd).slice(0, 2);
+    return {
+      id,
+      skillId: skill.id,
+      kind: 'choice',
+      // [[word]] is spoken but not shown in the subtitle, so the child must read the choices.
+      prompt: tr(locale, { en: `Find the word [[${word}]].`, fr: `Trouve le mot [[${word}]].`, es: `Busca la palabra [[${word}]].`, pt: `Encontre a palavra [[${word}]].` }),
+      choices: shuffle([word, ...others], rnd).map((x) => ({ id: safeId('h', x), label: x })),
+      answer: safeId('h', word),
+      setup: [{ type: 'clear_scene' }],
+      target: { kind: 'heart-word', word, locale },
+    };
+  }
+
+  {
+    const m = generateMathItem(skill.id, locale, rnd, id);
+    if (m) return m;
   }
 
   if (skill.id.startsWith('en.dec.') || skill.id === 'en.pa.blend-oral') {
@@ -175,8 +263,8 @@ export function generateItem(skill: SkillDefinition, locale: Locale, rnd: () => 
       skillId: skill.id,
       kind: 'choice',
       prompt: `Which one starts with ${info.say}?`,
-      choices: shuffle([info.picture, ...distractors], rnd).map((p) => ({ id: p, picture: p, label: p })),
-      answer: info.picture,
+      choices: shuffle([info.picture!, ...distractors], rnd).map((p) => ({ id: p, picture: p, label: p })),
+      answer: info.picture!,
       setup: [{ type: 'clear_scene' }],
       target: { kind: 'initial-sound', grapheme: letter, locale },
     };
@@ -188,7 +276,7 @@ export function generateItem(skill: SkillDefinition, locale: Locale, rnd: () => 
       id,
       skillId: skill.id,
       kind: 'count',
-      prompt: fr ? "Combien d'étoiles ?" : 'How many stars?',
+      prompt: tr(locale, { en: 'How many stars?', fr: "Combien d'étoiles ?", es: '¿Cuántas estrellas hay?', pt: 'Quantas estrelas?' }),
       choices: shuffle([k, k === 1 ? 3 : k - 1, k + 1], rnd).map(n),
       answer: `n${k}`,
       setup: [{ type: 'clear_scene' }, { type: 'show_objects', id: 'stars', object: 'star', count: k, group: 'center', draggable: false }],
@@ -206,7 +294,7 @@ export function generateItem(skill: SkillDefinition, locale: Locale, rnd: () => 
       id,
       skillId: skill.id,
       kind: 'choice',
-      prompt: fr ? `${a}, et encore ${b}. Combien en tout ?` : `${a} and ${b} more. How many?`,
+      prompt: tr(locale, { en: `${a} and ${b} more. How many?`, fr: `${a}, et encore ${b}. Combien en tout ?`, es: `${a} y ${b} más. ¿Cuántos son?`, pt: `${a} e mais ${b}. Quantos são?` }),
       choices: shuffle([sum, sum - 1, sum + 1], rnd).map(n),
       answer: `n${sum}`,
       setup: visual

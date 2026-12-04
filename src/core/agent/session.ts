@@ -1,3 +1,4 @@
+import { tr } from '../types';
 import { validateModelActions, type CanvasAction } from '../canvas/actions';
 import { chooseNextSkill } from '../curriculum/engine';
 import { getSkill } from '../curriculum/skills';
@@ -173,7 +174,7 @@ export class LessonSession {
         this.log('adapt', 'microphone unavailable → touch alternative');
         const fb = this.current;
         return this.turn([
-          { type: 'say', pose: 'talk', text: this.plan.locale === 'fr-FR' ? 'Pas de micro ? Pas de souci, on fait autrement.' : 'No microphone? No problem — let’s do it with taps.' },
+          { type: 'say', pose: 'talk', text: tr(this.plan.locale, { en: 'No microphone? No problem — let’s do it with taps.', fr: 'Pas de micro ? Pas de souci, on fait autrement.', es: '¿Sin micrófono? No pasa nada, lo hacemos tocando.', pt: 'Sem microfone? Tudo bem, vamos fazer tocando.' }) },
           ...fb.setup,
           { type: 'create_interactive_exercise', id: 'exercise', kind: fb.kind, skillId: fb.skillId, prompt: fb.prompt, choices: fb.choices, answer: fb.answer },
           { type: 'say', pose: 'point', text: fb.prompt },
@@ -261,7 +262,7 @@ export class LessonSession {
         {
           type: 'say',
           pose: 'point',
-          text: locale === 'fr-FR' ? `La réponse, c’est ${reveal}. Touche-la avec moi.` : `It’s ${reveal}. Let’s tap it together.`,
+          text: tr(locale, { en: `It’s ${reveal}. Let’s tap it together.`, fr: `La réponse, c’est ${reveal}. Touche-la avec moi.`, es: `Es ${reveal}. Vamos a tocarlo juntos.`, pt: `É ${reveal}. Vamos tocar juntos.` }),
         },
         { type: 'create_interactive_exercise', id: 'exercise', kind: item.kind === 'say-word' ? 'choice' : item.kind, skillId: item.skillId, prompt: item.prompt, choices: item.choices, answer: item.answer },
         { type: 'wait_for_user_action', exerciseId: 'exercise', timeoutMs: 60000 },
@@ -271,7 +272,7 @@ export class LessonSession {
     this.log('adapt', `${item.skillId} flagged for remediation next session`);
     this.advance();
     return this.turn([
-      { type: 'say', pose: 'encourage', text: locale === 'fr-FR' ? 'On reviendra sur celui-là une autre fois. Passons à la suite.' : 'We’ll come back to this one another day. Let’s move on.' },
+      { type: 'say', pose: 'encourage', text: tr(locale, { en: 'We’ll come back to this one another day. Let’s move on.', fr: 'On reviendra sur celui-là une autre fois. Passons à la suite.', es: 'Volveremos a este otro día. Sigamos.', pt: 'A gente volta nesse outro dia. Vamos em frente.' }) },
       ...this.present(this.plan.items[this.index]),
     ]);
   }
@@ -340,11 +341,13 @@ export class LessonSession {
     void this.opts.persist(this.memory);
     this.log('memorize', `episode closed; next planned skill ${next.skillId} (${next.reason})`);
     const ep = this.memory.episodes.find((e) => e.id === this.episodeId)!;
-    const fr = this.plan.locale === 'fr-FR';
     const own = ep.summary.independentCorrect;
-    const recap = fr
-      ? `C’est fini pour aujourd’hui. Tu as trouvé ${own} réponse${own > 1 ? 's' : ''} tout seul. Je m’en souviendrai pour la prochaine fois.`
-      : `That’s our lesson for today. You got ${own} on your own. I’ll remember where we are for next time.`;
+    const recap = tr(this.plan.locale, {
+      en: `That’s our lesson for today. You got ${own} on your own. I’ll remember where we are for next time.`,
+      fr: `C’est fini pour aujourd’hui. Tu as trouvé ${own} réponse${own > 1 ? 's' : ''} tout seul. Je m’en souviendrai pour la prochaine fois.`,
+      es: `Terminamos por hoy. Acertaste ${own} tú solo. Me acordaré de dónde lo dejamos.`,
+      pt: `Por hoje é isso. Você acertou ${own} sozinho. Vou lembrar onde paramos.`,
+    });
     return [
       { type: 'clear_scene' },
       { type: 'set_teacher_pose', pose: 'celebrate' },

@@ -160,7 +160,7 @@ describe('LEON continuity', () => {
 
   it('deterministic provider never repeats an explanation that just failed', async () => {
     const p = new DeterministicProvider();
-    const base = { skillId: 'math.add.within5', target: { kind: 'add', a: 3, b: 2 } as const, attempt: 1, worked: [], candidates: ['objects-join', 'number-line-hops'], ageBand: '4-5', locale: 'en-US' };
+    const base = { skillId: 'math.add.within5', target: { kind: 'add', a: 3, b: 2 } as const, attempt: 1, worked: [], candidates: ['objects-join', 'number-line-hops'], ageBand: '4-5', locale: 'en-US' as const };
     const first = await p.explain({ ...base, tried: [] });
     const second = await p.explain({ ...base, tried: [first.explanationId] });
     expect(first.explanationId).not.toBe(second.explanationId);

@@ -1,3 +1,7 @@
+import { graphemeTable } from './programme';
+import { STORIES_V2 } from './stories';
+import type { Locale } from '../types';
+
 /**
  * Reusable content referenced by lessons and validated canvas actions.
  *
@@ -40,7 +44,7 @@ export interface GraphemeInfo {
    */
   say: string;
   keyword: string;
-  picture: PictureId;
+  picture?: PictureId;
   kind: 'vowel' | 'consonant';
   continuous: boolean;
 }
@@ -88,7 +92,7 @@ export interface StoryPage {
 }
 export interface Story {
   id: string;
-  locale: 'en-US' | 'fr-FR';
+  locale: Locale;
   title: string;
   /** Skill that must be at least "learning" before the story unlocks. */
   requires: string;
@@ -147,6 +151,9 @@ export const STORIES: Story[] = [
   },
 ];
 
+// v2 stories, all four languages.
+STORIES.push(...STORIES_V2);
+
 /** Returns words in a story text that are not decodable with its allowed set. */
 export function undecodableWords(story: Story): string[] {
   const allowed = new Set(story.allowedGraphemes);
@@ -161,4 +168,10 @@ export function undecodableWords(story: Story): string[] {
     }
   }
   return bad;
+}
+
+/** Grapheme table for any teaching language: v1 tables first, then the v2 programme. */
+export function graphemesFor(locale: Locale): Record<string, GraphemeInfo> {
+  const base = locale === 'en-US' ? EN_GRAPHEMES : locale === 'fr-FR' ? FR_GRAPHEMES : {};
+  return { ...graphemeTable(locale), ...base };
 }

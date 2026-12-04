@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { STORIES, type Story } from '@/core/curriculum/content';
+import { tr } from '@/core/types';
 import { stickersFromEpisodes } from '@/core/rewards/stickers';
 import { speak, stopSpeaking } from '@/services/voice';
 import { t } from '@/state/i18n';
@@ -118,7 +119,7 @@ export default function Library() {
               <Squish key={s.id} onPress={() => unlocked && setOpen(s)} disabled={!unlocked} label={s.title} testID={`book-${s.id}`} style={[styles.book, shadow.card]}>
                 <Picture id={s.pages[0]!.picture} size={92} />
                 <Text style={styles.bookTitle}>{s.title}</Text>
-                <Text style={styles.bookSub}>{unlocked ? `${s.pages.length} pages` : locale === 'fr-FR' ? 'Bientôt : continue tes leçons' : 'Unlocks as you learn its letters'}</Text>
+                <Text style={styles.bookSub}>{unlocked ? `${s.pages.length} pages` : tr(locale, { fr: 'Bientôt : continue tes leçons', es: 'Pronto: sigue con tus lecciones', pt: 'Em breve: continue suas lições', en: 'Unlocks as you learn its letters' })}</Text>
               </Squish>
             );
           })}

@@ -6,7 +6,17 @@
  * change of UI framework or AI provider.
  */
 
-export type Locale = 'en-US' | 'fr-FR';
+export type Locale = 'en-US' | 'fr-FR' | 'es-ES' | 'pt-BR';
+
+export const LOCALES: Locale[] = ['en-US', 'fr-FR', 'es-ES', 'pt-BR'];
+
+/** Short language code for a locale. */
+export const lang = (l: Locale) => l.slice(0, 2) as 'en' | 'fr' | 'es' | 'pt';
+
+/** Picks the line for a locale. Spanish and Portuguese fall back to English only where a line is missing. */
+export function tr(l: Locale, lines: { en: string; fr: string; es?: string; pt?: string }): string {
+  return lines[lang(l)] ?? lines.en;
+}
 export type Subject = 'reading' | 'math';
 export type AgeBand = '4-5' | '6-7' | '8-11' | '12-17' | '18+';
 
