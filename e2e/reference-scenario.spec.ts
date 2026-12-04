@@ -111,6 +111,8 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
   }
   await answer(page, 'sat');
   await expect(page.getByTestId('lesson-done')).toBeVisible({ timeout: 60_000 });
+  // Finishing a lesson earns a sticker (effort, not score)
+  await expect(page.getByTestId('sticker-gift')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/11-lesson-complete.png` });
   await page.getByTestId('lesson-done').click();
 
@@ -152,6 +154,9 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
   await page.screenshot({ path: `${SHOTS}/15-journey.png` });
 
   await page.getByTestId('nav-library').click();
+  await expect(page.getByTestId('sticker-0')).toBeVisible();
+  await page.getByTestId('sticker-album').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SHOTS}/15b-sticker-album.png` });
   await page.getByTestId('book-sam-the-ant').click();
   await page.screenshot({ path: `${SHOTS}/16-library-reader.png` });
   for (let i = 0; i < 4; i++) await page.getByTestId('story-next').click();
@@ -161,7 +166,14 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
 
   await page.goto('/home');
   await page.getByTestId('open-parents').click();
+  // Pre-readers can hear what the gate is for
+  await expect(page.getByTestId('gate-listen')).toBeVisible();
   await passGate(page);
+  await expect(page.getByTestId('parent-dashboard')).toBeVisible();
+  await page.getByTestId('open-privacy').click();
+  await expect(page.getByTestId('privacy-policy')).toContainText('No advertising, no tracking');
+  await page.screenshot({ path: `${SHOTS}/17b-privacy-policy.png` });
+  await page.getByTestId('privacy-close').click();
   await expect(page.getByTestId('parent-dashboard')).toBeVisible();
   await expect(page.getByText('Observed:').first()).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/17-parent-dashboard.png` });

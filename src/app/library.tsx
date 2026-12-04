@@ -3,12 +3,14 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { STORIES, type Story } from '@/core/curriculum/content';
+import { stickersFromEpisodes } from '@/core/rewards/stickers';
 import { speak, stopSpeaking } from '@/services/voice';
 import { t } from '@/state/i18n';
 import { store, useLeon } from '@/state/LeonContext';
 import { Button, ChoiceCard, Screen, Squish } from '@/ui/components';
-import { Picture } from '@/ui/illustrations';
+import { ILLUSTRATED, Picture } from '@/ui/illustrations';
 import { NavBar } from '@/ui/NavBar';
+import { Sticker, tiltFor } from '@/ui/stickers';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
 /**
@@ -96,6 +98,7 @@ export default function Library() {
   if (!learner) return <Redirect href="/welcome" />;
   const locale = learner.profile.locale;
   const stories = STORIES.filter((s) => s.locale === locale);
+  const stickers = stickersFromEpisodes(learner.episodes, ILLUSTRATED);
   if (open) {
     return (
       <Screen tint={colors.skyHigh}>
@@ -120,6 +123,19 @@ export default function Library() {
             );
           })}
         </View>
+
+        <Text style={styles.h2} testID="sticker-album">{t(locale, 'myStickers')}</Text>
+        {stickers.length === 0 ? (
+          <Text style={styles.bookSub}>{t(locale, 'noStickers')}</Text>
+        ) : (
+          <View style={styles.album}>
+            {stickers.map((st, i) => (
+              <View key={st.episodeId} testID={`sticker-${i}`}>
+                <Sticker id={st.picture} size={52} tilt={tiltFor(i)} />
+              </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
       <NavBar locale={locale} />
     </Screen>
@@ -128,6 +144,8 @@ export default function Library() {
 
 const styles = StyleSheet.create({
   h1: { fontFamily: fonts.displayBold, fontSize: 32, color: colors.ink },
+  h2: { fontFamily: fonts.display, fontSize: 24, color: colors.ink, marginTop: space.m },
+  album: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, padding: space.m, borderRadius: radius.l, backgroundColor: '#FFF6E0', borderWidth: 2, borderColor: '#F3DDAA', borderStyle: 'dashed' },
   shelf: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m },
   book: { width: 160, padding: space.m, borderRadius: radius.l, backgroundColor: colors.paper, alignItems: 'center', gap: 4, borderLeftWidth: 10, borderLeftColor: colors.coral },
   bookTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.ink, textAlign: 'center' },

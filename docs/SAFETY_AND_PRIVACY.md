@@ -1,6 +1,6 @@
 # Safety and privacy
 
-> **Status: engineering controls only.** This is not legal advice. The privacy notice in the app is a **draft** (`2026-12-draft-1`). Before any real child uses LEON, counsel must review COPPA (US), GDPR-K and the CNIL recommendations (FR/EU), store kids-category rules and the AI provider's terms for minors. Until then, the app warns parents not to enter real children's data.
+> **Status: engineering controls only.** This is not legal advice. The privacy policy in the app (Parent space → Privacy, source `src/core/safety/privacy-policy.ts`, store copy in `store/`) is a **draft** (`2026-12-draft-2`). Before any real child uses LEON, counsel must review COPPA (US), GDPR-K and the CNIL recommendations (FR/EU), store kids-category rules and the AI provider's terms for minors. Until then, the app warns parents not to enter real children's data.
 
 ## Data minimisation
 | Data | Stored | Leaves the device |
@@ -8,7 +8,7 @@
 | Child display name | on device | **never** (not sent to the gateway) |
 | Age band, locale | on device | the band only, in connected mode |
 | Answers, skill estimates, episodes | on device | no; the gateway receives only the current skill, target and strategy ids |
-| Audio | **not stored** | web STT goes to the browser's speech service only if the parent enabled voice processing |
+| Audio | **not stored** | iOS/Android: never (on-device recognition only, D-017). Web: the browser's speech service, only if the parent enabled voice processing |
 | Learner utterance | not stored raw | in connected mode, filtered for injection and redacted (emails, phone numbers) before it is sent |
 
 ## Consent

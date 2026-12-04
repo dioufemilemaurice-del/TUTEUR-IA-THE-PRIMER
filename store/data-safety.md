@@ -1,0 +1,29 @@
+# Data safety (Google Play) and App Privacy (Apple) answers
+
+Based on the code in this repository at version 0.2.0. Re-check if connected mode, analytics, accounts or purchases are added.
+
+## What the app does with data
+| Data | Where it lives | Sent off the device? |
+|---|---|---|
+| Child's first name or nickname, age band, language | device (AsyncStorage) | never |
+| Answers, skill estimates, lesson history, teacher look | device | never |
+| Microphone audio (only after the parent enables voice) | processed by the OS on-device recogniser; not stored | **no** on iOS/Android (`requiresOnDeviceRecognition`). Devices without on-device recognition get tap answers. |
+| Connected mode (off by default) | — | skill id, age band and exercise context go to the publisher's LEON gateway, then to the AI provider. No name, no audio, no device identifiers. |
+
+No advertising ID (AD_ID permission blocked), no location, no contacts, no analytics or crash SDKs, no account, no purchases in 0.2.0.
+
+## Google Play — Data safety form
+- **Does your app collect or share any of the required user data types?**
+  - *Demo mode only (default build):* **No.** Data processed only on the device is not "collected" under Play's definition. Audio is processed on-device and never leaves the device.
+  - *If connected mode is offered in the release:* **Yes — "App activity › Other user-generated content"** is collected (the exercise context sent to the gateway), **not shared**, processed ephemerally, purpose "App functionality". Answer this way before shipping connected mode.
+- **Is all data encrypted in transit?** Yes. The gateway URL must be HTTPS in production.
+- **Can users request data deletion?** Yes, in the app: Parent space → Privacy & data → Delete.
+- **Committed to the Families Policy:** Yes.
+
+## Apple — App Privacy
+- **Data Used to Track You:** none.
+- **Data Linked to You:** none.
+- **Data Not Linked to You:**
+  - demo-only build: **Data Not Collected**.
+  - with connected mode: *Other User Content*, App Functionality, not linked, not used for tracking.
+- **Privacy manifest:** `ios.privacyManifests` in `app.json` declares `NSPrivacyTracking = false`, no collected data types, and the required-reason APIs used by React Native and Expo (UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1, DiskSpace E174.1). Apple emails the publisher after upload if a reason is missing. Fix it in `app.json` then.

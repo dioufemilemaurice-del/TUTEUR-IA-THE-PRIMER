@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { speak, stopSpeaking } from '@/services/voice';
+
 import { Button, Squish } from './components';
+import { SpeakerIcon } from './icons';
 import { colors, fonts, radius, shadow, space } from './theme';
 
 /**
@@ -9,10 +12,12 @@ import { colors, fonts, radius, shadow, space } from './theme';
  * random (two-digit multiplication spelled out in words, answered on a
  * keypad). Required in front of settings, purchases, external links and data
  * controls (App Store Kids Category / Google Play Families practice).
+ * Pre-readers hear what the screen is for (Apple's suggestion for kids apps):
+ * a speaker button, and with `announce` the line is spoken on arrival.
  */
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
-export function ParentGate({ onPass, onCancel, locale = 'en-US' }: { onPass: () => void; onCancel?: () => void; locale?: 'en-US' | 'fr-FR' }) {
+export function ParentGate({ onPass, onCancel, locale = 'en-US', announce = false }: { onPass: () => void; onCancel?: () => void; locale?: 'en-US' | 'fr-FR'; announce?: boolean }) {
   // Lazy initial state: the question is drawn once per gate, outside render.
   const [q] = useState(() => {
     const a = 3 + Math.floor(Math.random() * 6);
@@ -22,6 +27,13 @@ export function ParentGate({ onPass, onCancel, locale = 'en-US' }: { onPass: () 
   const [entry, setEntry] = useState('');
   const [wrong, setWrong] = useState(false);
   const fr = locale === 'fr-FR';
+  const spoken = fr ? 'Cette partie est pour les grandes personnes. Demande à un adulte de t’aider.' : 'This part is for grown-ups. Please ask a grown-up to help.';
+  const sayIt = () => void speak(spoken, { locale });
+  useEffect(() => {
+    if (announce) void speak(spoken, { locale });
+    return () => stopSpeaking();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const press = (d: string) => {
     setWrong(false);
     const next = (entry + d).slice(0, 3);
@@ -36,7 +48,12 @@ export function ParentGate({ onPass, onCancel, locale = 'en-US' }: { onPass: () 
   };
   return (
     <View style={styles.wrap} testID="parent-gate">
-      <Text style={styles.title}>{fr ? 'Pour les adultes' : 'For grown-ups'}</Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>{fr ? 'Pour les adultes' : 'For grown-ups'}</Text>
+        <Squish onPress={sayIt} label={fr ? 'Écouter' : 'Listen'} style={styles.speaker} testID="gate-listen">
+          <SpeakerIcon size={24} />
+        </Squish>
+      </View>
       <Text style={styles.q}>
         {fr ? `Combien font ${q.a} fois ${q.b} ?` : `What is ${WORDS[q.a]} times ${WORDS[q.b]}?`}
       </Text>
@@ -58,6 +75,8 @@ export function ParentGate({ onPass, onCancel, locale = 'en-US' }: { onPass: () 
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: space.m, padding: space.xl },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  speaker: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', ...shadow.lift },
   title: { fontFamily: fonts.displayBold, fontSize: 28, color: colors.ink },
   q: { fontFamily: fonts.bodyMedium, fontSize: 19, color: colors.ink, textAlign: 'center' },
   display: { minWidth: 140, minHeight: 60, borderRadius: radius.m, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', ...shadow.lift },

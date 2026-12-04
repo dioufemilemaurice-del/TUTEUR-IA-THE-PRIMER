@@ -1,4 +1,6 @@
 import { router } from 'expo-router';
+
+import { PRIVACY_POLICY_VERSION } from '@/core/safety/privacy-policy';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
@@ -19,7 +21,8 @@ import { colors, fonts, radius, shadow, space } from '@/ui/theme';
  * intro (3 slides, skippable) → grown-up check → privacy → child → goal →
  * hand-off → the child's studio → one-minute warm-up game.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-draft-1';
+// The consent record stores the version of the full policy the parent saw.
+const PRIVACY_NOTICE_VERSION = PRIVACY_POLICY_VERSION;
 
 type Step = 'intro' | 'gate' | 'privacy' | 'child' | 'goal' | 'handoff';
 const FLOW: Step[] = ['gate', 'privacy', 'child', 'goal', 'handoff'];
@@ -163,9 +166,12 @@ export default function Setup() {
               {showDetails && (
                 <Rise key="details" distance={8} style={[styles.card, { gap: space.s }]}>
                   <Text style={styles.li}>{uiFr ? '• Stocké sur l’appareil : compétences, réponses, ce qui a aidé, épisodes de leçon. Pas d’audio ni de transcription brute.' : '• Stored on this device: skills, answers, what helped, lesson episodes. No audio, no raw transcripts.'}</Text>
-                  <Text style={styles.li}>{uiFr ? '• Voix : dans cette version de test, la parole est reconnue par le service vocal de votre appareil, quand il existe. LEON ne conserve aucun enregistrement.' : '• Voice: in this test build, speech is recognised by your device’s own speech service when available. LEON never stores recordings.'}</Text>
+                  <Text style={styles.li}>{uiFr ? '• Voix : sur téléphone et tablette, la parole est reconnue sur l’appareil lui-même. Rien n’est enregistré ni envoyé.' : '• Voice: on phones and tablets, speech is recognised on the device itself. Nothing is recorded or sent.'}</Text>
                   <Text style={styles.li}>{uiFr ? '• Mode connecté : seuls le niveau, la compétence et l’erreur passent par la passerelle LEON. La clé d’API reste sur le serveur, jamais dans l’application.' : '• Connected mode: only the level, skill and mistake go through the LEON gateway. The API key stays on the server, never in the app.'}</Text>
                   <Text style={styles.li}>{uiFr ? '• Achats, liens externes et réglages sont derrière la vérification adulte.' : '• Purchases, external links and settings sit behind the grown-up check.'}</Text>
+                  <Squish onPress={() => router.push({ pathname: '/privacy', params: { lang: uiFr ? 'fr' : 'en' } })} haptic="select" label={uiFr ? 'Lire la politique complète' : 'Read the full policy'} style={styles.detailsBtn} testID="setup-open-privacy">
+                    <Text style={styles.link}>{uiFr ? 'Lire la politique complète' : 'Read the full policy'}</Text>
+                  </Squish>
                 </Rise>
               )}
               <Text style={styles.small}>

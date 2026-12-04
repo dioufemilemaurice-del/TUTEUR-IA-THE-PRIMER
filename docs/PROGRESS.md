@@ -1,5 +1,23 @@
 # Progress
 
+## 2026-12-04 — store readiness (version 0.2.0, build 2)
+**Done**
+- **Original LEON icons and splash**, drawn from the real Leon SVG: iOS icon, Android adaptive foreground, background and monochrome layers, favicon. The Expo template images were removed.
+- **Read-aloud on phones:** expo-speech-recognition, **on-device only** (D-017). The expected word is used as a hint; uncertain results still never count against the child.
+- **Sticker album** (D-016): Leon gives a sticker after every finished lesson. The album is in the Library. There are no streaks and nothing can be lost.
+- **Privacy policy in the app** (EN/FR, Parent space and the setup privacy step). Store copies are in `store/`, kept identical by a test.
+- **Parental gate speaks** for pre-readers: a speaker button, and the line is spoken on arrival in the parent space.
+- **Config for the stores:**
+  - version 0.2.0, iOS buildNumber 2, Android versionCode 2;
+  - privacy manifest;
+  - blocked permissions: SYSTEM_ALERT_WINDOW, AD_ID, location, storage;
+  - 7 unused template packages removed.
+- **`store/`** holds the submission pack: FR/EN listings, Data safety and App Privacy answers, the Kids Category and Families checklist, and the screenshot plan.
+- Help text no longer calls the demo engine "AI".
+- Checks: 43/43 unit tests, 2/2 E2E, typecheck and lint clean.
+
+**Blocked on the publisher (👤):** developer accounts, legal review and the policy URL, the Play closed test (12 testers × 14 days), testing on a real device.
+
 ## 2026-12-03 — v0.2.0 (look and feel)
 **Done**
 - Leon redrawn with chibi proportions: big head, rounded body, hands, shoes, ground shadow. New wave pose. Options grew to 8 skins, 9 hair colours, 8 hair styles, 6 outfits × 8 colours, 8 extras, 8 hats and 4 eye styles.

@@ -1,0 +1,49 @@
+# Politique de confidentialité de LEON (brouillon)
+
+## Qui sommes-nous
+
+LEON est une application d’apprentissage de la lecture et des maths pour les enfants de 4 à 7 ans, éditée par [Raison sociale de l’éditeur]. Contact : [e-mail de contact vie privée].
+
+Cette notice est un brouillon en cours de revue juridique. En attendant, n’entrez pas les données réelles d’un enfant.
+
+## Ce qui reste sur l’appareil
+
+Le prénom ou surnom de l’enfant, sa tranche d’âge et sa langue ; l’apparence du professeur créée par l’enfant ; les réponses, l’estimation des compétences et l’historique des leçons.
+
+Tout cela est stocké uniquement sur cet appareil. LEON n’a pas de compte et nous ne recevons pas ces données.
+
+## La voix
+
+Parler est facultatif et n’est possible qu’après qu’un parent a activé le traitement de la voix.
+
+Sur iPhone, iPad et Android, LEON utilise la reconnaissance vocale intégrée à l’appareil : l’audio n’est ni enregistré, ni conservé, ni envoyé. Si l’appareil n’en dispose pas, LEON propose de répondre en touchant l’écran.
+
+Dans un navigateur web, le service vocal du navigateur peut traiter l’audio.
+
+La voix de LEON est produite par le moteur de synthèse vocale de l’appareil.
+
+## Mode connecté (désactivé par défaut)
+
+Un parent peut activer le mode connecté dans l’espace parent. LEON envoie alors la compétence en cours, la tranche d’âge et le contexte pédagogique de l’exercice à la passerelle LEON, qui demande à un service d’IA de choisir parmi les explications prévues par LEON et d’écrire une courte phrase.
+
+Le prénom de l’enfant et l’audio ne sont jamais envoyés. Le texte libre est filtré et les informations personnelles retirées avant l’envoi. La passerelle n’enregistre pas le contenu des requêtes. Fournisseur d’IA : [nom du fournisseur et ses conditions pour les mineurs].
+
+## Ce que nous ne faisons jamais
+
+Pas de publicité, pas de pistage, pas de SDK d’analyse, pas de vente ni de partage de données, pas de discussion avec d’autres personnes, pas de lien vers l’extérieur sans barrière parentale, et aucun achat proposé aux enfants.
+
+## Contrôles parentaux
+
+Derrière la barrière parentale, un parent peut voir les progrès, exporter les données d’un enfant, supprimer les données d’un enfant ou effacer tout ce que LEON a enregistré sur l’appareil.
+
+Les données restent jusqu’à ce que vous les supprimiez ou désinstalliez l’application.
+
+## Vie privée des enfants
+
+LEON est conçu pour les enfants et leurs parents. Un parent installe l’application et donne son consentement. Nous visons la conformité au COPPA (États-Unis) et au RGPD (Union européenne, y compris les recommandations de la CNIL sur les mineurs).
+
+Questions ou demandes : [e-mail de contact vie privée].
+
+## Modifications
+
+Version 2026-12-draft-2. Toute nouvelle notice sera présentée dans l’espace parent avant de s’appliquer.

@@ -38,7 +38,7 @@ export default function Parent() {
   if (!open) {
     return (
       <Screen tint={colors.skyHigh}>
-        <ParentGate onPass={() => setOpen(true)} onCancel={() => router.back()} locale={learner?.profile.locale} />
+        <ParentGate onPass={() => setOpen(true)} onCancel={() => router.back()} locale={learner?.profile.locale} announce />
       </Screen>
     );
   }
@@ -186,6 +186,7 @@ export default function Parent() {
         <Section title="Privacy & data">
           <Card style={{ gap: space.s }}>
             <Text style={styles.p}>Everything LEON knows is stored on this device. No recordings and no raw conversations are kept.</Text>
+            <Button title="Read the privacy policy" kind="secondary" onPress={() => router.push('/privacy')} testID="open-privacy" />
             {learner && <Button title="Export this child’s data" kind="secondary" onPress={async () => setExported(await store.exportLearner(learner.profile.id))} testID="export" />}
             {exported && (
               <ScrollView style={styles.exportBox} nestedScrollEnabled>
@@ -220,7 +221,7 @@ export default function Parent() {
 
         <Section title="Help">
           <Card>
-            <Text style={styles.p}>Support is not yet staffed for this test build. Please send feedback to the person who shared it with you. LEON is an AI teacher: it can make mistakes, and it is meant to support — not replace — parents and teachers.</Text>
+            <Text style={styles.p}>Support is not yet staffed for this test build. Please send feedback to the person who shared it with you. In demo mode LEON is a scripted teacher, not AI. In connected mode an AI model picks among LEON’s explanations and can make mistakes. LEON supports parents and teachers; it does not replace them.</Text>
           </Card>
         </Section>
       </ScrollView>

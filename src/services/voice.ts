@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import { ExpoSpeechRecognitionModule, ExpoWebSpeechRecognition } from 'expo-speech-recognition';
 import { Platform } from 'react-native';
 
 import type { SpeechHypothesis } from '@/core/agent/assessment';
@@ -12,11 +13,14 @@ import { VOICES } from '@/ui/avatar/parts';
  * iOS, Android TextToSpeech, Web Speech API in browsers). No audio leaves the
  * device.
  *
- * Input: the browser's SpeechRecognition where it exists. Native child-speech
- * recognition and the realtime conversational voice are connected-mode
- * features routed through the LEON gateway (docs/VOICE_PERSONALITY.md); they
- * are NOT simulated here. When no recogniser is available, lessons switch to
- * touch alternatives instead of pretending to listen.
+ * Input: on iOS/Android, the system recogniser through expo-speech-recognition
+ * with `requiresOnDeviceRecognition` — audio never leaves the phone (Apple
+ * guideline 1.3 / Google Families: no child data to third parties). Devices
+ * without an on-device model report "unavailable" and lessons switch to touch.
+ * On the web, the browser's SpeechRecognition (the parent consented to voice
+ * processing; browsers may use a cloud service — docs/SAFETY_AND_PRIVACY.md).
+ * Results are hints, never verdicts: an unsure match is 'uncertain' and is
+ * never counted against the child (src/core/agent/assessment.ts).
  */
 
 let muted = false;
@@ -61,6 +65,10 @@ export function stopSpeaking() {
 
 type Recognition = {
   lang: string;
+  contextualStrings?: string[];
+  requiresOnDeviceRecognition?: boolean;
+  iosTaskHint?: 'unspecified' | 'dictation' | 'search' | 'confirmation';
+  androidIntentOptions?: Record<string, unknown>;
   maxAlternatives: number;
   interimResults: boolean;
   continuous: boolean;
@@ -71,8 +79,17 @@ type Recognition = {
   abort: () => void;
 };
 
+function nativeOnDevice(): boolean {
+  try {
+    return ExpoSpeechRecognitionModule.isRecognitionAvailable() && ExpoSpeechRecognitionModule.supportsOnDeviceRecognition();
+  } catch {
+    return false; // Expo Go / module missing: touch alternatives instead.
+  }
+}
+
 function getRecognitionCtor(): (new () => Recognition) | null {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  if (Platform.OS !== 'web') return nativeOnDevice() ? (ExpoWebSpeechRecognition as unknown as new () => Recognition) : null;
+  if (typeof window === 'undefined') return null;
   const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
@@ -83,11 +100,47 @@ export function speechInputAvailable(): boolean {
 
 export type ListenResult = { kind: 'heard'; hypotheses: SpeechHypothesis[] } | { kind: 'denied' } | { kind: 'unavailable' } | { kind: 'silence' };
 
-export function listenOnce(locale: Locale, timeoutMs = 7000): { promise: Promise<ListenResult>; cancel: () => void } {
+/** Native only: asks for the microphone (and, on iOS, speech) permission once. */
+async function ensureNativePermission(): Promise<boolean> {
+  if (Platform.OS === 'web') return true;
+  try {
+    const r = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    return r.granted;
+  } catch {
+    return false;
+  }
+}
+
+export function listenOnce(locale: Locale, timeoutMs = 7000, expected: string[] = []): { promise: Promise<ListenResult>; cancel: () => void } {
   const Ctor = getRecognitionCtor();
   if (!Ctor) return { promise: Promise.resolve({ kind: 'unavailable' }), cancel: () => {} };
+  let cancelled = false;
+  let inner: { promise: Promise<ListenResult>; cancel: () => void } | null = null;
+  const promise = ensureNativePermission().then((ok) => {
+    if (!ok) return { kind: 'denied' } as ListenResult;
+    if (cancelled) return { kind: 'silence' } as ListenResult;
+    inner = startRecognition(Ctor, locale, timeoutMs, expected);
+    return inner.promise;
+  });
+  return {
+    promise,
+    cancel: () => {
+      cancelled = true;
+      inner?.cancel();
+    },
+  };
+}
+
+function startRecognition(Ctor: new () => Recognition, locale: Locale, timeoutMs: number, expected: string[]): { promise: Promise<ListenResult>; cancel: () => void } {
   const rec = new Ctor();
   rec.lang = locale;
+  if (Platform.OS !== 'web') {
+    rec.requiresOnDeviceRecognition = true;
+    // Short single words: bias towards the expected word and use a short-utterance model.
+    if (expected.length) rec.contextualStrings = expected;
+    rec.iosTaskHint = 'confirmation';
+    rec.androidIntentOptions = { EXTRA_LANGUAGE_MODEL: 'web_search' };
+  }
   rec.maxAlternatives = 5;
   rec.interimResults = false;
   rec.continuous = false;

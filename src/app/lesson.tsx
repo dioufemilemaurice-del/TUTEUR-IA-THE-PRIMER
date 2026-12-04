@@ -4,6 +4,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { LessonSession } from '@/core/agent/session';
+import { stickerFor } from '@/core/rewards/stickers';
 import { planSession } from '@/core/curriculum/engine';
 import { GOLDEN_MATH, GOLDEN_READING, PLACEMENT, PLACEMENT_FR } from '@/core/lessons/golden';
 import type { LessonPlan } from '@/core/agent/lesson-types';
@@ -14,7 +15,10 @@ import { Teacher } from '@/ui/avatar/Teacher';
 import { Board } from '@/ui/canvas/Board';
 import { useLessonRunner } from '@/ui/canvas/useLessonRunner';
 import { Badge, Bubble, Button, ChoiceCard, Screen, Squish } from '@/ui/components';
+import { SpeakerIcon } from '@/ui/icons';
+import { ILLUSTRATED } from '@/ui/illustrations';
 import { goHome } from '@/ui/navigation';
+import { StickerGift } from '@/ui/stickers';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
 function pickPlan(kind: string, memory: NonNullable<ReturnType<typeof useLeon>['learner']>): LessonPlan {
@@ -37,14 +41,6 @@ function CloseIcon() {
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22">
       <Path d="M5 5l12 12M17 5 5 17" stroke={colors.ink} strokeWidth={3} strokeLinecap="round" />
-    </Svg>
-  );
-}
-function SpeakerIcon() {
-  return (
-    <Svg width={26} height={26} viewBox="0 0 26 26">
-      <Path d="M4 10h5l6-5v16l-6-5H4z" fill={colors.ink} />
-      <Path d="M18 9c2 2 2 6 0 8M21 6c4 4 4 10 0 14" stroke={colors.ink} strokeWidth={2.4} strokeLinecap="round" fill="none" />
     </Svg>
   );
 }
@@ -109,7 +105,7 @@ export default function LessonScreen() {
   const read = async () => {
     if (!canAnswer) return;
     setListening(true);
-    const h = listenOnce(locale, 7000);
+    const h = listenOnce(locale, 7000, ex?.speech ? [ex.speech.word] : []);
     cancelListen.current = h.cancel;
     const res = await h.promise;
     setListening(false);
@@ -157,6 +153,7 @@ export default function LessonScreen() {
         {state.error && <Badge text={`Something went wrong: ${state.error}. Your progress is saved.`} tone="warn" />}
         {state.done ? (
           <View style={{ alignItems: 'center', gap: space.m }}>
+            {session.isFinished && stickerFor(session.episodeId, ILLUSTRATED) && <StickerGift id={stickerFor(session.episodeId, ILLUSTRATED)!} line={t(locale, 'stickerGift')} />}
             <Button title={params.plan === 'placement' ? t(locale, 'continue') : t(locale, 'sessionDone')} onPress={next} testID="lesson-done" />
           </View>
         ) : ex && (ex.kind === 'choice' || ex.kind === 'count' || ex.kind === 'drag-join') ? (
