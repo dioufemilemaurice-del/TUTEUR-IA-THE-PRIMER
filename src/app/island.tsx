@@ -2,10 +2,12 @@ import { Redirect, router } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { dailyTime } from '@/core/parent/time';
 import { tr } from '@/core/types';
 import { CHAPTERS, finishedLessons, isOpen, name, openChapters, PLACES, sparksAvailable, type Chapter, type Place } from '@/core/world/island';
 import { playSfx } from '@/services/sound';
 import { speak, stopSpeaking } from '@/services/voice';
+import { t } from '@/state/i18n';
 import { useLeon } from '@/state/LeonContext';
 import { Card, Screen, Squish } from '@/ui/components';
 import { Rise } from '@/ui/motion';
@@ -50,6 +52,9 @@ export default function Island() {
         }),
       );
       return;
+    }
+    if ((p.id === 'village' || p.id === 'forest') && dailyTime(learner, household.settings, new Date()).restNow) {
+      return say(t(locale, 'restText'));
     }
     playSfx('whoosh');
     switch (p.id) {

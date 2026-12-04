@@ -12,7 +12,7 @@ import { tr, type Locale } from '../types';
  * - Not every correct answer gets praise; we vary and sometimes just move on.
  * - Never reveal an answer before the learner tries twice.
  * - A recognition problem is LEON's problem ("I didn't catch that"), never the child's.
- * - LEON is openly an AI teacher; no claims about the child's feelings,
+ * - LEON says it is a program (an AI teacher only when AI is really connected); no claims about the child's feelings,
  *   no exclusivity, no guilt when the child leaves.
  */
 
@@ -153,19 +153,27 @@ function daysBetween(a: Date, b: Date) {
  * Builds the "last time we…" greeting STRICTLY from recorded episodes. If
  * there is no data, LEON says so instead of inventing a memory.
  */
-export function buildRecall(memory: LearnerMemory, now: Date): { text: string; basedOn: string | null } {
+export function buildRecall(memory: LearnerMemory, now: Date, opts: { ai?: boolean } = {}): { text: string; basedOn: string | null } {
   const locale = memory.profile.locale;
   const L = (lines: { en: string; fr: string; es: string; pt: string }) => tr(locale, lines);
   const name = memory.identity.name;
   const last: LessonEpisode | undefined = [...memory.episodes].reverse().find((e) => e.observations.length > 0);
   if (!last) {
     return {
-      text: L({
-        en: `Hi! I'm ${name}, your personal teacher — I'm an AI teacher. Ready to start?`,
-        fr: `Bonjour ! Moi, c'est ${name}. Je suis ton professeur personnel — un professeur IA. On commence ?`,
-        es: `¡Hola! Soy ${name}, tu maestro personal; soy un maestro de IA. ¿Empezamos?`,
-        pt: `Oi! Eu sou ${name}, seu professor pessoal; sou um professor de IA. Vamos começar?`,
-      }),
+      // Honest about what Leon is: AI only when an AI provider is really connected (non-negotiable 5).
+      text: opts.ai
+        ? L({
+            en: `Hi! I'm ${name}, your personal teacher — I'm an AI teacher. Ready to start?`,
+            fr: `Bonjour ! Moi, c'est ${name}. Je suis ton professeur personnel — un professeur IA. On commence ?`,
+            es: `¡Hola! Soy ${name}, tu maestro personal; soy un maestro de IA. ¿Empezamos?`,
+            pt: `Oi! Eu sou ${name}, seu professor pessoal; sou um professor de IA. Vamos começar?`,
+          })
+        : L({
+            en: `Hi! I'm ${name}, your teacher in this app — a computer program, not a person. Ready to start?`,
+            fr: `Bonjour ! Moi, c'est ${name}, ton professeur dans l’appli : un programme, pas une personne. On commence ?`,
+            es: `¡Hola! Soy ${name}, tu maestro en la app: un programa, no una persona. ¿Empezamos?`,
+            pt: `Oi! Eu sou ${name}, seu professor no app: um programa, não uma pessoa. Vamos começar?`,
+          }),
       basedOn: null,
     };
   }

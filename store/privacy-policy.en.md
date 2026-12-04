@@ -8,13 +8,15 @@ This notice is a draft under legal review. Until the review is complete, please 
 
 ## What stays on the device
 
-The child’s first name or nickname, age band and language; the teacher look the child designed; answers, skill estimates and lesson history.
+The child’s first name or nickname, age band and language; the teacher look the child designed; answers, skill estimates and lesson history. Letter tracing and the games are not recorded.
 
 All of this is stored only on this device. LEON has no account system and we do not receive it.
 
 ## Voice
 
-Speaking is optional and only happens after a parent turns on voice processing.
+Speaking is optional and only happens after a parent turns on voice processing. It is used to read words in lessons and to read story pages aloud; the story check only shows which words were heard and never changes the child’s progress.
+
+A parent can instead choose “a grown-up listens to read-aloud”: the grown-up taps whether the word was read, and no microphone is used.
 
 On iPhone, iPad and Android, LEON uses the device’s on-device speech recognition: audio is not recorded, stored or sent anywhere. If the device has no on-device recognition, LEON offers tap answers instead.
 

@@ -1,5 +1,16 @@
 # Progress
 
+## 2026-12-04 — phase 7: parity with the reference apps
+**Done**
+- Grown-up listening mode for read-aloud words (parent setting).
+- Sand Beach on the island: trace every letter of the 4 alphabets (accents included) and 0–9; "show me" demo; tested shapes and check.
+- Games: "What comes next?" (patterns) and "Shape hunt".
+- Stories: "I'll read" listens to a whole page (only with voice consent) and highlights heard words; comprehension counted in the story's language; feedback localized.
+- 14 new original illustrations (cat, dog, frog, bird, snail, boat, horse, cake, train, flower, crown, mouse, turtle, hat) placed on 137 story pages.
+- Daily lesson time (off / 10 / 15 / 20 / 30 min) with a kind rest card; +10 min behind the gate.
+- Honesty fix: demo greeting no longer says "AI teacher".
+- Privacy policy updated (page reading, grown-up mode, tracing not recorded).
+
 ## 2026-12-04 — phase 6: more maths, 24 more stories
 **Done**
 - Maths: 6 new skills (17 in v2): doubles to 10, make 10, share in two, count by twos, count by fives, take away within 20. Each has a generator (unlimited items), titles in 4 languages, existing explanation strategies only, and a parent tip for doubles/halves/make 10.

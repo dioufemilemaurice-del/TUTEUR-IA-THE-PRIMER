@@ -157,6 +157,19 @@ Sources: https://ufli.education.ufl.edu/foundations/ , https://ufli.education.uf
 
 ---
 
+## Parity check (2026-12-04)
+| Seen in | Feature | LEON |
+|---|---|---|
+| Ello | Child reads book pages aloud, app listens | "I'll read" on every page; feedback only (D-030) |
+| Reading.com | Parent judges in co-play | "A grown-up listens" setting |
+| Duolingo ABC, Reading Eggs | Letter tracing | Sand Beach: letters (4 alphabets) and digits |
+| Khan Kids, SplashLearn | Logic: patterns, shapes | Two free-play games |
+| Duolingo ABC | Several child profiles | Profiles in the parent space |
+| Ello 2.0 | Short daily sessions | Daily lesson time set by the parent |
+| Reading.com | ~60 decodable books | 71 strictly checked books in 4 languages |
+
+Still behind (needs budget): professional per-story illustration, recorded human voices and sung songs, a child-speech evaluation set.
+
 ## Not observed
 
 - Could not open **any** page directly (WebFetch DNS-blocked for apps.apple.com, ello.com, ycombinator.com, techcrunch.com). Everything relies on search snippets.

@@ -169,6 +169,9 @@ describe('LEON continuity', () => {
     const r = buildRecall(m, new Date());
     expect(r.basedOn).toBeNull();
     expect(r.text).not.toMatch(/dernière fois|last time|re-bonjour/i);
+    // Demo mode never calls the deterministic engine AI (non-negotiable 5).
+    expect(r.text).not.toMatch(/\bIA\b|\bAI\b/);
+    expect(buildRecall(m, new Date(), { ai: true }).text).toMatch(/IA/);
   });
 
   it('deterministic provider never repeats an explanation that just failed', async () => {

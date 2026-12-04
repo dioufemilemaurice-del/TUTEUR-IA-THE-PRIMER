@@ -210,6 +210,186 @@ const drawings: Record<PictureId, React.ReactNode> = {
       ))}
     </G>
   ),
+  cat: (
+    <G>
+      <Shadow rx={26} />
+      <Path d="M72 78c14-2 20-12 16-22" stroke="#F29A12" strokeWidth={6} strokeLinecap="round" fill="none" />
+      <Ellipse cx={50} cy={68} rx={22} ry={18} fill="#FFB938" />
+      <Path d="M70 62c2 14-8 24-20 24 10-4 18-12 20-24z" fill="#F29A12" />
+      <Circle cx={50} cy={40} r={18} fill="#FFB938" />
+      <Path d="M34 32 32 14l14 10zM66 32l2-18-14 10z" fill="#F29A12" />
+      <Circle cx={43} cy={40} r={2.8} fill="#1F2A56" />
+      <Circle cx={57} cy={40} r={2.8} fill="#1F2A56" />
+      <Path d="M47 47l3 2 3-2" stroke="#1F2A56" strokeWidth={2} strokeLinecap="round" fill="none" />
+      <Path d="M36 30c2-4 6-6 10-6" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" opacity={0.5} fill="none" />
+    </G>
+  ),
+  dog: (
+    <G>
+      <Shadow rx={28} />
+      <Ellipse cx={50} cy={68} rx={24} ry={17} fill="#C98A4B" />
+      <Path d="M72 62c2 14-8 24-22 24 12-4 20-12 22-24z" fill="#A86F38" />
+      <Circle cx={50} cy={40} r={19} fill="#C98A4B" />
+      <Path d="M32 30c-8 4-10 18-4 24 4-6 6-14 4-24zM68 30c8 4 10 18 4 24-4-6-6-14-4-24z" fill="#8A5A2E" />
+      <Ellipse cx={50} cy={48} rx={9} ry={7} fill="#F4E9D4" />
+      <Ellipse cx={50} cy={45} rx={3.6} ry={2.6} fill="#1F2A56" />
+      <Circle cx={43} cy={36} r={2.8} fill="#1F2A56" />
+      <Circle cx={57} cy={36} r={2.8} fill="#1F2A56" />
+      <Path d="M38 26c3-4 8-6 12-6" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" opacity={0.45} fill="none" />
+    </G>
+  ),
+  frog: (
+    <G>
+      <Shadow rx={32} />
+      <Ellipse cx={50} cy={62} rx={32} ry={22} fill="#7CC873" />
+      <Path d="M80 58c0 16-14 26-30 26 16-4 26-12 30-26z" fill="#5BB06C" />
+      <Circle cx={34} cy={38} r={10} fill="#7CC873" />
+      <Circle cx={66} cy={38} r={10} fill="#7CC873" />
+      <Circle cx={34} cy={37} r={5.5} fill="#FFFFFF" />
+      <Circle cx={66} cy={37} r={5.5} fill="#FFFFFF" />
+      <Circle cx={35} cy={38} r={3} fill="#1F2A56" />
+      <Circle cx={67} cy={38} r={3} fill="#1F2A56" />
+      <Path d="M36 62c8 6 20 6 28 0" stroke="#3F8F55" strokeWidth={3} strokeLinecap="round" fill="none" />
+      <Path d="M24 52c2-6 6-10 12-10" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" opacity={0.45} fill="none" />
+    </G>
+  ),
+  bird: (
+    <G>
+      <Shadow rx={22} />
+      <Path d="M44 84v-8M56 84v-8" stroke="#F29A12" strokeWidth={3} strokeLinecap="round" />
+      <Ellipse cx={50} cy={56} rx={24} ry={22} fill="#5FA8E8" />
+      <Path d="M72 52c2 14-8 26-22 26 12-4 20-14 22-26z" fill="#3D86C9" />
+      <Ellipse cx={50} cy={64} rx={13} ry={11} fill="#E9F6FF" />
+      <Path d="M58 54c10-2 18 2 20 10-8 0-16-4-20-10z" fill="#3D86C9" />
+      <Path d="M30 46 18 50l12 4z" fill="#FFB938" />
+      <Circle cx={38} cy={44} r={3} fill="#1F2A56" />
+      <Path d="M36 36c3-4 8-6 12-6" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" opacity={0.5} fill="none" />
+    </G>
+  ),
+  snail: (
+    <G>
+      <Shadow rx={34} />
+      <Path d="M14 80c0-8 6-12 14-12h50c6 0 8 4 8 8s-2 4-6 4z" fill="#BFD98A" />
+      <Path d="M22 68c-2-10 0-22-2-30" stroke="#9BBF63" strokeWidth={4} strokeLinecap="round" fill="none" />
+      <Path d="M28 68c0-10 2-20 4-28" stroke="#9BBF63" strokeWidth={4} strokeLinecap="round" fill="none" />
+      <Circle cx={20} cy={36} r={3.4} fill="#1F2A56" />
+      <Circle cx={32} cy={38} r={3.4} fill="#1F2A56" />
+      <Circle cx={58} cy={52} r={22} fill="#E08A5A" />
+      <Path d="M80 52a22 22 0 0 1-22 22 18 18 0 0 0 16-22z" fill="#C46E43" />
+      <Path d="M58 52m-14 0a14 14 0 1 0 28 0a10 10 0 1 0-20 0a6 6 0 1 0 12 0" stroke="#FFE7A8" strokeWidth={3} fill="none" strokeLinecap="round" />
+    </G>
+  ),
+  boat: (
+    <G>
+      <Rect x={4} y={74} width={92} height={18} rx={8} fill="#8FCBF2" />
+      <Path d="M16 64h68l-10 16H26z" fill="#FF6F61" />
+      <Path d="M84 64 74 80H58l18-16z" fill="#E2513F" />
+      <Path d="M50 64V16" stroke="#8A5A2E" strokeWidth={4} strokeLinecap="round" />
+      <Path d="M52 18 78 58H52z" fill="#FFFFFF" />
+      <Path d="M48 24 26 58h22z" fill="#FFD66B" />
+      <Path d="M14 86h14M62 88h18" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" opacity={0.7} />
+    </G>
+  ),
+  horse: (
+    <G>
+      <Shadow rx={30} />
+      <Rect x={30} y={66} width={7} height={22} rx={3} fill="#8A5A2E" />
+      <Rect x={60} y={66} width={7} height={22} rx={3} fill="#8A5A2E" />
+      <Ellipse cx={48} cy={60} rx={26} ry={14} fill="#B07A45" />
+      <Path d="M74 58c0 10-10 16-24 16 12-4 20-8 24-16z" fill="#8A5A2E" />
+      <Path d="M64 52 70 22c8-4 18 2 18 12l-6 10-10-2-4 14z" fill="#B07A45" />
+      <Path d="M70 22c-6 4-10 14-12 26" stroke="#5B3A1E" strokeWidth={5} strokeLinecap="round" fill="none" />
+      <Path d="M22 56c-6 6-8 16-4 22" stroke="#5B3A1E" strokeWidth={5} strokeLinecap="round" fill="none" />
+      <Circle cx={78} cy={30} r={2.6} fill="#1F2A56" />
+    </G>
+  ),
+  cake: (
+    <G>
+      <Shadow rx={32} />
+      <Rect x={18} y={50} width={64} height={34} rx={6} fill="#FFE7C2" />
+      <Path d="M82 56v22c0 4-2 6-6 6H60c12-4 18-14 22-28z" fill="#F4D3A0" />
+      <Path d="M18 56c6 6 10 6 16 0s10-6 16 0 10 6 16 0 10-6 16 0v-6H18z" fill="#FF8FB1" />
+      <Rect x={47} y={30} width={6} height={18} rx={2} fill="#5FA8E8" />
+      <Path d="M50 18c4 4 4 8 0 10-4-2-4-6 0-10z" fill="#FFB938" />
+      <Circle cx={30} cy={70} r={2.4} fill="#FF6F61" />
+      <Circle cx={50} cy={72} r={2.4} fill="#5BB06C" />
+      <Circle cx={68} cy={68} r={2.4} fill="#2F4BB8" />
+    </G>
+  ),
+  train: (
+    <G>
+      <Shadow rx={38} />
+      <Rect x={12} y={44} width={46} height={32} rx={5} fill="#2F4BB8" />
+      <Rect x={52} y={32} width={30} height={44} rx={5} fill="#5FA8E8" />
+      <Rect x={58} y={38} width={18} height={14} rx={3} fill="#E9F6FF" />
+      <Rect x={20} y={30} width={10} height={14} rx={2} fill="#1F2A56" />
+      <Path d="M82 70v6H62c10-2 16-4 20-6z" fill="#3D86C9" />
+      <Circle cx={24} cy={80} r={7} fill="#1F2A56" />
+      <Circle cx={46} cy={80} r={7} fill="#1F2A56" />
+      <Circle cx={70} cy={80} r={7} fill="#1F2A56" />
+      <Circle cx={25} cy={20} r={5} fill="#E9F6FF" opacity={0.8} />
+      <Circle cx={34} cy={12} r={4} fill="#E9F6FF" opacity={0.6} />
+    </G>
+  ),
+  flower: (
+    <G>
+      <Shadow rx={20} />
+      <Path d="M50 88V48" stroke="#5BB06C" strokeWidth={5} strokeLinecap="round" />
+      <Path d="M50 72c-10-2-16-10-16-16 10 0 16 8 16 16z" fill="#5BB06C" />
+      {[0, 72, 144, 216, 288].map((a) => (
+        <Ellipse key={a} cx={50 + 14 * Math.cos((a * Math.PI) / 180)} cy={34 + 14 * Math.sin((a * Math.PI) / 180)} rx={10} ry={10} fill="#FF8FB1" />
+      ))}
+      <Circle cx={50} cy={34} r={9} fill="#FFB938" />
+      <Path d="M44 30c2-3 5-4 8-4" stroke="#FFFFFF" strokeWidth={2.4} strokeLinecap="round" opacity={0.6} fill="none" />
+    </G>
+  ),
+  crown: (
+    <G>
+      <Shadow rx={30} />
+      <Path d="M18 76 14 34l20 16 16-26 16 26 20-16-4 42z" fill="#FFC93F" />
+      <Path d="M86 34 82 76H62c10-8 18-22 24-42z" fill="#F29A12" />
+      <Rect x={18} y={72} width={64} height={10} rx={3} fill="#F29A12" />
+      <Circle cx={50} cy={58} r={5} fill="#FF6F61" />
+      <Circle cx={32} cy={62} r={3.6} fill="#5FA8E8" />
+      <Circle cx={68} cy={62} r={3.6} fill="#5BB06C" />
+      <Path d="M22 44 24 64" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" opacity={0.5} />
+    </G>
+  ),
+  mouse: (
+    <G>
+      <Shadow rx={26} />
+      <Path d="M74 74c10 2 16-4 14-12" stroke="#B9B3C9" strokeWidth={3} strokeLinecap="round" fill="none" />
+      <Path d="M22 74c0-18 14-32 32-32s24 16 22 32z" fill="#C9C3D8" />
+      <Path d="M76 74H56c12-4 18-14 18-26 4 6 4 16 2 26z" fill="#A9A2BE" />
+      <Circle cx={40} cy={42} r={10} fill="#C9C3D8" />
+      <Circle cx={40} cy={42} r={6} fill="#FFAFC0" />
+      <Circle cx={26} cy={62} r={3} fill="#1F2A56" />
+      <Circle cx={18} cy={70} r={3} fill="#FF8FB1" />
+      <Path d="M30 54c4-6 10-8 16-8" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" opacity={0.5} fill="none" />
+    </G>
+  ),
+  turtle: (
+    <G>
+      <Shadow rx={34} />
+      <Ellipse cx={82} cy={66} rx={10} ry={8} fill="#9BCB6A" />
+      <Circle cx={85} cy={63} r={2.4} fill="#1F2A56" />
+      <Ellipse cx={28} cy={80} rx={7} ry={5} fill="#9BCB6A" />
+      <Ellipse cx={66} cy={80} rx={7} ry={5} fill="#9BCB6A" />
+      <Path d="M16 74c0-22 16-36 34-36s34 14 34 36z" fill="#3F8F55" />
+      <Path d="M84 74H60c14-6 20-18 18-30 4 8 6 18 6 30z" fill="#2E6F42" />
+      <Path d="M36 50l14 8 14-8M50 58v16M30 66l20-8 20 8" stroke="#9BCB6A" strokeWidth={3} strokeLinejoin="round" fill="none" />
+    </G>
+  ),
+  hat: (
+    <G>
+      <Shadow rx={36} />
+      <Ellipse cx={50} cy={70} rx={40} ry={12} fill="#2F4BB8" />
+      <Path d="M28 68c0-20 4-40 22-40s22 20 22 40c-14 4-30 4-44 0z" fill="#3D5FD6" />
+      <Path d="M72 68c-6 2-12 3-18 3 8-6 12-22 10-40 6 8 8 22 8 37z" fill="#2F4BB8" />
+      <Path d="M28 60c14 4 30 4 44 0v6c-14 4-30 4-44 0z" fill="#FFB938" />
+      <Path d="M36 40c2-6 6-10 12-10" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" opacity={0.45} fill="none" />
+    </G>
+  ),
 };
 
 export function Picture({ id, size = 96 }: { id: PictureId; size?: number }) {

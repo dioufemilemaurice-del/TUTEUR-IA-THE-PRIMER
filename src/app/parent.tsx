@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-nat
 
 import { getSkill, hasSkill } from '@/core/curriculum/skills';
 import type { Household, LearnerMemory } from '@/core/memory/schema';
+import { DAILY_CHOICES, minutesToday } from '@/core/parent/time';
 import { classSummary, isValidAlias, type ClassSummary } from '@/core/parent/school';
 import { weeklyReport } from '@/core/parent/weekly';
 import { PLANS } from '@/core/plans';
@@ -198,6 +199,16 @@ export default function Parent() {
               <Text style={[styles.p, { flex: 1 }]}>{x('Reduce motion')}</Text>
               <Switch value={s.reduceMotion} onValueChange={(v) => setSettings({ reduceMotion: v })} />
             </View>
+            <Text style={[styles.p, { marginTop: space.s }]}>{x('Daily lesson time')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+              {DAILY_CHOICES.map((n) => (
+                <Squish key={n} onPress={() => setSettings({ dailyMinutes: n })} selected={(s.dailyMinutes ?? 0) === n} label={n ? x('{n} min', { n }) : x('No limit')} style={[styles.pill, (s.dailyMinutes ?? 0) === n && styles.pillOn]} testID={`daily-${n}`}>
+                  <Text style={[styles.pillText, (s.dailyMinutes ?? 0) === n && { color: '#FFFFFF' }]}>{n ? x('{n} min', { n }) : x('No limit')}</Text>
+                </Squish>
+              ))}
+            </View>
+            <Text style={styles.small}>{x('When the time is up, Leon says goodbye kindly. Songs, books and games stay open; a grown-up can add 10 minutes.')}</Text>
+            {learner && <Text style={styles.small}>{x('Today: {n} min of lessons', { n: minutesToday(learner, new Date()) })}</Text>}
             <View style={styles.toggle}>
               <Text style={[styles.p, { flex: 1 }]}>{x('A grown-up listens to read-aloud')}</Text>
               <Switch value={!!s.grownUpListens} onValueChange={(v) => setSettings({ grownUpListens: v })} testID="grown-up-listens" />

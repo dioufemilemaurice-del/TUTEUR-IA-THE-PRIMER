@@ -120,6 +120,10 @@ export interface Household {
     sessionMinutes: number;
     soundOn: boolean;
     reduceMotion: boolean;
+    /** Daily lesson time in minutes chosen by a grown-up; 0 or unset = no limit. */
+    dailyMinutes?: number;
+    /** Extra minutes a grown-up gave for one day. */
+    extraToday?: { date: string; minutes: number };
     /** A grown-up sits with the child and judges read-aloud words (no microphone needed). */
     grownUpListens?: boolean;
     /** Language of the parent space (the child's language when unset). */

@@ -523,7 +523,7 @@ export function Teacher({ identity, pose = 'idle', speaking = false, size = 220,
   const viewBox = crop === 'head' ? '18 -12 164 164' : '0 0 200 240';
 
   return (
-    <Animated.View style={[{ width: w, height: h }, style]} accessibilityRole="image" accessibilityLabel="Leon, your AI teacher">
+    <Animated.View style={[{ width: w, height: h }, style]} accessibilityRole="image" accessibilityLabel="Leon, your teacher">
       <Svg width={w} height={h} viewBox={viewBox}>
         <Ellipse cx={100} cy={234} rx={48} ry={5.5} fill="#1F2A56" opacity={0.12} />
         {identity.outfit === 5 && <Cape cloth={cloth} />}

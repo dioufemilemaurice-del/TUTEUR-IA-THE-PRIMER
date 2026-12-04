@@ -292,6 +292,26 @@ test('Spanish learner gets the Spanish programme', async ({ page }) => {
   await page.getByTestId('parent-lang-pt-BR').click();
   await expect(page.getByText('Privacidade e dados')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/26-parent-pt.png` });
+
+  // Daily lesson time: a grown-up set 10 minutes and today's lessons took 12.
+  await page.evaluate(() => {
+    const h = JSON.parse(localStorage.getItem('leon/household')!);
+    h.settings.dailyMinutes = 10;
+    localStorage.setItem('leon/household', JSON.stringify(h));
+    const key = `leon/learner/${h.learnerIds[0]}`;
+    const m = JSON.parse(localStorage.getItem(key)!);
+    const end = new Date();
+    const start = new Date(end.getTime() - 12 * 60_000);
+    m.episodes.push({ id: 'e2e-long', lessonId: 'x', skillIds: [], startedAt: start.toISOString(), endedAt: end.toISOString(), completed: true, explanations: [], observations: [], summary: { independentCorrect: 0, assistedCorrect: 0, incorrect: 0, uncertain: 0, struggledWith: [], succeededWith: [] }, provider: 'demo-deterministic' });
+    localStorage.setItem(key, JSON.stringify(m));
+  });
+  await page.goto('/home');
+  await expect(page.getByTestId('rest-card')).toContainText('¡Hoy aprendimos mucho!');
+  await expect(page.getByTestId('start-reading')).toHaveCount(0);
+  await page.screenshot({ path: `${SHOTS}/29-rest.png` });
+  await page.getByTestId('rest-more').click();
+  await passGate(page);
+  await expect(page.getByTestId('start-reading')).toBeVisible();
 });
 
 test('connected mode: a new AI story is shown only if LEON’s own check passes on the device', async ({ page }) => {

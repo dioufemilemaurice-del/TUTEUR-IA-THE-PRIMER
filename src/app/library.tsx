@@ -30,7 +30,9 @@ function lookBack(story: Story): string {
 }
 
 function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
-  const { learner, saveLearner } = useLeon();
+  const { learner, saveLearner, household } = useLeon();
+  // Same rule as lessons: the microphone is used only with the grown-up's consent.
+  const canListen = !!household.consent?.voiceProcessing && speechInputAvailable();
   const [page, setPage] = useState(0);
   const [word, setWord] = useState(-1);
   const [asking, setAsking] = useState(false);
@@ -129,7 +131,7 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
       {!asking && note && <Text style={styles.result} testID="read-note">{note}</Text>}
       <View style={styles.readerActions}>
         {!asking && <Button title={t(locale, 'readToMe')} kind="secondary" onPress={readToMe} />}
-        {!asking && speechInputAvailable() && (
+        {!asking && canListen && (
           <Button title={listening ? t(locale, 'listening') : T({ en: 'I’ll read', fr: 'Je lis', es: 'Yo leo', pt: 'Eu leio' })} kind="secondary" onPress={iRead} disabled={listening} testID="i-read" />
         )}
         {!asking && page < story.pages.length - 1 && <Button title={t(locale, 'next')} onPress={() => { stopSpeaking(); setWord(-1); setReading(null); setNote(null); setPage(page + 1); }} testID="story-next" />}

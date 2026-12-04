@@ -31,6 +31,20 @@ export const PICTURE_IDS = [
   'pineapple',
   'island',
   'melon',
+  'cat',
+  'dog',
+  'frog',
+  'bird',
+  'snail',
+  'boat',
+  'horse',
+  'cake',
+  'train',
+  'flower',
+  'crown',
+  'mouse',
+  'turtle',
+  'hat',
 ] as const;
 export type PictureId = (typeof PICTURE_IDS)[number];
 
