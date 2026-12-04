@@ -345,3 +345,6 @@ const styles = StyleSheet.create({
   spark: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   mode: { fontFamily: fonts.body, fontSize: 12, color: colors.inkSoft, textAlign: 'center', paddingBottom: 4 },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

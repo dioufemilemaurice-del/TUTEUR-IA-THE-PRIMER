@@ -344,3 +344,6 @@ const styles = StyleSheet.create({
   tileOn: { borderColor: colors.marigold, backgroundColor: '#FFF4D6' },
   footer: { paddingHorizontal: space.l, paddingVertical: space.m, borderTopWidth: 1, borderTopColor: colors.paperShade },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

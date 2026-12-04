@@ -17,3 +17,6 @@ export default function Index() {
   if (!household.consent || !learner) return <Redirect href="/welcome" />;
   return <Redirect href="/home" />;
 }
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

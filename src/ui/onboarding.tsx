@@ -107,38 +107,21 @@ export function Cupcake({ candles, size = 76 }: { candles: number; size?: number
   );
 }
 
-/** Simplified, original flag drawings for the language cards. */
-export function Flag({ kind, size = 58 }: { kind: 'us' | 'fr' | 'es' | 'br'; size?: number }) {
+/**
+ * Language cards show a speech bubble saying "hello" in that language, not a
+ * national flag: a language is spoken in many countries (French in Senegal,
+ * Côte d’Ivoire, Canada…), and a flag would tell many families "not for you".
+ */
+const HELLO = { en: { word: 'Hi', fill: '#FFE3A3' }, fr: { word: 'Salut', fill: '#D7E2FF' }, es: { word: 'Hola', fill: '#FFD6CF' }, pt: { word: 'Oi', fill: '#CDEFD3' } } as const;
+export function HelloBubble({ lang, size = 58 }: { lang: keyof typeof HELLO; size?: number }) {
+  const h = HELLO[lang];
   return (
-    <Svg width={size} height={(size * 40) / 58} viewBox="0 0 58 40">
-      {kind === 'es' ? (
-        <G>
-          <Rect x={0} y={0} width={58} height={40} fill="#C8352B" />
-          <Rect x={0} y={10} width={58} height={20} fill="#F4C430" />
-        </G>
-      ) : kind === 'br' ? (
-        <G>
-          <Rect x={0} y={0} width={58} height={40} fill="#2E9B4E" />
-          <Path d="M29 5 L52 20 L29 35 L6 20 Z" fill="#F4C430" />
-          <Circle cx={29} cy={20} r={8.5} fill="#2F4BB8" />
-        </G>
-      ) : kind === 'fr' ? (
-        <G>
-          <Rect x={0} y={0} width={20} height={40} fill="#2F4BB8" />
-          <Rect x={19} y={0} width={20} height={40} fill="#FFFFFF" />
-          <Rect x={38} y={0} width={20} height={40} fill="#E2513F" />
-        </G>
-      ) : (
-        <G>
-          {Array.from({ length: 7 }, (_, i) => (
-            <Rect key={i} x={0} y={i * 5.72} width={58} height={2.86} fill="#E2513F" />
-          ))}
-          <Rect x={0} y={0} width={26} height={20} fill="#2F4BB8" />
-          {[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => <Circle key={`${r}${c}`} cx={4 + c * 6} cy={4 + r * 6} r={1.2} fill="#FFFFFF" />))}
-        </G>
-      )}
-      <Rect x={0.5} y={0.5} width={57} height={39} rx={4} fill="none" stroke={colors.ink} strokeOpacity={0.15} />
-    </Svg>
+    <View style={{ width: size, height: (size * 40) / 58 }} accessible={false} importantForAccessibility="no-hide-descendants">
+      <Svg width={size} height={(size * 40) / 58} viewBox="0 0 58 40" style={StyleSheet.absoluteFill}>
+        <Path d="M8 2h42a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H22l-9 7v-7H8a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z" fill={h.fill} stroke={colors.ink} strokeOpacity={0.18} strokeWidth={1.5} />
+      </Svg>
+      <Text style={{ position: 'absolute', left: 0, right: 0, top: (size * 40) / 58 * 0.1, textAlign: 'center', fontFamily: fonts.display, fontSize: size * (h.word.length > 3 ? 0.26 : 0.32), color: colors.ink }}>{h.word}</Text>
+    </View>
   );
 }
 

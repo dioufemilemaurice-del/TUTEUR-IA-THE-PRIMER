@@ -124,23 +124,28 @@ for (const slug of readdirSync(root).filter((d) => !d.startsWith('_') && !d.star
   }
 }
 // LEON-team adaptations (CC BY allows adaptations with credit): same pages, same pictures.
-// scripts/bookdash-translations/{lang}.json: { slug: { t, p[] } }. No alt text: the
-// English descriptions would not match the language the child hears.
+// scripts/bookdash-translations/{lang}.json: { slug: { t, p[] } }; alt-{lang}.json holds the
+// picture descriptions translated from Book Dash's English alt text (same order), so a
+// screen reader describes the pictures in the language of the book.
 const TR_DIR = new URL('./bookdash-translations/', import.meta.url).pathname;
-for (const f of readdirSync(TR_DIR).filter((x) => x.endsWith('.json'))) {
+for (const f of readdirSync(TR_DIR).filter((x) => /^[a-z]{2}\.json$/.test(x))) {
   const lang = f.slice(0, -5);
   const tr = JSON.parse(readFileSync(join(TR_DIR, f), 'utf8'));
+  const altFile = join(TR_DIR, `alt-${f}`);
+  const alts = existsSync(altFile) ? JSON.parse(readFileSync(altFile, 'utf8')) : {};
   const list = (out[lang] ??= []);
   for (const [slug, v] of Object.entries(tr)) {
     if (slug.startsWith('_')) continue;
     const base = out.en.find((b) => b.n === slug);
     if (!base || base.p.length !== v.p.length) throw new Error(`adaptation ${lang}/${slug}: source missing or page count differs`);
     if (list.some((b) => b.n === slug)) continue;
-    const hit = blockedHit(lang, [v.t, ...v.p].join(' '));
+    const alt = alts[slug];
+    if (alt && alt.length !== base.p.length) throw new Error(`adaptation ${lang}/${slug}: ${alt.length} picture descriptions for ${base.p.length} pages`);
+    const hit = blockedHit(lang, [v.t, ...v.p, ...(alt ?? [])].join(' '));
     if (hit) throw new Error(`adaptation ${lang}/${slug} trips the screen: ${hit}`);
     const total = v.p.reduce((a, p) => a + words(p).length, 0);
     const { alt: _alt, ...rest } = base;
-    list.push({ ...rest, id: `bd-${lang}-${slug}`, t: v.t, p: v.p, lv: level(v.p), w: total, by: { ...base.by, tr: 'LEON (adaptation, review pending)' }, ad: true });
+    list.push({ ...rest, id: `bd-${lang}-${slug}`, t: v.t, p: v.p, ...(alt ? { alt } : {}), lv: level(v.p), w: total, by: { ...base.by, tr: 'LEON (adaptation, review pending)' }, ad: true });
   }
   (report[lang] ??= {}).adapted = list.filter((b) => b.ad).length;
 }

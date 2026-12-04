@@ -58,6 +58,11 @@ describe('shared-reading library (open books)', () => {
         expect(b.ad).toBe(true);
         expect(b.im?.length).toBe(b.p.length);
         expect(pictureFor(b, 0)).toEqual({ kind: 'url', url: `https://raw.githubusercontent.com/bookdash/bookdash-books/gh-pages/${b.n}/en/images/${b.im![0]}` });
+        // Picture descriptions translated into the book's language, one per page, screened.
+        expect(b.alt?.length).toBe(b.p.length);
+        const lang = locale.slice(0, 2) as 'es' | 'pt' | 'fr';
+        expect(screenText(lang, b.alt!.join(' '))).toBeUndefined();
+        expect(b.alt).not.toEqual(openBookById(`bd-en-${b.n}`)?.alt);
       }
     }
     const fr = openBooks('fr-FR').find((b) => b.src === 'bd' && !b.ad)!;

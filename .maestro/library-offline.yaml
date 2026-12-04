@@ -1,0 +1,28 @@
+# The read-together shelf opens a book and reaches its credits with the network
+# off (pictures kept on the phone or skipped; text always available).
+# Run after onboarding-first-lesson.yaml (it keeps the app's state).
+appId: app.leon.teacher
+name: Library works offline
+---
+- launchApp
+- setAirplaneMode: enabled
+- tapOn:
+    id: nav-library
+- tapOn:
+    id: tab-together
+- assertVisible:
+    id: open-shelf
+- tapOn:
+    id: open-book-.*
+    index: 0
+- repeat:
+    while:
+      notVisible:
+        id: book-credits
+    times: 30
+    commands:
+      - tapOn:
+          id: open-next
+- assertVisible:
+    text: .*CC BY.*
+- setAirplaneMode: disabled

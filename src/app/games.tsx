@@ -339,3 +339,6 @@ const styles = StyleSheet.create({
   tile: { minWidth: 64, height: 70, paddingHorizontal: 10, borderRadius: radius.s, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', ...shadow.lift },
   tileText: { fontFamily: fonts.reading, fontSize: 32, color: colors.ink },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
-import { EncryptedStorage, SEALED_PREFIX, UnreadableRecordError } from '../../src/core/memory/encrypted';
+import { EncryptedStorage, keySealer, SEALED_PREFIX, UnreadableRecordError, webCryptoSealer } from '../../src/core/memory/encrypted';
 import { MemoryMap, MemoryStore } from '../../src/core/memory/store';
 
 const random = (n: number) => new Uint8Array(randomBytes(n));
@@ -52,6 +52,39 @@ describe('encrypted on-device storage', () => {
     await store.createLearner({ displayName: 'B', ageBand: '4-5', locale: 'en-US' });
     await store.deleteEverything();
     expect(disk.data.size).toBe(0);
+  });
+});
+
+describe('web build: WebCrypto key (D-057)', () => {
+  const subtle = globalThis.crypto.subtle;
+
+  it('seals with a non-extractable key, in the same format as the phone build', async () => {
+    const raw = random(32);
+    const key = await subtle.importKey('raw', raw as BufferSource, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    await expect(subtle.exportKey('raw', key)).rejects.toThrow();
+    const web = webCryptoSealer(key, subtle, random);
+    const phone = keySealer(async () => raw, random);
+    expect(await phone.open(await web.seal('bonjour Awa', 'leon/x'), 'leon/x')).toBe('bonjour Awa');
+    expect(await web.open(await phone.seal('hola', 'leon/y'), 'leon/y')).toBe('hola');
+    await expect(web.open(await web.seal('a', 'leon/x'), 'leon/z')).rejects.toThrow();
+
+    const disk = new MemoryMap();
+    const store = new MemoryStore(new EncryptedStorage(disk, async () => web));
+    await store.createLearner({ displayName: 'Awa', ageBand: '4-5', locale: 'fr-FR' });
+    for (const v of disk.data.values()) {
+      expect(v.startsWith(SEALED_PREFIX)).toBe(true);
+      expect(v).not.toContain('Awa');
+    }
+  });
+
+  it('without a key store, keeps plain text and never guesses a sealed record', async () => {
+    const disk = new MemoryMap();
+    const none = new EncryptedStorage(disk, async () => null);
+    await none.setItem('leon/a', 'plain');
+    expect(disk.data.get('leon/a')).toBe('plain');
+    expect(await none.getItem('leon/a')).toBe('plain');
+    await new EncryptedStorage(disk, keyOf(random(32)), random).setItem('leon/b', 'sealed');
+    await expect(none.getItem('leon/b')).rejects.toBeInstanceOf(UnreadableRecordError);
   });
 });
 

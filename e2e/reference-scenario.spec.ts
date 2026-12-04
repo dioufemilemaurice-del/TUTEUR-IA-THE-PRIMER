@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { finishFirstSteps, onboard, passGate, stubSpeech, toToday } from './helpers';
+import { allSealed, editRecords, finishFirstSteps, onboard, passGate, readRecord, stubSpeech, toToday } from './helpers';
 
 /**
  * Mandatory reference scenario (spec §29), run against the real web export:
@@ -144,6 +144,8 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
   await expect(page.getByTestId('export-json')).toContainText('"en.pa.blend-oral"');
   await expect(page.getByTestId('export-json')).toContainText('"provider": "demo-deterministic"');
 
+  // Nothing readable at rest: every record is sealed with the browser's key (D-057).
+  expect(await allSealed(page)).toBe(true);
   // Data deletion really erases everything
   await page.getByTestId('delete-all').click();
   await page.getByTestId('delete-all').click();
@@ -245,16 +247,11 @@ test('Spanish learner gets the Spanish programme', async ({ page }) => {
   await page.screenshot({ path: `${SHOTS}/26-parent-pt.png` });
 
   // Daily lesson time: a grown-up set 10 minutes and today's lessons took 12.
-  await page.evaluate(() => {
-    const h = JSON.parse(localStorage.getItem('leon/household')!);
+  await editRecords(page, (h, m) => {
     h.settings.dailyMinutes = 10;
-    localStorage.setItem('leon/household', JSON.stringify(h));
-    const key = `leon/learner/${h.learnerIds[0]}`;
-    const m = JSON.parse(localStorage.getItem(key)!);
     const end = new Date();
     const start = new Date(end.getTime() - 12 * 60_000);
     m.episodes.push({ id: 'e2e-long', lessonId: 'x', skillIds: [], startedAt: start.toISOString(), endedAt: end.toISOString(), completed: true, explanations: [], observations: [], summary: { independentCorrect: 0, assistedCorrect: 0, incorrect: 0, uncertain: 0, struggledWith: [], succeededWith: [] }, provider: 'demo-deterministic' });
-    localStorage.setItem(key, JSON.stringify(m));
   });
   await page.goto('/home');
   await expect(page.getByTestId('rest-card')).toContainText('¡Hoy aprendimos mucho!');
@@ -307,25 +304,18 @@ test('connected mode: a new AI story is shown only if LEON’s own check passes 
   await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
 
   // Parent turned on connected mode; the child has practised the first decoding unit.
-  await page.evaluate(() => {
-    const h = JSON.parse(localStorage.getItem('leon/household')!);
+  await editRecords(page, (h, m) => {
     h.settings.mode = 'connected';
     h.settings.serverUrl = 'https://gateway.test';
-    localStorage.setItem('leon/household', JSON.stringify(h));
-    const key = `leon/learner/${h.learnerIds[0]}`;
-    const m = JSON.parse(localStorage.getItem(key)!);
     m.skills['en.dec.u1'] = { skillId: 'en.dec.u1', pKnown: 0.5, attempts: 2, independentCorrect: 1, assistedCorrect: 0, incorrect: 1, hintsUsed: 0, status: 'learning', reviewStreak: 0, errorPatterns: {}, explanationsThatWorked: [] };
-    localStorage.setItem(key, JSON.stringify(m));
   });
   // AI stories are a LEON Plus extra (D-049): hidden on the free plan…
   await page.goto('/library');
   await expect(page.getByTestId('practice-books')).toBeVisible();
   await expect(page.getByTestId('theme-sea')).toHaveCount(0);
   // …and shown with the (labelled, no-payment) demo unlock.
-  await page.evaluate(() => {
-    const h = JSON.parse(localStorage.getItem('leon/household')!);
+  await editRecords(page, (h) => {
     h.entitlement = { plan: 'plus-family', source: 'demo', startedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86_400_000).toISOString() };
-    localStorage.setItem('leon/household', JSON.stringify(h));
   });
   await page.goto('/library');
   await page.getByTestId('theme-sea').click();
@@ -360,13 +350,9 @@ test('daily ritual: Today with Leon → warm-up → answer feedback → what I c
   await page.waitForTimeout(500); // let the interrupted placement finish saving
 
   // Recorded history: counting to 5 was mastered 12 days ago and is due for review.
-  await page.evaluate(() => {
-    const h = JSON.parse(localStorage.getItem('leon/household')!);
-    const key = `leon/learner/${h.learnerIds[0]}`;
-    const m = JSON.parse(localStorage.getItem(key)!);
+  await editRecords(page, (_h, m) => {
     const old = new Date(Date.now() - 12 * 86_400_000).toISOString();
     m.skills['math.count.to5'] = { skillId: 'math.count.to5', pKnown: 0.97, attempts: 6, independentCorrect: 6, assistedCorrect: 0, incorrect: 0, hintsUsed: 0, status: 'review-due', reviewStreak: 0, errorPatterns: {}, explanationsThatWorked: [], lastPracticedAt: old, nextReviewAt: old };
-    localStorage.setItem(key, JSON.stringify(m));
   });
   await page.goto('/home');
   await expect(page.getByTestId('today')).toBeVisible();
@@ -474,6 +460,6 @@ test('daily ritual: Today with Leon → warm-up → answer feedback → what I c
   await page.getByTestId('pilot-card').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/37-parent-pilot.png` });
   await page.getByTestId('delete-usage').click();
-  const events = await page.evaluate(() => JSON.parse(localStorage.getItem('leon/household')!).events);
+  const events = (await readRecord(page, 'leon/household')).events;
   expect(events).toEqual([]);
 });

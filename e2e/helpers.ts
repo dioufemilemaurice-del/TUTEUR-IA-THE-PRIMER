@@ -44,9 +44,6 @@ export async function onboard(page: Page, o: OnboardOptions = {}) {
   await page.getByTestId(`lang-${o.lang ?? 'en'}`).click();
   await at('course');
   await cont();
-  await page.getByTestId('source-family').click();
-  await at('source');
-  await cont();
   await page.getByTestId('why-school').click();
   await at('why');
   await cont();
@@ -105,11 +102,75 @@ export async function toToday(page: Page) {
   // about other screens mark the onboarding as finished so that first steps
   // (covered by the reference scenario) do not interrupt them later.
   await page.waitForTimeout(400);
-  await page.evaluate(() => {
-    const h = JSON.parse(localStorage.getItem('leon/household')!);
+  await editRecords(page, (h) => {
     h.onboarding = { ...h.onboarding, completedAt: new Date().toISOString() };
-    localStorage.setItem('leon/household', JSON.stringify(h));
   });
   await page.reload();
   await expect(today).toBeVisible({ timeout: 20_000 });
 }
+
+/**
+ * Read / write one saved record the way the app does: records are sealed with
+ * the browser's non-extractable WebCrypto key (D-057), so a test goes through
+ * that key, inside the page, instead of editing plain JSON.
+ */
+async function recordIO(page: Page, slot: string, value?: unknown): Promise<unknown> {
+  return page.evaluate(
+    async ({ slot, value, write }) => {
+      const PREFIX = 'leon-enc:1:';
+      const db = await new Promise<IDBDatabase>((ok, ko) => {
+        const r = indexedDB.open('leon-keys', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('keys');
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => ko(r.error);
+      });
+      const key = await new Promise<CryptoKey | undefined>((ok) => {
+        const r = db.transaction('keys').objectStore('keys').get('storage.v1');
+        r.onsuccess = () => ok(r.result as CryptoKey | undefined);
+        r.onerror = () => ok(undefined);
+      });
+      db.close();
+      const enc = new TextEncoder();
+      const aad = enc.encode(slot);
+      if (write) {
+        const text = JSON.stringify(value);
+        if (!key) return localStorage.setItem(slot, text);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad }, key, enc.encode(JSON.stringify(text))));
+        const all = new Uint8Array(12 + ct.length);
+        all.set(iv);
+        all.set(ct, 12);
+        let s = '';
+        for (const b of all) s += String.fromCharCode(b);
+        return localStorage.setItem(slot, PREFIX + btoa(s));
+      }
+      const raw = localStorage.getItem(slot);
+      if (raw == null) return null;
+      if (!raw.startsWith(PREFIX)) return JSON.parse(raw);
+      const bytes = Uint8Array.from(atob(raw.slice(PREFIX.length)), (c) => c.charCodeAt(0));
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: aad }, key!, bytes.slice(12));
+      return JSON.parse(JSON.parse(new TextDecoder().decode(pt)) as string);
+    },
+    { slot, value: value ?? null, write: value !== undefined },
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Rec = any;
+/** Change the household record (and optionally the first learner's) as stored by the app. */
+export async function editRecords(page: Page, edit: (household: Rec, learner: Rec) => void) {
+  const h = (await recordIO(page, 'leon/household')) as Rec;
+  const key = `leon/learner/${h.learnerIds[0]}`;
+  const m = h.learnerIds[0] ? ((await recordIO(page, key)) as Rec) : null;
+  const before = JSON.stringify(m);
+  edit(h, m);
+  await recordIO(page, 'leon/household', h);
+  if (m && JSON.stringify(m) !== before) await recordIO(page, key, m);
+}
+
+/** True when every saved record is sealed (no plain text at rest). */
+export async function allSealed(page: Page): Promise<boolean> {
+  return page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('leon/')).every((k) => localStorage.getItem(k)!.startsWith('leon-enc:1:')));
+}
+
+export const readRecord = (page: Page, slot: string) => recordIO(page, slot) as Promise<Rec>;

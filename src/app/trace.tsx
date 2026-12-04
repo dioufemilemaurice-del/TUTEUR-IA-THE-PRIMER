@@ -269,3 +269,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.m, flexWrap: 'wrap', justifyContent: 'center' },
   well: { fontFamily: fonts.displayBold, fontSize: 24, color: colors.success },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

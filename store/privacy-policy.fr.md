@@ -12,7 +12,7 @@ Le prénom ou surnom de l’enfant, sa tranche d’âge et sa langue ; l’appar
 
 Tout cela est stocké uniquement sur cet appareil. LEON n’a pas de compte et nous ne recevons pas ces données.
 
-Sur iPhone, iPad et Android, ces données sont chiffrées (AES-256-GCM) avec une clé gardée dans le coffre sécurisé du téléphone (Trousseau ou Keystore). Elles ne font pas partie des sauvegardes du téléphone. Dans la version web, elles restent dans le stockage du navigateur sans ce chiffrement.
+Sur iPhone, iPad et Android, ces données sont chiffrées (AES-256-GCM) avec une clé gardée dans le coffre sécurisé du téléphone (Trousseau ou Keystore). Elles ne font pas partie des sauvegardes du téléphone. Dans la version web, elles sont chiffrées de la même façon, avec une clé que le navigateur garde pour ce site et qui ne peut être ni lue ni copiée avec les données ; dans les rares cadres de navigateur sans coffre de clés, elles restent non chiffrées dans le stockage du navigateur.
 
 ## La voix
 

@@ -54,7 +54,7 @@ export function ParentGate({ onPass, onCancel, locale = 'en-US', announce = fals
           <SpeakerIcon size={24} />
         </Squish>
       </View>
-      <Text style={styles.q}>
+      <Text style={styles.q} testID="gate-question">
         {tr(locale, { en: `What is ${WORDS[q.a]} times ${WORDS[q.b]}?`, fr: `Combien font ${q.a} fois ${q.b} ?`, es: `¿Cuánto es ${q.a} por ${q.b}?`, pt: `Quanto é ${q.a} vezes ${q.b}?` })}
       </Text>
       <View style={styles.display} accessibilityLiveRegion="polite">

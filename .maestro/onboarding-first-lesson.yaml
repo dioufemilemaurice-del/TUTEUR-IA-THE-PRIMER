@@ -1,0 +1,68 @@
+# From a fresh install to the first lesson, in French: course → why → gate →
+# privacy → child → level → subject → daily time → plan → reminder → hand-off
+# → Leon studio → first lesson → hand back to the grown-up → results → Today.
+appId: app.leon.teacher
+name: Onboarding and first lesson
+tags: [smoke]
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: get-started
+- tapOn:
+    id: lang-fr
+- tapOn:
+    id: setup-continue
+- tapOn:
+    id: why-school
+- tapOn:
+    id: setup-continue
+- runFlow: subflows/pass-gate.yaml
+- tapOn:
+    id: consent-continue
+- tapOn:
+    id: age-4-5
+- tapOn:
+    id: setup-continue
+- tapOn:
+    id: level-letters
+- tapOn:
+    id: setup-continue
+- tapOn:
+    id: goal-reading
+- tapOn:
+    id: setup-continue
+- tapOn:
+    id: daily-goal-10
+- tapOn:
+    id: setup-continue
+- assertVisible:
+    id: setup-plan
+- tapOn:
+    id: setup-continue
+- tapOn:
+    id: setup-skip
+- tapOn:
+    id: handoff-go
+- tapOn:
+    id: studio-surprise
+- tapOn:
+    id: studio-done
+- extendedWaitUntil:
+    visible:
+      id: answers-ready
+    timeout: 60000
+- takeScreenshot: maestro-first-lesson
+- tapOn:
+    id: lesson-close
+- tapOn:
+    id: handback-grown-up
+- runFlow: subflows/pass-gate.yaml
+- assertVisible:
+    id: first-steps-facts
+- tapOn:
+    id: first-steps-continue
+- tapOn:
+    id: paywall-not-now
+- assertVisible:
+    id: today

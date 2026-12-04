@@ -15,6 +15,12 @@ export const PARENT_STRINGS: Record<string, [fr: string, es: string, pt: string]
     'Se guarda solo en este dispositivo y nunca se envía: cuándo, en qué pantalla y la primera línea del error. Puede copiarlo para quien le ayude.',
     'Fica só neste aparelho e nunca é enviado: quando, em qual tela e a primeira linha do erro. Você pode copiar para quem te ajuda.',
   ],
+  'Pictures kept for reading without a connection: {n} books, {mb} MB (at most 30 books and 150 MB).': [
+    'Illustrations gardées pour lire sans connexion : {n} livres, {mb} Mo (au plus 30 livres et 150 Mo).',
+    'Ilustraciones guardadas para leer sin conexión: {n} libros, {mb} MB (como máximo 30 libros y 150 MB).',
+    'Ilustrações guardadas para ler sem conexão: {n} livros, {mb} MB (no máximo 30 livros e 150 MB).',
+  ],
+  'Free this space': ['Libérer cet espace', 'Liberar este espacio', 'Liberar este espaço'],
   'Clear this list': ['Effacer cette liste', 'Borrar esta lista', 'Apagar esta lista'],
   Done: ['Terminé', 'Listo', 'Pronto'],
   Language: ['Langue', 'Idioma', 'Idioma'],

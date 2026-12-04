@@ -17,7 +17,7 @@ import { store, useLeon } from '@/state/LeonContext';
 import { Teacher } from '@/ui/avatar/Teacher';
 import { Bubble, Button, Screen, Squish } from '@/ui/components';
 import { Rise } from '@/ui/motion';
-import { BlocksArt, BookArt, Cupcake, Flag, ProgressBar, SmallIcon, type RowIcon } from '@/ui/onboarding';
+import { BlocksArt, BookArt, Cupcake, HelloBubble, ProgressBar, SmallIcon, type RowIcon } from '@/ui/onboarding';
 import { ParentGate } from '@/ui/ParentGate';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
@@ -37,22 +37,15 @@ import { colors, fonts, radius, shadow, space } from '@/ui/theme';
  * Every answer stays on the device.
  */
 
-type Step = 'course' | 'source' | 'why' | 'gate' | 'privacy' | 'child' | 'level' | 'subject' | 'daily' | 'plan' | 'reminder' | 'handoff';
-const FLOW: Step[] = ['course', 'source', 'why', 'gate', 'privacy', 'child', 'level', 'subject', 'daily', 'plan', 'reminder', 'handoff'];
+type Step = 'course' | 'why' | 'gate' | 'privacy' | 'child' | 'level' | 'subject' | 'daily' | 'plan' | 'reminder' | 'handoff';
+// No "how did you hear about us" question (D-056): it was never sent anywhere, so it only delayed the child.
+const FLOW: Step[] = ['course', 'why', 'gate', 'privacy', 'child', 'level', 'subject', 'daily', 'plan', 'reminder', 'handoff'];
 // A second child: the family already agreed to the notice.
 const FLOW_MORE: Step[] = ['course', 'child', 'level', 'subject', 'handoff'];
 
 type L4 = { en: string; fr: string; es: string; pt: string };
 type Onb = NonNullable<Household['onboarding']>;
 
-const SOURCES: { id: NonNullable<Onb['heardFrom']>; t: L4 }[] = [
-  { id: 'family', t: { en: 'Friends or family', fr: 'Amis ou famille', es: 'Amigos o familia', pt: 'Amigos ou família' } },
-  { id: 'school', t: { en: 'School or a teacher', fr: 'L’école ou un enseignant', es: 'El colegio o un docente', pt: 'A escola ou um professor' } },
-  { id: 'store', t: { en: 'App Store or Google Play', fr: 'App Store ou Google Play', es: 'App Store o Google Play', pt: 'App Store ou Google Play' } },
-  { id: 'social', t: { en: 'Social media', fr: 'Réseaux sociaux', es: 'Redes sociales', pt: 'Redes sociais' } },
-  { id: 'search', t: { en: 'A web search', fr: 'Une recherche sur le web', es: 'Una búsqueda web', pt: 'Uma busca na web' } },
-  { id: 'other', t: { en: 'Somewhere else', fr: 'Ailleurs', es: 'Otro sitio', pt: 'Outro lugar' } },
-];
 const WHYS: { id: NonNullable<Onb['why']>; t: L4 }[] = [
   { id: 'school', t: { en: 'Get ready for school', fr: 'Se préparer pour l’école', es: 'Prepararse para el colegio', pt: 'Se preparar para a escola' } },
   { id: 'confidence', t: { en: 'Read with more confidence', fr: 'Lire avec plus d’assurance', es: 'Leer con más confianza', pt: 'Ler com mais confiança' } },
@@ -72,11 +65,11 @@ const GOALS: { min: number; t: L4 }[] = [
   { min: 15, t: { en: 'Keen', fr: 'Motivé', es: 'Con ganas', pt: 'Animado' } },
   { min: 20, t: { en: 'Very keen', fr: 'Très motivé', es: 'Con muchas ganas', pt: 'Muito animado' } },
 ];
-const COURSES: { locale: Locale; flag: 'us' | 'fr' | 'es' | 'br'; name: string; id: string }[] = [
-  { locale: 'en-US', flag: 'us', name: 'English', id: 'lang-en' },
-  { locale: 'fr-FR', flag: 'fr', name: 'Français', id: 'lang-fr' },
-  { locale: 'es-ES', flag: 'es', name: 'Español', id: 'lang-es' },
-  { locale: 'pt-BR', flag: 'br', name: 'Português', id: 'lang-pt' },
+const COURSES: { locale: Locale; hello: 'en' | 'fr' | 'es' | 'pt'; name: string; id: string }[] = [
+  { locale: 'en-US', hello: 'en', name: 'English', id: 'lang-en' },
+  { locale: 'fr-FR', hello: 'fr', name: 'Français', id: 'lang-fr' },
+  { locale: 'es-ES', hello: 'es', name: 'Español', id: 'lang-es' },
+  { locale: 'pt-BR', hello: 'pt', name: 'Português', id: 'lang-pt' },
 ];
 
 export default function Setup() {
@@ -87,7 +80,6 @@ export default function Setup() {
   const [step, setStep] = useState<Step>('course');
   const [ui, setUi] = useState<Locale>(() => deviceLocale());
   const [course, setCourse] = useState<Locale | null>(null);
-  const [heardFrom, setHeardFrom] = useState<Onb['heardFrom']>();
   const [why, setWhy] = useState<Onb['why']>();
   const [voiceProcessing, setVoiceProcessing] = useState(true);
   const [cloudAI, setCloudAI] = useState(false);
@@ -123,7 +115,7 @@ export default function Setup() {
     return {
       units: p?.units.length ?? 0,
       sounds: p ? inventory(p).length : 0,
-      first: p?.units.slice(0, 3).map((u) => u.graphemes.map((g) => g.g).join(' ')) ?? [],
+      first: p?.units.slice(0, 3).map((u) => ({ sounds: u.graphemes.map((g) => g.g), words: u.words.split(' ').filter((w) => w.length > 1).slice(0, 3) })) ?? [],
       practice: generatedCounts()[course] ?? 0,
       open: step === 'plan' ? openBooks(course).length : 0,
     };
@@ -139,7 +131,7 @@ export default function Setup() {
       await saveHousehold({
         ...h,
         settings: { ...h.settings, dailyGoal: daily, reminder: reminder ?? undefined, parentLocale: ui },
-        onboarding: { heardFrom, why, level },
+        onboarding: { why, level },
       });
       if (reminder) void setReminder(reminder, ui);
     }
@@ -149,7 +141,6 @@ export default function Setup() {
 
   const question: Partial<Record<Step, string>> = {
     course: T({ en: 'Hi! Which language will your child learn to read in?', fr: 'Bonjour ! Dans quelle langue votre enfant va-t-il apprendre à lire ?', es: '¡Hola! ¿En qué idioma va a aprender a leer su peque?', pt: 'Oi! Em que língua sua criança vai aprender a ler?' }),
-    source: T({ en: 'How did you hear about LEON?', fr: 'Comment avez-vous connu LEON ?', es: '¿Cómo conoció LEON?', pt: 'Como você conheceu o LEON?' }),
     why: T({ en: 'Why is your child learning with LEON?', fr: 'Pourquoi votre enfant apprend-il avec LEON ?', es: '¿Por qué aprende su peque con LEON?', pt: 'Por que sua criança vai aprender com o LEON?' }),
     child: T({ en: 'Who is learning with me?', fr: 'Qui va apprendre avec moi ?', es: '¿Quién va a aprender conmigo?', pt: 'Quem vai aprender comigo?' }),
     level: T({ en: `How much does ${display} read already?`, fr: `Où en est ${display} en lecture ?`, es: `¿Cuánto lee ya ${display}?`, pt: `Quanto ${display} já lê?` }),
@@ -189,18 +180,9 @@ export default function Setup() {
                   }}
                   testID={c.id}
                   label={c.name}
-                  icon={<Flag kind={c.flag} size={40} />}
+                  icon={<HelloBubble lang={c.hello} size={52} />}
                 />
               ))}
-            </Rise>
-          )}
-
-          {step === 'source' && (
-            <Rise key="source" style={styles.list}>
-              {SOURCES.map((s) => (
-                <Option key={s.id} selected={heardFrom === s.id} onPress={() => setHeardFrom(s.id)} testID={`source-${s.id}`} label={T(s.t)} />
-              ))}
-              <Text style={styles.small}>{T({ en: 'Stays on this device. It only helps the family see how they found LEON; nothing is sent.', fr: 'Reste sur cet appareil. Rien n’est envoyé.', es: 'Se queda en este dispositivo. No se envía nada.', pt: 'Fica neste aparelho. Nada é enviado.' })}</Text>
             </Rise>
           )}
 
@@ -344,9 +326,11 @@ export default function Setup() {
               </View>
               <View style={[styles.card, { gap: space.s }]}>
                 <Text style={styles.label}>{T({ en: 'First steps', fr: 'Premières étapes', es: 'Primeros pasos', pt: 'Primeiros passos' })}</Text>
-                {plan.first.map((g, k) => (
+                {plan.first.map((u, k) => (
                   <Text key={k} style={styles.li}>
-                    {k + 1}. {g}
+                    {k + 1}.{' '}
+                    {T({ en: 'The sounds', fr: 'Les sons', es: 'Los sonidos', pt: 'Os sons' })} <Text style={styles.strong}>{u.sounds.join(', ')}</Text>
+                    {u.words.length ? T({ en: ` — first words: ${u.words.join(', ')}`, fr: ` — premiers mots : ${u.words.join(', ')}`, es: ` — primeras palabras: ${u.words.join(', ')}`, pt: ` — primeiras palavras: ${u.words.join(', ')}` }) : ''}
                   </Text>
                 ))}
                 <Text style={styles.small}>
@@ -390,7 +374,6 @@ export default function Setup() {
       </KeyboardAvoidingView>
 
       <View style={styles.footer}>
-        {step === 'source' && <Button title={T({ en: 'Skip', fr: 'Passer', es: 'Omitir', pt: 'Pular' })} kind="quiet" onPress={next} testID="setup-skip" />}
         {step === 'reminder' && (
           <Button
             title={T({ en: 'Not now', fr: 'Pas maintenant', es: 'Ahora no', pt: 'Agora não' })}
@@ -403,7 +386,7 @@ export default function Setup() {
           />
         )}
         {step !== 'gate' && step !== 'privacy' && step !== 'handoff' && (
-          <Button title={T({ en: 'Continue', fr: 'Continuer', es: 'Continuar', pt: 'Continuar' })} onPress={next} disabled={step === 'source' ? !heardFrom : step === 'reminder' ? !reminder : canContinue[step] === false} testID="setup-continue" />
+          <Button title={T({ en: 'Continue', fr: 'Continuer', es: 'Continuar', pt: 'Continuar' })} onPress={next} disabled={step === 'reminder' ? !reminder : canContinue[step] === false} testID="setup-continue" />
         )}
         {step === 'handoff' && <Button title={T({ en: 'Let’s go!', fr: 'C’est parti !', es: '¡Vamos!', pt: 'Vamos lá!' })} onPress={handoff} disabled={busy} testID="handoff-go" />}
       </View>
@@ -529,6 +512,7 @@ const styles = StyleSheet.create({
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   rowText: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 22, color: colors.ink },
   li: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.ink },
+  strong: { fontFamily: fonts.bodyMedium, color: colors.consonant },
   small: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.inkSoft, marginTop: 4 },
   label: { fontFamily: fonts.display, fontSize: 18, color: colors.ink, marginBottom: space.s },
   link: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.consonant, textDecorationLine: 'underline' },
@@ -551,3 +535,6 @@ const styles = StyleSheet.create({
   planN: { fontFamily: fonts.displayBold, fontSize: 24, color: colors.consonant, minWidth: 64, textAlign: 'right' },
   footer: { paddingHorizontal: space.xl, paddingBottom: space.l, paddingTop: space.s, gap: space.s },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

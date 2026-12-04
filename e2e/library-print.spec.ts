@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { onboard, passGate, stubSpeech, toToday } from './helpers';
+import { editRecords, onboard, passGate, stubSpeech, toToday } from './helpers';
 
 /**
  * The open library (“We read together”), the generated practice books and the
@@ -23,10 +23,8 @@ test('library: read-together shelf with levels and credits, practice books, prin
   await page.waitForTimeout(500);
 
   // Offline-friendly run: no picture downloads.
-  await page.evaluate(() => {
-    const h = JSON.parse(localStorage.getItem('leon/household')!);
+  await editRecords(page, (h) => {
     h.settings.bookPictures = false;
-    localStorage.setItem('leon/household', JSON.stringify(h));
   });
 
   await page.goto('/library');

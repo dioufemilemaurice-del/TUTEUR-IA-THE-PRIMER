@@ -174,3 +174,6 @@ const styles = StyleSheet.create({
   restText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.inkSoft, textAlign: 'center' },
   gate: { marginHorizontal: space.l, marginTop: space.m },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

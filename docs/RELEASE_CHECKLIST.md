@@ -9,7 +9,8 @@ Legend: [x] done in this repo, [ ] still to do. The app has **not been released*
 - [x] `eas.json` with development / preview / production profiles
 - [ ] First EAS build on real devices (needs an `EXPO_TOKEN`; see DELIVERY.md)
 - [x] Native speech recognition (on-device module, D-046); [ ] re-check the uncertainty rules on real devices
-- [x] Encrypted storage for on-device memory (phones; D-052). Web build stays plain, disclosed.
+- [x] Encrypted storage for on-device memory (phones D-052; web D-057 with a non-extractable WebCrypto key).
+- [ ] Native e2e flows (`.maestro/`) pass on a real low-end Android phone and an iPhone (needs a device or a device cloud).
 - [x] No crash-reporting SDK: a friendly error page and an on-device problem log visible to the parent (D-054). [ ] Decide after privacy review whether a store-provided crash report (Play Console vitals, App Store Connect) is enough.
 - [ ] Accessibility audit with VoiceOver/TalkBack
 

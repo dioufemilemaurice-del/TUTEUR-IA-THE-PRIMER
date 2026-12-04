@@ -1,0 +1,19 @@
+# Parent space behind the gate, then "delete everything" brings back the
+# first screen. Run after onboarding-first-lesson.yaml.
+appId: app.leon.teacher
+name: Parent space and data deletion
+---
+- launchApp
+- tapOn:
+    id: open-parents
+- runFlow: subflows/pass-gate.yaml
+- scrollUntilVisible:
+    element:
+      id: delete-all
+    timeout: 20000
+- tapOn:
+    id: delete-all
+- tapOn:
+    id: delete-all
+- assertVisible:
+    id: say-hi

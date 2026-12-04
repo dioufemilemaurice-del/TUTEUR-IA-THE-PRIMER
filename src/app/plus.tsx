@@ -296,3 +296,6 @@ const styles = StyleSheet.create({
   linkBtn: { minHeight: 44, justifyContent: 'center' },
   link: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.consonant, textDecorationLine: 'underline' },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

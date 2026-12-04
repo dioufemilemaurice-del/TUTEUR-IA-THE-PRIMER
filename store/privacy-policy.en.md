@@ -12,7 +12,7 @@ The child’s first name or nickname, age band and language; the teacher look th
 
 All of this is stored only on this device. LEON has no account system and we do not receive it.
 
-On iPhone, iPad and Android these records are encrypted (AES-256-GCM) with a key kept in the phone’s secure store (Keychain or Keystore). They are not included in phone backups. In the web version they stay in the browser’s storage without this encryption.
+On iPhone, iPad and Android these records are encrypted (AES-256-GCM) with a key kept in the phone’s secure store (Keychain or Keystore). They are not included in phone backups. In the web version they are encrypted the same way, with a key the browser keeps for this site and that cannot be read out or copied with the data; in the rare browser frames that offer no such key store, they stay unencrypted in the browser’s storage.
 
 ## Voice
 

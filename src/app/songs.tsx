@@ -118,3 +118,6 @@ const styles = StyleSheet.create({
   lineTextOn: { color: colors.ink },
   actions: { flexDirection: 'row', gap: space.m, flexWrap: 'wrap', marginTop: space.s },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

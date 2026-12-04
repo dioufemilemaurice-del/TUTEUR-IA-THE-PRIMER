@@ -1,0 +1,15 @@
+# Native end-to-end flows (Maestro, https://maestro.mobile.dev). They run on an
+# Android emulator or a real phone with the APK installed:
+#   maestro test .maestro
+# Not run in CI here: the build machine has no hardware virtualisation, so it
+# cannot start an emulator. See docs/TESTING_NATIVE.md.
+flows:
+  - onboarding-first-lesson.yaml
+  - library-offline.yaml
+  - parent-delete-everything.yaml
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - onboarding-first-lesson
+    - library-offline
+    - parent-delete-everything

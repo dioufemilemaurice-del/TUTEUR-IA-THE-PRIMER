@@ -1,0 +1,22 @@
+# Answers the parental gate (two one-digit numbers multiplied; the answer always has two digits).
+appId: app.leon.teacher
+---
+- extendedWaitUntil:
+    visible:
+      id: gate-question
+    timeout: 15000
+- copyTextFrom:
+    id: gate-question
+- evalScript: |
+    ${(function () {
+      const W = ['zero','one','two','three','four','five','six','seven','eight','nine'];
+      const n = (s) => (/^\d+$/.test(s) ? Number(s) : W.indexOf(s));
+      const m = /(\w+) (?:times|fois|por|vezes) (\w+)/.exec(maestro.copiedText);
+      const a = String(n(m[1]) * n(m[2]));
+      output.d0 = a[0];
+      output.d1 = a[1];
+    })()}
+- tapOn:
+    id: key-${output.d0}
+- tapOn:
+    id: key-${output.d1}

@@ -89,3 +89,6 @@ const styles = StyleSheet.create({
   stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: space.m, paddingHorizontal: space.xl },
   actions: { padding: space.xl, gap: space.m, alignItems: 'stretch' },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

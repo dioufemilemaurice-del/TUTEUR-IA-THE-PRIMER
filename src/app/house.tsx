@@ -142,3 +142,6 @@ const styles = StyleSheet.create({
   itemPrice: { fontFamily: fonts.displayBold, fontSize: 15, color: colors.ink },
   small: { fontFamily: fonts.body, fontSize: 13, color: colors.inkSoft },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

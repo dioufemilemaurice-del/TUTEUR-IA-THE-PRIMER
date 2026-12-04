@@ -19,9 +19,10 @@ function deviceLocale(): Locale {
 }
 
 export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  // Each screen exports this boundary, so the path is the failed screen's; the
+  // root boundary only sees "/", and on the web the address bar knows better.
   const pathname = usePathname();
-  // The root boundary sees "/" as its own path; on the web the address bar knows the failed screen.
-  const where = (typeof window !== 'undefined' && window.location?.pathname) || pathname;
+  const where = pathname && pathname !== '/' ? pathname : (typeof window !== 'undefined' && window.location?.pathname) || '/';
   const locale = deviceLocale();
   useEffect(() => {
     void store.logError(where || '/', `${error?.name ?? 'Error'}: ${error?.message ?? ''}`).catch(() => {});

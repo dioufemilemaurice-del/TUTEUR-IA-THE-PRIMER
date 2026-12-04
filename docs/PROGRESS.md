@@ -1,5 +1,17 @@
 # Progress
 
+## 2026-12-04 — phase 14: every code-fixable weak point (v0.9.2)
+**Done**
+- Onboarding: 11 screens (source question removed), hello bubbles instead of flags, readable first plan (“the sounds **o, u, r** — first words: …”) (D-056).
+- One error boundary per screen; the problem log names the real screen (D-056).
+- Offline pictures capped at 30 books and 150 MB, with size and “free this space” in the parent space (D-056).
+- Records on the web are encrypted too, with a non-extractable browser key (D-057); e2e checks that nothing is readable at rest.
+- 258 picture descriptions translated for the Book Dash adaptations (es, pt, fr), screened (D-058).
+- Native e2e flows for Maestro (`.maestro/`, `docs/TESTING_NATIVE.md`) (D-058).
+- `docs/NEEDS_PEOPLE_OR_MONEY.md` now lists only what costs money.
+
+**Still needs money**: everything in `docs/NEEDS_PEOPLE_OR_MONEY.md` (voices, children's speech scoring, gateway hosting, AI key, store accounts, legal review, specialists, illustrator/animator, translators, device lab, pilot, editor).
+
 ## 2026-12-04 — phase 13: robustness (v0.9.1)
 **Done**
 - Friendly error page instead of a blank screen, with an on-device problem log in the parent space (D-054); checked by forcing a crash in a throw-away route.

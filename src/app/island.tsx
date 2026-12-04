@@ -167,3 +167,6 @@ const styles = StyleSheet.create({
   chapterTitle: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.ink },
   story: { fontFamily: fonts.reading, fontSize: 19, lineHeight: 30, color: colors.ink },
 });
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { metGraphemes, miniBook, practiceWords, tracingSheet, wordCards } from '@/core/parent/printables';
 import { allows, hasPlus, maxProfiles, planById, planName } from '@/core/commerce/plans';
 import { markGrownUp } from '@/services/grownUp';
+import { bookCacheUsage, clearBookCache } from '@/services/bookCache';
 import { printHtml } from '@/services/print';
 import { manageSubscriptions, restore } from '@/services/purchases';
 import React, { useEffect, useState } from 'react';
@@ -264,6 +265,7 @@ export default function Parent() {
           <Card style={{ gap: space.s }}>
             <Text style={styles.p}>{x('Everything LEON knows is stored on this device. No recordings and no raw conversations are kept.')}</Text>
             <Button title={x('Read the privacy policy')} kind="secondary" onPress={() => router.push('/privacy')} testID="open-privacy" />
+            <OfflineBooks />
             {learner && <Button title={x('Export this child’s data')} kind="secondary" onPress={async () => setExported(await store.exportLearner(learner.profile.id))} testID="export" />}
             {exported && (
               <ScrollView style={styles.exportBox} nestedScrollEnabled>
@@ -565,6 +567,29 @@ function SchoolBlock({ base, fam, setMsg, run }: { base: string; fam: NonNullabl
 }
 
 /** Teacher space: create a class and see aliases + counts. No child data is readable here. */
+/** Book pictures kept for offline reading (D-055): how much space, and a way to free it. Phones only. */
+function OfflineBooks() {
+  const x = useX();
+  const [usage, setUsage] = useState(() => bookCacheUsage());
+  if (!usage) return null;
+  const mb = Math.max(0, Math.round(usage.bytes / 1024 / 1024));
+  return (
+    <View style={{ gap: space.xs }} testID="offline-books">
+      <Text style={styles.p}>{x('Pictures kept for reading without a connection: {n} books, {mb} MB (at most 30 books and 150 MB).', { n: usage.books, mb })}</Text>
+      {usage.books > 0 && (
+        <Button
+          title={x('Free this space')}
+          kind="quiet"
+          onPress={() => {
+            clearBookCache();
+            setUsage(bookCacheUsage());
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
 /** Problems the app recovered from (D-054): on this device only, never sent. */
 function ProblemsCard() {
   const x = useX();
@@ -751,3 +776,6 @@ function FamilySection() {
     </Section>
   );
 }
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

@@ -4,3 +4,6 @@ import { Redirect } from 'expo-router';
 export default function Customize() {
   return <Redirect href="/studio" />;
 }
+
+/** A failure on this screen shows the friendly error page in its place (D-054). */
+export { ErrorScreen as ErrorBoundary } from '@/ui/ErrorScreen';

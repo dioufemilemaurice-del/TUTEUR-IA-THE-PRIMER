@@ -10,6 +10,7 @@ import { EncryptedStorage } from '@/core/memory/encrypted';
 import { MemoryStore, defaultHousehold, type KeyValueStorage } from '@/core/memory/store';
 import { clearBookCache } from '@/services/bookCache';
 import { deviceKey, deviceRandom } from '@/services/deviceKey';
+import { webSealer } from '@/services/webKey';
 import { setSfxMuted } from '@/services/sound';
 import { setMuted, setVoiceGateway } from '@/services/voice';
 
@@ -18,10 +19,9 @@ const plain: KeyValueStorage = {
   setItem: (k, v) => AsyncStorage.setItem(k, v),
   removeItem: (k) => AsyncStorage.removeItem(k),
 };
-// Phones: records sealed at rest with a key from the OS secure store (D-052).
-// The web build has no such store; its records stay in the browser's storage
-// in plain text, and the privacy notice says so.
-const storage: KeyValueStorage = Platform.OS === 'web' ? plain : new EncryptedStorage(plain, deviceKey, deviceRandom);
+// Records sealed at rest: on phones with a key from the OS secure store (D-052),
+// on the web with a non-extractable WebCrypto key kept in IndexedDB (D-057).
+const storage: KeyValueStorage = Platform.OS === 'web' ? new EncryptedStorage(plain, webSealer) : new EncryptedStorage(plain, deviceKey, deviceRandom);
 
 
 /** Book pages may be voiced by the family's gateway only in connected mode, with the grown-up's consent. */
