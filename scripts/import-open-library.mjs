@@ -6,6 +6,9 @@
  *   - asp-source   African Storybook (https://africanstorybook.org) — en, fr, pt
  *   - pb-source    Pratham Books / StoryWeaver (https://storyweaver.org.in) — en
  *   - global-pb    community translations of Pratham Books stories — fr, es, pt
+ *   - sbc-source   Storybooks Canada / Global Storybooks: African Storybook
+ *                  stories retold by named translators — es, fr, pt (pictures
+ *                  in gsn-imagebank; the README's table gives each licence)
  * Illustrations are NOT copied: the app loads them on demand from the matching
  * image bank (asp-imagebank, pb-imagebank) and works without them.
  *
@@ -36,15 +39,29 @@ const SOURCES = [
   { dir: 'asp-source', src: 'asp', bank: 'asp-imagebank', langs: ['en', 'fr', 'pt'] },
   { dir: 'pb-source', src: 'pb', bank: 'pb-imagebank', langs: ['en'] },
   { dir: 'global-pb', src: 'gpb', bank: 'pb-imagebank', langs: ['fr', 'es', 'pt'] },
+  { dir: 'sbc-source', src: 'sbc', bank: 'gsn-imagebank', langs: ['es', 'fr', 'pt'] },
 ];
+
+// gsn-imagebank's README lists the exact CC licence version of each story's pictures.
+function gsnLicences() {
+  const f = join(root, 'gsn-imagebank', 'README.md');
+  const m = new Map();
+  if (!existsSync(f)) return m;
+  for (const line of readFileSync(f, 'utf8').split('\n')) {
+    const r = /^(\d{4}) \|.*creativecommons\.org\/licenses\/([a-z-]+)\/(\d\.\d)/.exec(line);
+    if (r) m.set(r[1], { kind: r[2], version: r[3] });
+  }
+  return m;
+}
+const GSN = gsnLicences();
 
 function imageCounts(bank) {
   const dir = join(root, bank);
   const counts = new Map();
   if (!existsSync(dir)) return counts;
-  const out = execFileSync('git', ['-C', dir, 'ls-tree', '-r', '--name-only', 'HEAD', 'medium'], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  const out = execFileSync('git', ['-C', dir, 'ls-tree', '-r', '--name-only', 'HEAD'], { encoding: 'utf8', maxBuffer: 64 << 20 });
   for (const line of out.split('\n')) {
-    const m = /^medium\/(\d{4})\/\d+\.jpg$/.exec(line);
+    const m = /^(?:medium\/)?(\d{4})\/\d+\.jpg$/.exec(line);
     if (m) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
   }
   return counts;
@@ -115,6 +132,20 @@ for (const s of SOURCES) {
         r.screen++;
         continue;
       }
+      let lic = /public/i.test(b.license) ? 'PD' : 'CC-BY-4.0';
+      if (s.src === 'sbc') {
+        // The same story already came from African Storybook in this language: keep that one.
+        if (byLang[lang].some((x) => x.src === 'asp' && x.n === n)) {
+          (r.dup = (r.dup ?? 0) + 1);
+          continue;
+        }
+        const g = GSN.get(n);
+        if (!g || g.kind !== 'by') {
+          r.license++;
+          continue;
+        }
+        lic = g.version === '3.0' ? 'CC-BY-3.0' : 'CC-BY-4.0';
+      }
       const ic = imgs.get(n) ?? 0;
       byLang[lang].push({
         id: `${s.src}-${lang}-${n}`,
@@ -126,7 +157,7 @@ for (const s of SOURCES) {
         w: total,
         // Pictures: 01.jpg is the cover, page i uses (i+1).jpg — only when the bank's count matches.
         img: ic === b.pages.length + 1 ? 'pages' : ic > 0 ? 'cover' : 'none',
-        by: { text: b.text, ill: b.illustration, tr: b.translation || undefined, lic: /public/i.test(b.license) ? 'PD' : 'CC-BY-4.0' },
+        by: { text: b.text, ill: b.illustration, tr: b.translation || undefined, lic },
       });
       r.kept++;
     }
@@ -144,6 +175,8 @@ for (const lang of Object.keys(byLang)) {
       const base = byLang.en.find((b) => b.src === src && b.n === n);
       if (!base || base.p.length !== v.p.length) throw new Error(`translation ${lang}/${src}/${n}: source missing or page count differs`);
       if (byLang[lang].some((b) => b.src === src && b.n === n)) continue;
+      // A human translation of the same African Storybook story (Global Storybooks) wins over ours.
+      if (src === 'asp' && byLang[lang].some((b) => b.src === 'sbc' && b.n === n)) continue;
       const hit = blockedHit(lang, [v.t, ...v.p].join(' '));
       if (hit) throw new Error(`translation ${lang}/${n} trips the screen: ${hit}`);
       const total = v.p.reduce((a, p) => a + words(p).length, 0);

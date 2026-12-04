@@ -1,0 +1,33 @@
+{
+  "importedAt": "2026-12-04",
+  "report": {
+    "en": {
+      "seen": 54,
+      "kept": 30,
+      "license": 0,
+      "size": 11,
+      "screen": 7,
+      "empty": 6
+    },
+    "fr": {
+      "seen": 7,
+      "kept": 2,
+      "license": 0,
+      "size": 5,
+      "screen": 0,
+      "empty": 0
+    },
+    "es": {
+      "adapted": 22
+    },
+    "pt": {
+      "adapted": 22
+    }
+  },
+  "totals": {
+    "en": 30,
+    "fr": 2,
+    "es": 22,
+    "pt": 22
+  }
+}

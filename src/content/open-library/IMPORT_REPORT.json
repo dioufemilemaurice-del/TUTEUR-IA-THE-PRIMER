@@ -56,12 +56,38 @@
       "size": 1,
       "screen": 0,
       "empty": 0
+    },
+    "sbc/es": {
+      "seen": 40,
+      "kept": 16,
+      "license": 11,
+      "size": 11,
+      "screen": 2,
+      "empty": 0
+    },
+    "sbc/fr": {
+      "seen": 40,
+      "kept": 10,
+      "license": 11,
+      "size": 11,
+      "screen": 3,
+      "empty": 0,
+      "dup": 5
+    },
+    "sbc/pt": {
+      "seen": 40,
+      "kept": 8,
+      "license": 11,
+      "size": 9,
+      "screen": 4,
+      "empty": 0,
+      "dup": 8
     }
   },
   "totals": {
     "en": 322,
-    "fr": 63,
-    "es": 47,
-    "pt": 56
+    "fr": 73,
+    "es": 54,
+    "pt": 64
   }
 }

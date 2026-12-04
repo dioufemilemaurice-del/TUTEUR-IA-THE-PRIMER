@@ -13,16 +13,16 @@ import type { Locale } from '../../src/core/types';
 const LOCALES: Locale[] = ['en-US', 'fr-FR', 'es-ES', 'pt-BR'];
 
 describe('shared-reading library (open books)', () => {
-  it('has hundreds of books, every one licensed CC BY 4.0 or public domain, with credits', () => {
+  it('has hundreds of books, every one licensed CC BY (3.0 or 4.0) or public domain, with credits', () => {
     const total = LOCALES.reduce((a, l) => a + openBooks(l).length, 0);
     expect(total).toBeGreaterThan(400);
     for (const l of LOCALES) {
       expect(openBooks(l).length).toBeGreaterThan(10);
       for (const b of openBooks(l)) {
-        expect(['CC-BY-4.0', 'PD']).toContain(b.by.lic);
+        expect(['CC-BY-4.0', 'CC-BY-3.0', 'PD']).toContain(b.by.lic);
         expect(b.p.length).toBeGreaterThanOrEqual(3);
         expect(b.p.length).toBeLessThanOrEqual(24);
-        expect(attribution(b, l)).toMatch(/CC BY 4\.0|public domain|domaine public|dominio público|domínio público/);
+        expect(attribution(b, l)).toMatch(/CC BY [34]\.0|public domain|domaine public|dominio público|domínio público/);
       }
     }
   });
@@ -48,6 +48,21 @@ describe('shared-reading library (open books)', () => {
       expect(src?.p.length).toBe(b.p.length);
       expect(attribution(b, 'es-ES')).toContain('Adaptado por LEON');
     }
+  });
+
+  it('Book Dash adaptations (es, pt) reuse the English pictures, page for page', () => {
+    for (const locale of ['es-ES', 'pt-BR'] as const) {
+      const bd = openBooks(locale).filter((b) => b.src === 'bd');
+      expect(bd.length).toBeGreaterThan(15);
+      for (const b of bd) {
+        expect(b.ad).toBe(true);
+        expect(b.im?.length).toBe(b.p.length);
+        expect(pictureFor(b, 0)).toEqual({ kind: 'url', url: `https://raw.githubusercontent.com/bookdash/bookdash-books/gh-pages/${b.n}/en/images/${b.im![0]}` });
+      }
+    }
+    const fr = openBooks('fr-FR').find((b) => b.src === 'bd')!;
+    expect(pictureFor(fr, -1)).toEqual({ kind: 'url', url: `https://raw.githubusercontent.com/bookdash/bookdash-books/gh-pages/${fr.n}/fr/images/cover.jpg` });
+    expect(fr.alt?.length).toBe(fr.p.length);
   });
 
   it('picture URLs follow the image banks (cover = 01, page i = i+2) or the GDL ePUB', () => {

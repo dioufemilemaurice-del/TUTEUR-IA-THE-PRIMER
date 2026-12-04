@@ -1,0 +1,371 @@
+{
+ "_note": "Spanish adaptations by the LEON team of CC BY 4.0 Book Dash books (source: bookdash/bookdash-books, English). Not yet reviewed by a native-speaking early-years editor. Same page count as the source so each page keeps its picture.",
+ "come-back-cat": {
+  "t": "¡Vuelve, gata!",
+  "p": [
+   "¡Vuelve, gata! Juega conmigo.",
+   "Siéntate en tu cesta. ¡Quédate aquí!",
+   "¡Vuelve, gata! Eso está demasiado alto.",
+   "¡Vuelve, gata! No salgas.",
+   "¡Vuelve, gata! Eso no es tuyo.",
+   "¡Vuelve, gata! ¿Qué llevas ahí?",
+   "Vuelve, gata. ¡Esa no es tu amiga!",
+   "¡Hola, gata! ¿Ya volviste?",
+   "Quédate en tu cesta. Ahora es hora de la siesta.",
+   "¿Gata?"
+  ]
+ },
+ "sbus-special-shoes": {
+  "t": "Los zapatos especiales de Sbu",
+  "p": [
+   "Estos son los zapatos de mi hermano mayor, Sbu.",
+   "Mira lo que puedo hacer con ellos.",
+   "¡Puedo ganarles a los coches!",
+   "A veces, hasta le gano a nuestro perro saltarín.",
+   "Con los zapatos de Sbu siempre gano.",
+   "¡Espera! Te enseño una cosa más.",
+   "Mírame bailar y girar.",
+   "Puedo dar volteretas una y otra vez.",
+   "¡Soy un mono! Mírame colgado boca abajo.",
+   "Mírame saltar y atrapar la luna.",
+   "¡Toma, pruébatelos!",
+   "Mira lo que puedes hacer con los zapatos especiales de Sbu."
+  ]
+ },
+ "what-is-it": {
+  "t": "¿Qué es eso?",
+  "p": [
+   "¿Qué es eso?",
+   "¿Qué es eso? No tiene trompa. No es como yo.",
+   "¿Qué es eso? No tiene cola. No es como yo.",
+   "¿Qué es eso? ¡Puaj! ¿Dónde están sus plumas? No es como yo.",
+   "¿Qué es eso? Mira qué pies tan pequeñitos. No es como nosotros.",
+   "¿Creéis que es peligroso?",
+   "¿Creéis que nos quiere comer?",
+   "¡Achís! ¡Achís!",
+   "¡Aaah! ¡Uy! ¡Corred!",
+   "¡Nos está persiguiendo!",
+   "Cuidado. Vuelve.",
+   "¿Qué es eso? ¡Es un bebé, igual que yo!"
+  ]
+ },
+ "shongololos-shoes": {
+  "t": "Los zapatos de Shongololo",
+  "p": [
+   "¿Dónde están todos mis zapatos? ¡Sé que los dejé aquí!",
+   "No he visto tus zapatos. ¡Pregúntale al Caracol!",
+   "Aquí no hay zapatos. Pregúntale a la Jirafa.",
+   "Tengo prisa. Pregúntale a la Rana.",
+   "¿Zapatos? ¿Cuántos? Pregúntale al Flamenco.",
+   "¿Tus zapatos? No, yo no los he visto.",
+   "¿Encontraré algún día mis zapatos?",
+   "¿Zapatos, eh? Pregúntales a los Monos.",
+   "Estamos ocupados. Pregúntale a la Lechuza, ¡ella lo sabe todo! ¿Hola, hola?",
+   "Mmm. Tengo una idea. ¿Por qué no le preguntas al León?",
+   "¿Son tuyos? ¡Te los devuelvo todos si vienes a mi fiesta!"
+  ]
+ },
+ "bathtub-safari": {
+  "t": "Safari en la bañera",
+  "p": [
+   "La hora del baño es el momento favorito del día de Jack. «Vuelvo enseguida», dice su mamá. «No te olvides de lavarte detrás de las orejas».",
+   "Se oye un ¡FFSSS! Y una cola que se mueve. Y entonces…",
+   "¡Empieza el safari en la bañera de Jack!",
+   "¡Mira lo que viene! Da una vuelta y otra… Algo está creciendo… Es un…",
+   "¡TUUUT!",
+   "¡Se oye un RUGIDO! ARRIBA, ARRIBA. Sube y sube y…",
+   "¡CHAPUZÓN!",
+   "Se oye un ¡PLAF! Algo hace burbujas. Es la hora de…",
+   "¡AAAAAAH! Pero algo se esconde ahí detrás…",
+   "¡GRRR!",
+   "«Hora de salir. Espero que estés limpio y listo para dormir»."
+  ]
+ },
+ "a-house-for-mouse": {
+  "t": "Una casa para Ratón",
+  "p": [
+   "Ratón buscaba una casa nueva.",
+   "Esta parece una casa bonita.",
+   "—Puedes venir a dormir conmigo —dijo Perrito. —Gracias —dijo Ratón.",
+   "Esa noche, Ratón soñó con saltos y con barro.",
+   "—Puedes venir a dormir conmigo —dijo Loro. —Gracias —dijo Ratón.",
+   "Esa noche, Ratón tuvo sueños ruidosos y alocados.",
+   "—Puedes venir a dormir conmigo —dijo Pez. —Gracias —dijo Ratón.",
+   "Esa noche, Ratón tuvo sueños fríos y mojados.",
+   "Ratón necesitaba un sitio calentito y seco.",
+   "Ratón encontró una estantería muy cerca.",
+   "Esa noche, Ratón tuvo sueños calentitos y suaves."
+  ]
+ },
+ "who-is-our-friend": {
+  "t": "¿Quién es nuestro amigo?",
+  "p": [
+   "¿Adivinas quién es nuestro mejor amigo? No se parece nada a nosotros.",
+   "¡Nuestro mejor amigo es Pájaro!",
+   "Yo soy Rinoceronte. Me llenan las pulgas.",
+   "Pájaro se las come todas.",
+   "Yo soy Cocodrilo. No puedo cepillarme los dientes.",
+   "Pájaro me los deja limpios a picotazos.",
+   "Yo soy Jirafa. No puedo rascarme la cabeza.",
+   "Pájaro llega justo al sitio que me pica.",
+   "Yo soy Cebra. No veo bien las cosas lejanas.",
+   "Pájaro tiene muy buena vista, y cuando él vigila, estoy a salvo.",
+   "Pájaro es diferente, pero eso no es ningún problema…",
+   "¡Ni siquiera nos importa cuando canta!",
+   "¿Quieres ser mi amigo?"
+  ]
+ },
+ "is-there-anyone-like-me": {
+  "t": "¿Hay alguien como yo?",
+  "p": [
+   "Me pregunto si hay otra yo en algún lugar del mundo.",
+   "Que se vea igual. Y hable igual.",
+   "Y que tenga mis mismos rizos.",
+   "Alguien con mis ojos y mis orejas. Que hasta se ría como yo.",
+   "Que sepa hacer lo que yo sé hacer…",
+   "… y que no sepa hacer lo que yo no sé.",
+   "He buscado y buscado por todas partes otra yo. Fui al parque y miré detrás de los árboles.",
+   "Miré alrededor, arriba y abajo…",
+   "… cada una de las caras.",
+   "No encontré otra yo en ningún lugar.",
+   "¡Solo hay una yo en el mundo! ¡Soy especial, es verdad!",
+   "Pero no solo yo, ¿no lo ves? ¡Solo hay un tú!"
+  ]
+ },
+ "i-will-help-you": {
+  "t": "Yo te ayudo",
+  "p": [
+   "«¡Ay!». Mamá Garza se hace daño en el ala y en la pata con una alambrada.",
+   "«Estoy herida. No puedo volver con mis hijos». «Por favor, ayúdame».",
+   "«¿Por qué lloras, Mamá Garza?». «No puedo volver con mis hijos».",
+   "«Yo te ayudo», dice Lungile.",
+   "«¡Gracias, Lungile!».",
+   "Al día siguiente, la abuela manda a Lungile a la tienda a comprar pan. Por el camino, se para a jugar con sus amigos en el río.",
+   "¡Oh, no! El dinero ha desaparecido.",
+   "«¡No vuelvas a casa hasta que encuentres ese dinero!».",
+   "«¿Por qué lloras, Lungile?».",
+   "«Perdí el dinero que me dio la abuela para comprar pan. Ahora no tenemos cena». «Yo te ayudo».",
+   "Los ojos atentos de Mamá Garza ven las monedas brillando en el agua.",
+   "«Gracias, Mamá Garza»."
+  ]
+ },
+ "a-beautiful-day": {
+  "t": "Un día precioso",
+  "p": [
+   "—¡Qué día tan precioso! —dice Mamá—. Despierta, Nicolás. —Hola, sol —dice Nicolás—. Buenos días, pajaritos.",
+   "—Hace un día estupendo —dice Papá—. Vamos de pícnic al río. —¿Puede venir mi amigo Jacobo? —pregunta Nicolás.",
+   "—¡No os olvidéis de mí! ¡Me encantan los pícnics! —dice Burro. —¡Y yo también quiero ir! —dice Perro. —Seguidnos —dicen los pájaros.",
+   "—Te echo una carrera hasta ese árbol —dice Nicolás.",
+   "—¡Gané, gané! —dice Burro. —No vale —dice Nicolás—. Tú tienes cuatro patas.",
+   "—Mira lo que sé hacer —dice Nicolás. —A que tú no sabes hacer esto —dice Jacobo.",
+   "—Aquí haremos el pícnic —dice Papá.",
+   "—¡Te echo una carrera hasta el agua! —dice Jacobo.",
+   "—Venid a comer, niños y niñas —dice Mamá.",
+   "—Hora de volver a casa —dice Mamá—. Despídete de Jacobo."
+  ]
+ },
+ "rafikis-style": {
+  "t": "El estilo de Rafiki",
+  "p": [
+   "El domingo, Jimmy Zogba marcó el gol de la victoria.",
+   "El lunes, la Pandilla de los Gatos Guay pasó presumiendo.",
+   "—Oye, Rafiki, ¿dónde está tu pelo de cebra? Tu pelo es tan simple, como si no te importara.",
+   "—Oye, Rafiki, ¿dónde está tu tatuaje de mentira? Tu piel es aburrida. Y tú también.",
+   "—Oye, Rafiki, ¿dónde están tus joyas? Tienes los dientes torcidos, esa es la cosa.",
+   "Ese día, Rafiki volvió a casa despacito.",
+   "—Tía, ¿me haces pelo de cebra? —No puedo cortarte pelo de cebra. Y la verdad, no me atrevería.",
+   "—Mi piel es muy aburrida, Sisi. ¿Me haces un tatuaje de mentira? —No te hace falta para parecerte a ti.",
+   "—Abuelo, ojalá tuviera joyas. —Las joyas, mi niño, no significan nada.",
+   "El fin de semana siguiente, Santi Ramires marcó el gol de la victoria.",
+   "El lunes, la Pandilla de los Gatos Guay pasó presumiendo. —¡Oye, Rafiki! ¡Qué bien te ves!",
+   "Rafiki se encogió de hombros. —Me parezco a mí; este estilo es mío."
+  ]
+ },
+ "whose-button-is-this": {
+  "t": "¿De quién es este botón?",
+  "p": [
+   "Tim el Pequeñín estaba sentado en la calle cuando un botón llegó rebotando.",
+   "«Me pregunto de dónde vendrá», dijo. Quería averiguarlo.",
+   "Había mucho movimiento al lado de la calle. «¡Uau!». Casi lo aplastan.",
+   "Se salvó por los pelos. «Esto da miedo», dijo.",
+   "«Hola, ¿esto es tuyo?».",
+   "El hombrecito verde no dijo nada. Solo se puso rojo. «¡Qué maleducado!».",
+   "Tim el Pequeñín siguió buscando. «¿De quién es este botón?».",
+   "«¡Uau…! … al menos este es simpático».",
+   "«Tengo que llegar al otro lado. Seguro que viene de allí».",
+   "¡CHAPUZÓN! «Por poco». Esperó a que pasaran los coches antes de seguir.",
+   "Quizás era a quien buscaba. «Hola, ¿quién eres?».",
+   "«Soy Rubí Trapitos». «Creo que esto es tuyo», dijo él.",
+   "«Gracias, robotito. ¿Quieres ser mi amigo?»."
+  ]
+ },
+ "when-i-grow-up": {
+  "t": "Cuando sea mayor",
+  "p": [
+   "¿Qué quiero ser cuando sea mayor?",
+   "Cuando sea mayor, quiero ser bailarina y bailar en un escenario.",
+   "Cuando sea mayor, quiero ser bombero y apagar grandes incendios.",
+   "Cuando sea mayor, quiero ser enfermera y curar a la gente enferma.",
+   "Cuando sea mayor, quiero ser músico y tocar en una banda.",
+   "Cuando sea mayor, quiero ser mecánica y arreglar coches y tractores.",
+   "Cuando sea mayor, quiero ser maestro y enseñar a los niños a leer y escribir.",
+   "Cuando sea mayor, quiero ser futbolista y marcar el gol de la victoria.",
+   "Cuando sea mayor, quiero ser astronauta y volar a la luna.",
+   "Cuando sea mayor, quiero ser cocinero y preparar comida para mi familia y mis amigos.",
+   "¡Cuando sea mayor, puedo elegir ser lo que yo quiera!",
+   "¿Y tú qué quieres ser cuando seas mayor?"
+  ]
+ },
+ "grandpas-gold": {
+  "t": "El oro del abuelo",
+  "p": [
+   "Los niños hablaban de sus abuelos.",
+   "Mi abuelo sabe construir una torre hasta el cielo, dijo Jirafa. Una vez construyó un rascacielos para un rey.",
+   "Mi abuelo sabe pescar cualquier cosa del mar, dijo Guepardo. Una vez pescó una ballena y la guardó en su bañera.",
+   "Mi abuelo sabe trepar hasta las nubes, dijo Cabra Montesa. Subió la montaña más alta del mundo en solo cuatro horas.",
+   "Mi abuelo sabe cocinar un banquete, dijo Elefante. Una vez cocinó para la fiesta de cumpleaños de un presidente. Él solito.",
+   "Pues mi abuelo no construye, ni pesca, ni trepa, ni cocina, dijo Mono. ¡Pero tiene oro! Lo esconde en la boca. Y por la noche lo pone en remojo en un vaso de agua.",
+   "¡No es verdad! ¡Sí es verdad! ¡No es verdad! Pues venid a verlo si no me creéis, dijo Mono.",
+   "Así que los niños fueron a ver al abuelo de Mono.",
+   "¿Lo veis?, dijo Mono. Y se los puede quitar.",
+   "¡No puede!, gritaron los animales.",
+   "¡Aaah!, dijo el abuelo Mono. Y hay suficientes…",
+   "… ¡para todos!"
+  ]
+ },
+ "the-best-thing-ever": {
+  "t": "Lo mejor del mundo",
+  "p": [
+   "A Muzi le encanta construir cosas. Sueña con construir lo mejor del mundo.",
+   "Una vez construyó un refugio para sus juguetes. Pero no era lo mejor del mundo.",
+   "Ayer construyó un puente para sus animales. Era algo bueno. Pero no lo mejor…",
+   "Hoy Muzi va a visitar a su abuela. Está triste. Sin sus juguetes, ¿cómo va a construir lo mejor del mundo?",
+   "En la parada del autobús, Muzi se queda asombrado. Ve cosas rojas y cosas azules. Cosas pequeñas y cosas grandes. Cosas nuevas y cosas viejas.",
+   "Muzi tiene una idea nueva para construir lo mejor del mundo.",
+   "En el camino a casa de la abuela, Muzi encuentra muchas cosas. Cosas largas y cosas cortas. Cosas redondas y cosas cuadradas.",
+   "Junto al río, Muzi encuentra más cosas. Cosas blanditas y cosas puntiagudas. Cosas verdes y cosas marrones.",
+   "¡Mira, Muzi! Ya hemos llegado.",
+   "Mientras la abuela hornea para los viajeros hambrientos… Muzi construye.",
+   "Mira, abuela, una casa nueva para ti. ¡Ay, Muzi!, se ríe la abuela. ¡Esto es lo mejor del mundo!",
+   "¡Abuela, abuela!, dice Muzi. El mundo está lleno de juguetes. Mira lo que puedo construir."
+  ]
+ },
+ "hippo-wants-to-dance": {
+  "t": "Hipopótama quiere bailar",
+  "p": [
+   "Hipopótama quiere bailar. Salta arriba y abajo sobre el suelo polvoriento. ¡PUM! ¡PUM!",
+   "—¡Me estás llenando de tierra! —dice Ciempiés, que duerme en la arena—. Vete a bailar a otro sitio.",
+   "Hipopótama quiere bailar. Rueda hasta el río y chapotea con brazos y piernas. ¡PLIC! ¡PLAC!",
+   "—¡Me estás mojando! —dice Martín Pescador, que busca su desayuno—. Vete a bailar a otro sitio.",
+   "Hipopótama quiere bailar. Da vueltas y vueltas en un prado y levanta mucho las piernas. ¡FIUUU! ¡FIUUU!",
+   "—¡Cuidado! ¡Casi me das una patada! —dice Suricato, que está bañando a sus bebés—. Vete a bailar a otro sitio.",
+   "Hipopótama quiere bailar. Se tira a un charco de barro y se desliza sobre su barrigota. ¡CHOF! ¡CHOF!",
+   "—¿Por qué no dejas de bailar? —pregunta Burro, que carga sus cubos—. ¿Por qué no haces algo útil?",
+   "Hipopótama está triste. Está demasiado triste para bailar. Se sienta en una roca y llora. Las lágrimas le ruedan por las mejillas y caen al suelo.",
+   "¡HOP! ¡HOP! Saltamontes oye las lágrimas de Hipopótama. Empieza a bailar alrededor de sus pies. ¡PLOP! ¡PLOP!",
+   "Hipopótama y Saltamontes se ponen a bailar, y los demás animales vienen a mirar…"
+  ]
+ },
+ "lara-the-yellow-ladybird": {
+  "t": "Lara, la mariquita amarilla",
+  "p": [
+   "Lara la mariquita era un bichito especial. A diferencia de sus amigas, tenía las alas de un amarillo brillante.",
+   "A todos les encantaban sus alas amarillas. Cada mañana, Bibi la Mariposa la saludaba. Y Manto la Mantis siempre le decía adiós con la mano.",
+   "Hasta Sesa, la araña gruñona, se alegraba de verla. En el colegio jugaba con muchos amigos.",
+   "Pero Lara quería ser como las otras mariquitas. «Ojalá tuviera las alas rojas como tú, mamá», lloraba.",
+   "Así que un día, para animarla, su mamá le pintó las alas de rojo brillante.",
+   "A la mañana siguiente, nadie saludó a Lara de camino al colegio.",
+   "Y cuando llegó, ninguno de sus amigos le dijo hola.",
+   "Lara se sentó solita. Nadie se fijó en sus alas rojas nuevas. Hasta que la señorita Miya la vio y dijo: «¡Te has pintado tus preciosas alas amarillas!».",
+   "Sus compañeros se quedaron sorprendidos. «¡Tus alas son especiales!». «¡Son únicas!». «¡Son rarísimas!».",
+   "«Lara —dijo la señorita Miya—, tus alas amarillas son lo que te hace ser tú. Como la mancha de Sipho… y las patas de Sally».",
+   "En casa, Lara se dio un baño largo y se frotó hasta que sus alas doradas brillaron. «¡Nunca más me pintaré las alas!», pensó. Bueno, quizás una o dos veces…",
+   "Para probar un poquito de morado… o algo bonito. Pero no para siempre, y solo por diversión."
+  ]
+ },
+ "thatos-birthday-surprise": {
+  "t": "La sorpresa de cumpleaños de Thato",
+  "p": [
+   "Falta una semana para el cumpleaños de Thato. ¡Son siete días enteros!",
+   "Su mamá le dice: «¡Tu regalo de cumpleaños será una GRAN sorpresa!». Thato se pregunta: ¿qué será?",
+   "El lunes Thato piensa: «Quizás me regalen unas alas gigantes para volar alto en el cielo como un pájaro…».",
+   "El martes Thato piensa: «¡Quizás tenga una tarta de cumpleaños tan grande como una casa!».",
+   "El miércoles Thato piensa: «Quizás me regalen un cohete para subir zumbando hasta la luna».",
+   "El jueves Thato piensa: «Quizás me regalen aletas para nadar bajo el agua como un pez».",
+   "El viernes Thato piensa: «¡Quizás me regalen unas botas de fútbol mágicas y marque mil goles!».",
+   "El sábado Thato piensa: «¡Quizás me regalen una llave que abre un cofre lleno de tesoros!».",
+   "El domingo es el cumpleaños de Thato. Mamá sonríe y dice: «¡Ven a ver tu sorpresa!».",
+   "Es el mejor regalo del mundo. ¡Kudzai, el hermano mayor de Thato, ha venido de visita desde la gran ciudad!",
+   "Thato sonríe y sonríe, y su hermano mayor lo levanta por los aires y lo abraza. Kudzai le pregunta: «¿Qué quieres hacer en tu cumpleaños, hermanito?».",
+   "Y Thato sabe exactamente lo que harán durante todo el día."
+  ]
+ },
+ "londi-the-dreaming-girl": {
+  "t": "Londi, la niña que soñaba",
+  "p": [
+   "Londi era una niña que soñaba. Arriba en el cielo, no veía nubes.",
+   "En su lugar, Londi veía gansos que volaban, peces que saltaban y ovejas esponjosas que corrían a casa.",
+   "Una tarde, la abuela salió muy cansada. «¡Londi, deja de soñar! —dijo—. Es hora de ir a buscar agua».",
+   "Londi se levantó y les sonrió a sus pies. «¡Vamos, pies! ¡Ya sabéis el camino!».",
+   "Londi echó a andar hacia el grifo. Saltó por encima de las piedras. Pasó de puntillas junto a la casa de Mamá Neli. Bajó corriendo por el sendero.",
+   "La fila del grifo era larga. «¡Oh, no! —les dijo Londi a sus pies—. Tendremos que esperar. Nos quedamos en la fila. ¡Nada de soñar!».",
+   "¡Oh!, pensó Londi. ¿Qué es eso que brilla allí? ¿Quién habrá perdido un zapato?",
+   "¿Sería de una niña como yo? ¿O de otra cosa…?",
+   "¿Y qué es eso de ahí abajo? ¡Pío, pío!",
+   "¿Y esa sombra tan grande? ¡Ay, ay, es la abuela! «¡Londi, casi se te escapa rodando el cubo!». «Perdón, abuela. Otra vez soñé demasiado lejos».",
+   "Llenaron el cubo juntas. Londi miró cómo el gran sol se escondía detrás de las colinas. «Vamos, mi niña soñadora», dijo la abuela.",
+   "«¡Mira, abuela! ¡Hay un cerdito rosa en el cielo!». «Ay, Londi… Es solo una nube», suspiró la abuela. Londi le dio la mano a la abuela y volvieron juntas a casa muy contentas."
+  ]
+ },
+ "amazing-daisy": {
+  "t": "¡La increíble Daisy!",
+  "p": [
+   "Había una vez, en una pequeña granja cerca de un pequeño pueblo, una pequeña gallina llamada Daisy.",
+   "—Cuando sea mayor, quiero volar alto, alto hasta el cielo —dijo Daisy. Pero las demás gallinas se rieron de ella.",
+   "—Eres muy rara —le dijeron—. Ya no vamos a jugar contigo. —Daisy, todas podemos aletear, pero a las gallinas les cuesta mucho volar —le dijo Mamá.",
+   "Daisy no se rindió. Todos los días practicaba solita, aleteando. Aleteaba y aleteaba, pero no conseguía despegar del suelo.",
+   "Mientras practicaba, se imaginaba volando alto en el cielo y mirando a las gallinas desde arriba. Se imaginaba pasando junto a los gorriones y las golondrinas. «¡Uau! —dirían los pájaros—. ¡Una gallina que vuela!».",
+   "Así que… aleteaba y aleteaba todos los días. Despegaba un poquito del suelo, pero volvía a caer.",
+   "—¡Nunca voy a volar! —le dijo Daisy llorando a Mamá—. Las otras tienen razón. —Daisy, tú eres diferente de las otras gallinas. ¡Ellas no quieren volar, pero tú sí! Tú puedes —le dijo Mamá.",
+   "Al día siguiente, Daisy subió al techo del gallinero y aleteó y aleteó. Voló por el aire y aleteó… y aleteó… y aleteó y…",
+   "¡PUM! Las otras gallinas se rieron a carcajadas. —¡Ja, ja, ja! ¡Te lo dijimos! ¡Las gallinas no vuelan!",
+   "Pero al día siguiente, Daisy subió aún más alto, hasta el tejado de la cabaña redonda. Aleteó y aleteó. Voló por el aire y aleteó… y aleteó… y aleteó y…",
+   "¡Siguió volando! El viento bajo sus alas se hizo más fuerte y voló más y más alto. Los gorriones y las golondrinas dijeron: —¡Increíble! ¡Una gallina que vuela!",
+   "Y las demás gallinas quisieron ser como ella. Le dijeron: —¡Ay, Daisy, eres increíble!"
+  ]
+ },
+ "mrs-penguins-palace": {
+  "t": "El palacio perfecto de la Señora Pingüino",
+  "p": [
+   "—¡Ojalá tuviera una CASA! —dijo la Señora Pingüino—. No me gusta vivir entre basura. —Querida Señora Pingüino —dijo Papá Pingüino—, te construiremos un palacio.",
+   "Así que la familia Pingüino se puso manos a la obra. —La arena me pica —se quejó Sissie. —Las medidas están mal —dijo Boetie. —Tengo hambre —dijo Glotón. La Señora Pingüino suspiró. Era ella quien hacía todo el trabajo.",
+   "Por fin terminaron el castillo. Pero subió la marea y se lo llevó. —Lo intentaremos otra vez —dijo Papá Pingüino.",
+   "—Venid, niños, le construiremos a Mamá una mansión de piedra. Así que la familia Pingüino se puso manos a la obra.",
+   "—Las piedras pesan mucho —se quejó Sissie. —Las medidas están mal —dijo Boetie. —Sigo teniendo hambre —dijo Glotón.",
+   "Por fin la terminaron. Pero se levantó el viento y la derribó. La Señora Pingüino se enfadó. —No pienso trabajar más —dijo.",
+   "—Lo intentaremos otra vez —dijo Papá. —No se me ocurre nada —dijo Sissie—. Es demasiado difícil. —No tenemos cemento —dijo Boetie—. Sin cemento no se puede construir una casa de verdad. —Tengo hambre —dijo Glotón. La Señora Pingüino suspiró. Nunca iba a tener su casa.",
+   "—Mirad todo este desorden —dijo. Entonces a la Señora Pingüino se le ocurrió una idea.",
+   "—Boetie, trae madera —dijo—. Sissie, busca redes. Glotón, recoge plástico. Papá, trae el martillo. Trabajaron todo el día.",
+   "—Estoy cansada —dijo Sissie. —Sigue trabajando —dijo Mamá. —Las medidas están mal —dijo Boetie. —Sigue trabajando —dijo Mamá. —Sigo teniendo hambre —dijo Glotón. —Sigue trabajando —dijo Mamá.",
+   "—Va a quedar maravilloso —dijo Papá. —Lo estáis haciendo muy bien —dijo Mamá. Y trabajaron y trabajaron y trabajaron… y por fin terminaron la casa.",
+   "—Bienvenida a tu palacio —dijo Papá. La Señora Pingüino aplaudió con sus aletas. —Gracias —dijo—. Es el palacio perfecto de la Señora Pingüino."
+  ]
+ },
+ "the-elephant-in-the-room": {
+  "t": "Un elefante en mi cuarto",
+  "p": [
+   "Una mañana, Lindi encontró un elefante en su cuarto. «¡Mirad! —gritó—. ¡Hay un elefante en mi cuarto!». «No, no lo hay —le respondió su madre—. Los elefantes no viven en las casas. Eso lo sabe todo el mundo». El elefante bostezó.",
+   "En el desayuno, el papá de Lindi le pidió que le pasara la leche. «No puedo —dijo Lindi—. Se la ha bebido toda el elefante». «No hay ningún elefante —dijo su papá—. Los elefantes no viven en la ciudad. Eso lo sabe todo el mundo». El elefante eructó.",
+   "En el colegio, la maestra refunfuñó: «¿Qué le pasa a esta pizarra? ¡Está toda arrugada!». «No es la pizarra. ¡Es mi elefante!», dijo Lindi. «En el colegio no hay elefantes —dijo la maestra—. Eso lo sabe todo el mundo». El elefante se comió los bocadillos de la maestra.",
+   "En el recreo, el elefante siguió a Lindi al patio. Sin querer, tiró los columpios. «¡Vete! —dijo Lindi—. ¡No eres de verdad y no deberías estar aquí! ¡Eso lo sabe todo el mundo!». El elefante agachó las orejas. Se marchó secándose los ojos con la trompa.",
+   "Después del colegio, Lindi no veía al elefante por ninguna parte. «¡Elefante! —llamó—. ¿Dónde estás?».",
+   "Lindi volvió a casa sin él. Se sentía sola. Así que salió, se sentó en los escalones y esperó. Y esperó. Y esperó.",
+   "Y entonces… vio una trompa. Y unos colmillos. Y unas orejas. ¡El elefante venía por la calle!",
+   "Corrió a abrazarlo. «Lo siento —le dijo—. ¡No lo decía en serio! Sé que eres de verdad. Eres mi elefante».",
+   "El elefante la levantó, la subió a su lomo y ella paseó calle abajo. Saludó a sus vecinos. «¡Hola, señor Verde! ¡Hola, señora Verde!». «¡Mira a Lindi! —dijo el señor Verde—. ¿Cómo ha subido tan alto? ¡A lo mejor ha crecido!». «No digas tonterías —dijo la señora Verde—. Las niñas no crecen tanto. Eso lo sabe todo el mundo».",
+   "El elefante llevó a Lindi al lago, y ella se deslizó por su trompa como si fuera un tobogán. «¡Yupiii!», gritó. Jugaron toda la tarde, riendo, chapoteando y echándose agua.",
+   "Esa noche, el elefante la arropó en la cama. «Buenas noches, Elefante —dijo Lindi—. Gracias por un día tan bonito». Él le acarició la cabeza y se acurrucó a dormir junto a su ventana.",
+   "«Los elefantes son los mejores amigos del mundo», se dijo Lindi. «Nadie lo sabe, solo mi elefante y yo»."
+  ]
+ }
+}

@@ -4,8 +4,9 @@ import blocked from './blocked-words.json';
 /**
  * Shared-reading library: openly licensed picture books (CC BY 4.0 or public
  * domain) from African Storybook, Pratham Books / StoryWeaver and the Global
- * Digital Library, imported by scripts/import-open-library.mjs and
- * scripts/import-gdl.mjs (D-041).
+ * Digital Library, Global Storybooks and Book Dash, imported by
+ * scripts/import-open-library.mjs, scripts/import-gdl.mjs and
+ * scripts/import-bookdash.mjs (D-041, D-051).
  *
  * These books are NOT decodable: they are read *to* or *with* the child
  * ("On lit ensemble"), never used to assess decoding. Each one carries its
@@ -14,7 +15,7 @@ import blocked from './blocked-words.json';
  * works without them.
  */
 
-export type OpenSource = 'asp' | 'pb' | 'gpb' | 'gdl';
+export type OpenSource = 'asp' | 'pb' | 'gpb' | 'gdl' | 'sbc' | 'bd';
 export interface OpenBook {
   id: string;
   src: OpenSource;
@@ -22,12 +23,14 @@ export interface OpenBook {
   n: string;
   t: string;
   p: string[];
-  /** GDL only: picture file name inside the ePUB for each page. */
+  /** GDL: picture file name inside the ePUB for each page. Book Dash: image file for each page. */
   im?: string[];
+  /** Book Dash: a description of each page's picture (for screen readers). */
+  alt?: string[];
   lv: 1 | 2 | 3 | 4;
   w: number;
-  img: 'pages' | 'cover' | 'none' | 'epub';
-  by: { text: string; ill: string; tr?: string; lic: 'CC-BY-4.0' | 'PD'; pub?: string; link?: string };
+  img: 'pages' | 'cover' | 'none' | 'epub' | 'files';
+  by: { text: string; ill: string; tr?: string; lic: 'CC-BY-4.0' | 'CC-BY-3.0' | 'PD'; pub?: string; link?: string };
   /** Adapted (translated) by the LEON team from the source book. */
   ad?: boolean;
 }
@@ -42,10 +45,11 @@ export function openBooks(locale: Locale): OpenBook[] {
   const hit = cache.get(lang);
   if (hit) return hit;
   let books: OpenBook[] = [];
-  if (lang === 'en') books = [...require('../../content/open-library/en.json'), ...require('../../content/open-library/gdl-en.json')];
-  else if (lang === 'fr') books = [...require('../../content/open-library/fr.json'), ...require('../../content/open-library/gdl-fr.json')];
-  else if (lang === 'pt') books = [...require('../../content/open-library/pt.json'), ...require('../../content/open-library/gdl-pt.json')];
-  else books = require('../../content/open-library/es.json');
+  // Book Dash first: when a title exists twice, its copy has every page's picture and a description of it.
+  if (lang === 'en') books = [...require('../../content/open-library/bd-en.json'), ...require('../../content/open-library/en.json'), ...require('../../content/open-library/gdl-en.json')];
+  else if (lang === 'fr') books = [...require('../../content/open-library/bd-fr.json'), ...require('../../content/open-library/fr.json'), ...require('../../content/open-library/gdl-fr.json')];
+  else if (lang === 'pt') books = [...require('../../content/open-library/pt.json'), ...require('../../content/open-library/gdl-pt.json'), ...require('../../content/open-library/bd-pt.json')];
+  else books = [...require('../../content/open-library/es.json'), ...require('../../content/open-library/bd-es.json')];
   // Many GDL books are African Storybook titles too: keep the first copy (the one with page pictures).
   const seen = new Set<string>();
   const key = (b: OpenBook) => norm(b.t).replace(/[^\p{L}]/gu, '');
@@ -72,7 +76,7 @@ export function screenText(lang: Lang, text: string): string | undefined {
   return list.find((w) => (w.includes(' ') ? t.includes(w) : toks.has(w)));
 }
 
-const BANK: Record<Exclude<OpenSource, 'gdl'>, string> = { asp: 'asp-imagebank', pb: 'pb-imagebank', gpb: 'pb-imagebank' };
+const BANK: Record<'asp' | 'pb' | 'gpb' | 'sbc', string> = { asp: 'asp-imagebank/master/medium', pb: 'pb-imagebank/master/medium', gpb: 'pb-imagebank/master/medium', sbc: 'gsn-imagebank/master' };
 const two = (i: number) => String(i).padStart(2, '0');
 
 /** Where a page's picture comes from. Page index is 0-based; -1 = cover. */
@@ -82,18 +86,24 @@ export function pictureFor(book: OpenBook, page: number): PictureSource {
     const file = page < 0 ? book.im?.find(Boolean) : book.im?.[page];
     return file ? { kind: 'epub', epub: epubUrl(book), file } : null;
   }
-  if (book.img === 'none' || book.src === 'gdl') return null;
+  if (book.img === 'files') {
+    const file = page < 0 ? 'cover.jpg' : book.im?.[page];
+    return file ? { kind: 'url', url: `https://raw.githubusercontent.com/bookdash/bookdash-books/gh-pages/${book.n}/${book.ad ? 'en' : book.id.split('-')[1]}/images/${file}` } : null;
+  }
+  if (book.img === 'none' || book.src === 'gdl' || book.src === 'bd') return null;
   const bank = BANK[book.src];
   const img = page < 0 || book.img === 'cover' ? 1 : page + 2;
-  return { kind: 'url', url: `https://raw.githubusercontent.com/global-asp/${bank}/master/medium/${book.n}/${two(img)}.jpg` };
+  return { kind: 'url', url: `https://raw.githubusercontent.com/global-asp/${bank}/${book.n}/${two(img)}.jpg` };
 }
 export const epubUrl = (book: OpenBook) => `https://content.digitallibrary.io/wp-json/epub-generator/v1/book/${book.n}`;
 
 export function sourceName(book: OpenBook): string {
-  return { asp: 'African Storybook', pb: 'Pratham Books · StoryWeaver', gpb: 'Pratham Books · Global ASP', gdl: book.by.pub ? `${book.by.pub} · Global Digital Library` : 'Global Digital Library' }[book.src];
+  return { asp: 'African Storybook', pb: 'Pratham Books · StoryWeaver', gpb: 'Pratham Books · Global ASP', sbc: 'African Storybook · Global Storybooks', bd: 'Book Dash', gdl: book.by.pub ? `${book.by.pub} · Global Digital Library` : 'Global Digital Library' }[book.src];
 }
 export function sourceLink(book: OpenBook): string {
   if (book.src === 'gdl') return book.by.link ?? 'https://digitallibrary.io';
+  if (book.src === 'bd') return 'https://bookdash.org';
+  if (book.src === 'sbc') return 'https://globalstorybooks.net';
   return book.src === 'asp' ? 'https://africanstorybook.org' : 'https://storyweaver.org.in';
 }
 
@@ -104,7 +114,7 @@ export function attribution(book: OpenBook, locale: Locale): string {
     book.by.text && `${T({ en: 'Story', fr: 'Texte', es: 'Texto', pt: 'Texto' })}: ${book.by.text}`,
     book.by.ill && `${T({ en: 'Pictures', fr: 'Illustrations', es: 'Ilustraciones', pt: 'Ilustrações' })}: ${book.by.ill}`,
     book.by.tr && `${T({ en: 'Translation', fr: 'Traduction', es: 'Traducción', pt: 'Tradução' })}: ${book.by.tr}`,
-    `${sourceName(book)} — ${book.by.lic === 'PD' ? T({ en: 'public domain', fr: 'domaine public', es: 'dominio público', pt: 'domínio público' }) : 'CC BY 4.0'}`,
+    `${sourceName(book)} — ${book.by.lic === 'PD' ? T({ en: 'public domain', fr: 'domaine public', es: 'dominio público', pt: 'domínio público' }) : book.by.lic === 'CC-BY-3.0' ? 'CC BY 3.0' : 'CC BY 4.0'}`,
   ].filter(Boolean);
   if (book.ad) parts.push(T({ en: 'Adapted by LEON from the original book.', fr: 'Adapté par LEON à partir du livre original.', es: 'Adaptado por LEON a partir del libro original.', pt: 'Adaptado pelo LEON a partir do livro original.' }));
   return parts.join(' · ');

@@ -36,7 +36,21 @@ function BookPicture({ book, page, size, allowed }: { book: OpenBook; page: numb
         <StepIcon kind="reading" size={Math.round(size * 0.4)} color="#8A63D2" />
       </View>
     );
-  return <Image source={{ uri }} onError={() => setFailedKey(key)} style={{ width: size, height: size * 0.75, borderRadius: radius.m }} resizeMode="contain" accessibilityIgnoresInvertColors />;
+  // Book Dash pages carry a description of the picture: screen readers read it; others stay decorative.
+  const alt = page >= 0 ? book.alt?.[page] : undefined;
+  return (
+    <Image
+      source={{ uri }}
+      onError={() => setFailedKey(key)}
+      style={{ width: size, height: size * 0.75, borderRadius: radius.m }}
+      resizeMode="contain"
+      accessibilityIgnoresInvertColors
+      accessible={!!alt}
+      accessibilityRole={alt ? 'image' : undefined}
+      accessibilityLabel={alt}
+      alt={alt ?? ''}
+    />
+  );
 }
 
 export function OpenReader({ book, onClose }: { book: OpenBook; onClose: () => void }) {
