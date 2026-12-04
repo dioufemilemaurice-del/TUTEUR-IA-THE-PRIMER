@@ -29,6 +29,7 @@ No ads, no behavioural tracking, no third-party analytics SDKs, no external link
 "Delete everything" removes every `leon/` key; the E2E test verifies that none remain. Deleting one child removes only that child.
 
 ## Known gaps (tracked in RELEASE_CHECKLIST)
-- On-device data is not encrypted at rest (AsyncStorage). A production build should use encrypted storage for the household record.
+- On phones, every `leon/` record is encrypted at rest (AES-256-GCM, device key in Keychain/Keystore, Android backup off; D-052). The **web** build has no secure key store: its records stay in the browser's storage in plain text, and the privacy notice says so.
 - The parent gate deters children but is not identity verification. COPPA "verifiable parental consent" requires an approved method.
-- There is no server-side account system yet, so there is nothing to breach server-side, but also no cross-device sync.
+- Family sync and school classes exist on the gateway (D-023), end-to-end encrypted for family data; the gateway still has to be deployed and reviewed before real use.
+- Store receipts are verified on the gateway (D-053) only once the publisher supplies Apple root certificates, the App Apple ID and a Play service account; until then the device's own store answer is trusted.

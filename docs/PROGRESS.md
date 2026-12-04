@@ -1,5 +1,14 @@
 # Progress
 
+## 2026-12-04 — phase 12: content where the others get it, encryption, receipts (v0.9.0)
+**Done**
+- **Books** (D-051): Storybooks Canada human translations (es/fr/pt), Book Dash (30 English, 2 French originals, every page illustrated, picture descriptions read by screen readers), LEON adaptations of Book Dash books into Spanish (22), Portuguese (22) and French (20). Shared-reading shelf ≈ 780 books: en 483, fr 137, es 76 (was 47), pt 86 (was 64).
+- **Encrypted storage on phones** (D-052): AES-256-GCM per record, device key in Keychain/Keystore, migration of old plain records, Android backup off.
+- **Receipt verification** (D-053): gateway `/v1/purchases/verify` for App Store and Google Play, used by the app on purchase and restore when a gateway is set.
+- Privacy policy, safety gaps, release checklist and NEEDS updated.
+
+**Still needs people or money**: StoryWeaver account / API key; native-speaker review of the adaptations; Apple root certificates, App Apple ID and Play service account on a deployed gateway; plus the earlier list.
+
 ## 2026-12-04 — phase 11: Duolingo-style start and LEON Plus (v0.8.0)
 **Done**
 - **New start** (D-050): welcome with "Get started" / "I already have a family account"; a 12-step setup where Leon asks one question per screen (language, how you heard, why, gate, privacy, child, level, first subject, daily goal, personalised path, reminder, hand-off); "just starting" skips placement; after the first lesson the child hands the phone back and the grown-up sees honest first results and where progress is kept.

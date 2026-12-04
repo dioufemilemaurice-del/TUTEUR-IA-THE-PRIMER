@@ -13,7 +13,7 @@ Sources read on 2026-12-03: Apple App Review Guidelines 1.3, 2.3.8, 5.1.1, 5.1.4
 | "For Kids" / "For Children" wording only in the Kids Category (2.3.8) | ✅ The listing avoids those words. |
 | Age bands | 👤 Choose "5 and under" and "6–8". |
 | Purpose strings for mic and speech | ✅ In `app.json` (they say audio stays on the device unless a parent turns on cloud scoring). |
-| Export compliance | ✅ `ITSAppUsesNonExemptEncryption: false`. |
+| Export compliance | `ITSAppUsesNonExemptEncryption: false` set. 👤 Re-check with the App Store Connect questionnaire now that records are encrypted on the device (standard AES-GCM, data protection only). |
 
 ## Google Play — Families
 | Requirement | LEON |
@@ -31,7 +31,7 @@ Sources read on 2026-12-03: Apple App Review Guidelines 1.3, 2.3.8, 5.1.1, 5.1.4
 
 ## Still open before a public release
 - 👤 Legal review; publisher name and contact in the policy.
-- Encrypted on-device storage for the household record (see docs/SAFETY_AND_PRIVACY.md).
+- ✅ Encrypted on-device storage on phones (D-052). 👤 Confirm the export-compliance answer: LEON uses standard AES-GCM (open-source library) to protect the user's own data on the device and in family sync; Apple's questionnaire and French export rules should be checked before submission.
 - Real device testing on iPhone and Android. The APK has not run on a device yet: there is no emulator in the build environment.
 - 👤 Create the LEON Plus subscription products (D-049, NEEDS_PEOPLE_OR_MONEY #14) and add receipt verification on the gateway. Apple: the Kids Category allows IAP behind a parental gate; include the auto-renew disclosure (done on the paywall) and a terms link.
 - Check the `com.android.vending.BILLING` permission in the APK (added by expo-iap) is declared in the Play listing.
