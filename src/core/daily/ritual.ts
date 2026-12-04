@@ -1,3 +1,4 @@
+import { generatedBooks } from '../curriculum/generated-books';
 import { STORIES, type Story } from '../curriculum/content';
 import { chooseNextSkill, reviewCandidates } from '../curriculum/engine';
 import { getSkill, hasSkill } from '../curriculum/skills';
@@ -53,7 +54,12 @@ export function storyOfTheDay(m: LearnerMemory): Story | null {
     const st = m.skills[s.requires];
     return s.locale === m.profile.locale && !s.id.startsWith('ai-') && !!st && (st.status === 'mastered' || st.status === 'review-due' || (st.independentCorrect >= 1 && st.pKnown >= 0.5));
   };
-  return STORIES.find((s) => ok(s) && !read.has(s.id)) ?? STORIES.find((s) => ok(s)) ?? null;
+  const hand = STORIES.find((s) => ok(s) && !read.has(s.id));
+  if (hand) return hand;
+  // Then a generated practice book from the newest unit the child can read (D-042).
+  const gen = generatedBooks(m.profile.locale).filter(ok);
+  for (let i = gen.length - 1; i >= 0; i--) if (!read.has(gen[i]!.id)) return gen[i]!;
+  return STORIES.find((s) => ok(s)) ?? gen[gen.length - 1] ?? null;
 }
 
 /** Games that need no letter knowledge, rotated by day. */

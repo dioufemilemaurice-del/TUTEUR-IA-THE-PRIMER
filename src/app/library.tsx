@@ -6,6 +6,8 @@ import { dailyPlan } from '@/core/daily/ritual';
 import { STORIES, type PictureId, type Story } from '@/core/curriculum/content';
 import { comprehensionSkillFor, SKILLS } from '@/core/curriculum/skills';
 import { matchPageReading, type PageReading } from '@/core/agent/assessment';
+import { pageFromScores } from '@/core/agent/pronunciation';
+import { cloudSpeechOn, useCloudRead } from '@/services/cloudSpeech';
 import { STORY_THEMES, storySkillFor, type StoryTheme } from '@/core/curriculum/story-check';
 import { tr } from '@/core/types';
 import { stickersFromEpisodes } from '@/core/rewards/stickers';
@@ -16,6 +18,10 @@ import { store, useLeon } from '@/state/LeonContext';
 import { Button, ChoiceCard, Screen, Squish } from '@/ui/components';
 import { ILLUSTRATED, Picture } from '@/ui/illustrations';
 import { NavBar } from '@/ui/NavBar';
+import { OpenReader, OpenShelf } from '@/ui/OpenLibrary';
+import { openBookById, type OpenBook } from '@/core/library/open-books';
+import { decodableById } from '@/core/curriculum/books';
+import { generatedBooks } from '@/core/curriculum/generated-books';
 import { goHome } from '@/ui/navigation';
 import { Sticker, tiltFor } from '@/ui/stickers';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
@@ -34,7 +40,9 @@ function lookBack(story: Story): string {
 function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
   const { learner, saveLearner, household, track } = useLeon();
   // Same rule as lessons: the microphone is used only with the grown-up's consent.
-  const canListen = !!household.consent?.voiceProcessing && speechInputAvailable();
+  const cloudOn = cloudSpeechOn(household);
+  const cloudRead = useCloudRead(cloudOn ? household.settings.serverUrl : undefined);
+  const canListen = !!household.consent?.voiceProcessing && (speechInputAvailable() || cloudOn);
   const [page, setPage] = useState(0);
   const [word, setWord] = useState(-1);
   const [asking, setAsking] = useState(false);
@@ -80,6 +88,17 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
     setReading(null);
     setNote(null);
     setListening(true);
+    if (cloudOn) {
+      const scored = await cloudRead(locale, story.pages[page]!.text, Math.min(12000, 2500 + words.length * 700));
+      if (scored.kind === 'scored') {
+        setListening(false);
+        const r = pageFromScores(story.pages[page]!.text, scored.words);
+        setReading(r);
+        const msg = r.outcome === 'read' ? T({ en: 'You read the whole page! Great reading.', fr: 'Tu as lu toute la page ! Bravo.', es: '¡Leíste toda la página! Muy bien.', pt: 'Você leu a página toda! Muito bem.' }) : T({ en: 'Nice reading! The green words are the ones I heard clearly.', fr: 'Belle lecture ! Les mots verts sont ceux que j’ai bien entendus.', es: '¡Buena lectura! Las palabras verdes son las que oí bien.', pt: 'Boa leitura! As palavras verdes são as que eu ouvi bem.' });
+        setNote(msg);
+        return speak(msg, { locale, voice: learner!.identity.voice });
+      }
+    }
     const res = await listenOnce(locale, 12000, words).promise;
     setListening(false);
     if (res.kind === 'unavailable' || res.kind === 'denied') {
@@ -209,9 +228,12 @@ function NewStory({ onStory }: { onStory: (s: Story) => void }) {
 
 export default function Library() {
   const { learner } = useLeon();
-  const params = useLocalSearchParams<{ story?: string }>();
+  const params = useLocalSearchParams<{ story?: string; shelf?: string }>();
   // Opened from "Today with Leon": go straight to the book of the day.
-  const [open, setOpen] = useState<Story | null>(() => STORIES.find((s) => s.id === params.story) ?? null);
+  const [open, setOpen] = useState<Story | null>(() => decodableById(params.story));
+  const [genShown, setGenShown] = useState(8);
+  const [openShared, setOpenShared] = useState<OpenBook | null>(() => (params.story ? (openBookById(params.story) ?? null) : null));
+  const [shelf, setShelf] = useState<'decodable' | 'together'>(params.shelf === 'together' ? 'together' : 'decodable');
   if (!learner) return <Redirect href="/welcome" />;
   const locale = learner.profile.locale;
   const isUnlocked = (s: Story) => {
@@ -225,7 +247,18 @@ export default function Library() {
   const lockedBooks = all.filter((s) => !isUnlocked(s)).sort((a, b) => order(a) - order(b));
   const stories = [...unlockedBooks, ...lockedBooks.slice(0, 4)];
   const moreLocked = lockedBooks.length - 4;
+  // Generated practice books (D-042): newest readable unit first.
+  const practice = generatedBooks(locale).filter(isUnlocked).reverse();
+  const readIds = new Set(learner.storiesRead ?? []);
   const stickers = stickersFromEpisodes(learner.episodes, ILLUSTRATED);
+  if (openShared) {
+    return (
+      <Screen tint={colors.skyHigh}>
+        <OpenReader book={openShared} onClose={() => (params.story ? goHome() : setOpenShared(null))} />
+      </Screen>
+    );
+  }
+  const mastered = Object.entries(learner.skills).filter(([id, st]) => id.includes('.dec.') && (st.status === 'mastered' || st.status === 'review-due')).length;
   if (open) {
     return (
       <Screen tint={colors.skyHigh}>
@@ -237,6 +270,18 @@ export default function Library() {
     <Screen tint={colors.skyHigh}>
       <ScrollView contentContainerStyle={{ padding: space.l, gap: space.m }}>
         <Text style={styles.h1}>{t(locale, 'myLibrary')}</Text>
+        <View style={styles.tabs} accessibilityRole="tablist">
+          <Squish onPress={() => setShelf('decodable')} selected={shelf === 'decodable'} label="decodable" testID="tab-decodable" style={[styles.tab, shelf === 'decodable' && styles.tabOn]}>
+            <Text style={[styles.tabText, shelf === 'decodable' && { color: '#FFFFFF' }]}>{tr(locale, { en: 'I read', fr: 'Je lis', es: 'Yo leo', pt: 'Eu leio' })}</Text>
+          </Squish>
+          <Squish onPress={() => setShelf('together')} selected={shelf === 'together'} label="together" testID="tab-together" style={[styles.tab, shelf === 'together' && styles.tabOn]}>
+            <Text style={[styles.tabText, shelf === 'together' && { color: '#FFFFFF' }]}>{tr(locale, { en: 'We read together', fr: 'On lit ensemble', es: 'Leemos juntos', pt: 'Lemos juntos' })}</Text>
+          </Squish>
+        </View>
+        {shelf === 'together' ? (
+          <OpenShelf locale={locale} onOpen={setOpenShared} mastered={mastered} />
+        ) : (
+        <>
         <NewStory onStory={setOpen} />
         <View style={styles.shelf}>
           {stories.map((s) => {
@@ -254,6 +299,26 @@ export default function Library() {
           <Text style={styles.bookSub} testID="more-books">
             {tr(locale, { en: `+ ${moreLocked} more books wake up as you learn`, fr: `+ ${moreLocked} autres livres se réveillent quand tu apprends`, es: `+ ${moreLocked} libros más despiertan mientras aprendes`, pt: `+ ${moreLocked} livros a mais acordam enquanto você aprende` })}
           </Text>
+        )}
+        <Text style={styles.h2} testID="practice-books">{tr(locale, { en: 'Little books to practise', fr: 'Petits livres pour s’entraîner', es: 'Libritos para practicar', pt: 'Livrinhos para praticar' })}</Text>
+        {practice.length === 0 ? (
+          <Text style={styles.bookSub}>{tr(locale, { en: 'They appear as you learn more letters: hundreds are waiting.', fr: 'Ils apparaissent quand tu apprends des lettres : des centaines t’attendent.', es: 'Aparecen cuando aprendes más letras: te esperan cientos.', pt: 'Eles aparecem quando você aprende mais letras: centenas esperam por você.' })}</Text>
+        ) : (
+          <>
+            <Text style={styles.bookSub}>{tr(locale, { en: `${practice.length} books with only the letters you know`, fr: `${practice.length} livres avec seulement les lettres que tu connais`, es: `${practice.length} libros solo con las letras que conoces`, pt: `${practice.length} livros só com as letras que você conhece` })}</Text>
+            <View style={styles.shelf}>
+              {practice.slice(0, genShown).map((s) => (
+                <Squish key={s.id} onPress={() => setOpen(s)} label={s.title} testID={`book-${s.id}`} style={[styles.book, shadow.card, { borderLeftColor: colors.meadowDeep }]}>
+                  <Picture id={s.pages[0]!.picture} size={72} />
+                  <Text style={styles.bookTitle}>{s.title}</Text>
+                  <Text style={styles.bookSub}>{readIds.has(s.id) ? '✓ ' : ''}{s.pages.length} pages</Text>
+                </Squish>
+              ))}
+            </View>
+            {practice.length > genShown && <Button title={tr(locale, { en: 'More books', fr: 'Plus de livres', es: 'Más libros', pt: 'Mais livros' }) + ` (${practice.length - genShown})`} kind="secondary" onPress={() => setGenShown(genShown + 12)} testID="more-practice" />}
+          </>
+        )}
+        </>
         )}
 
         <Text style={styles.h2} testID="sticker-album">{t(locale, 'myStickers')}</Text>
@@ -283,6 +348,10 @@ const styles = StyleSheet.create({
   aiBadge: { alignSelf: 'center', fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.inkSoft, backgroundColor: '#FFF6E0', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
   h2: { fontFamily: fonts.display, fontSize: 24, color: colors.ink, marginTop: space.m },
   album: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m, padding: space.m, borderRadius: radius.l, backgroundColor: '#FFF6E0', borderWidth: 2, borderColor: '#F3DDAA', borderStyle: 'dashed' },
+  tabs: { flexDirection: 'row', gap: space.s, backgroundColor: colors.paper, borderRadius: radius.pill, padding: 4, alignSelf: 'flex-start' },
+  tab: { paddingHorizontal: space.l, minHeight: 48, justifyContent: 'center', borderRadius: radius.pill },
+  tabOn: { backgroundColor: colors.consonant },
+  tabText: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.ink },
   shelf: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m },
   book: { width: 160, padding: space.m, borderRadius: radius.l, backgroundColor: colors.paper, alignItems: 'center', gap: 4, borderLeftWidth: 10, borderLeftColor: colors.coral },
   bookTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.ink, textAlign: 'center' },

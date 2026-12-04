@@ -2,6 +2,8 @@ import { AccountStore } from './accounts';
 import { AnthropicChooser } from './anthropic';
 import { createGateway, RateLimiter } from './gateway';
 import { AnthropicStoryWriter } from './story';
+import { DEFAULT_TTS, ElevenLabsTts } from './tts';
+import { AzurePronunciation } from './assess';
 
 /**
  * Environment:
@@ -10,6 +12,10 @@ import { AnthropicStoryWriter } from './story';
  *   LEON_ALLOWED_ORIGINS   comma-separated web origins allowed to call (native apps send no Origin)
  *   LEON_RATE_PER_MIN      default 30 requests per client IP per minute
  *   LEON_ACCOUNTS          'memory' enables families/sync/schools with an in-memory store (dev only)
+ *   ELEVENLABS_API_KEY     optional — enables GET /v1/tts (natural voice for book pages); server-side only
+ *   LEON_TTS_VOICE_EN/FR/ES/PT  ElevenLabs voice ids the publisher is licensed to use
+ *   LEON_TTS_MODEL         default eleven_multilingual_v2
+ *   AZURE_SPEECH_KEY, AZURE_SPEECH_REGION  optional — enables POST /v1/assess (children's read-aloud scoring); needs ffmpeg on PATH
  */
 if (!process.env.ANTHROPIC_API_KEY) {
   console.error('ANTHROPIC_API_KEY is not set. The gateway refuses to start without a server-side key.');
@@ -25,5 +31,12 @@ const server = createGateway({
   storyWriter: new AnthropicStoryWriter(),
   // In-memory: restarts lose families and classes. Replace with a database before real use.
   accounts: process.env.LEON_ACCOUNTS === 'memory' ? new AccountStore() : undefined,
+  tts: process.env.ELEVENLABS_API_KEY
+    ? new ElevenLabsTts(process.env.ELEVENLABS_API_KEY, {
+        model: process.env.LEON_TTS_MODEL ?? DEFAULT_TTS.model,
+        voices: { 'en-US': process.env.LEON_TTS_VOICE_EN ?? '', 'fr-FR': process.env.LEON_TTS_VOICE_FR ?? '', 'es-ES': process.env.LEON_TTS_VOICE_ES ?? '', 'pt-BR': process.env.LEON_TTS_VOICE_PT ?? '' },
+      })
+    : undefined,
+  assess: process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION ? new AzurePronunciation(process.env.AZURE_SPEECH_KEY, process.env.AZURE_SPEECH_REGION) : undefined,
 });
 server.listen(port, () => console.log(`LEON gateway listening on :${port} (origins: ${allowedOrigins.join(', ') || 'none'})`));

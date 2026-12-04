@@ -1,4 +1,5 @@
 import { tr } from '../types';
+import { assessScoredWord, type ScoredWord } from './pronunciation';
 import { validateModelActions, type CanvasAction } from '../canvas/actions';
 import { chooseNextSkill } from '../curriculum/engine';
 import { getSkill } from '../curriculum/skills';
@@ -26,6 +27,8 @@ export type LearnerResponse =
   | { kind: 'choice'; choiceId: string }
   | { kind: 'speech'; hypotheses: SpeechHypothesis[] }
   | { kind: 'speech-unavailable' }
+  /** Per-word pronunciation scores from the consented cloud path (D-044); judged here, not by the vendor. */
+  | { kind: 'speech-scored'; words: ScoredWord[]; confidence: number }
   /** A grown-up sitting with the child judged the read-aloud (Reading.com-style co-play). */
   | { kind: 'grown-up'; readRight: boolean };
 
@@ -201,6 +204,10 @@ export class LessonSession {
       const res = assessSpokenWord(item.speech?.word ?? item.answer, clean);
       outcome = res.outcome;
       captureConfidence = Math.max(0, ...clean.map((h) => h.confidence));
+    } else if (response.kind === 'speech-scored') {
+      modality = 'speech';
+      outcome = assessScoredWord(item.speech?.word ?? item.answer, response.words, response.confidence).outcome;
+      captureConfidence = Math.max(0, Math.min(1, response.confidence));
     } else if (response.kind === 'grown-up') {
       modality = 'parent-report';
       outcome = response.readRight ? 'correct' : 'incorrect';

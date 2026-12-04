@@ -1,0 +1,6 @@
+{
+  "_note": "ElevenLabs voice id per language. Pick voices the publisher is licensed to use commercially (ElevenLabs paid plan), warm and clear for 4–7-year-olds; get a native speaker to approve each. Empty = not rendered.",
+  "model": "eleven_multilingual_v2",
+  "voices": { "en-US": "", "fr-FR": "", "es-ES": "", "pt-BR": "" },
+  "settings": { "stability": 0.55, "similarity_boost": 0.75, "speed": 0.9 }
+}

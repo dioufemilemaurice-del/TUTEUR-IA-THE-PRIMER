@@ -30,6 +30,11 @@ const DEFS: Def[] = [
   { id: 'math.skip.twos', stage: 24, pre: ['math.next.to20'], title: { en: 'Count by twos', fr: 'Compter de 2 en 2', es: 'Contar de 2 en 2', pt: 'Contar de 2 em 2' }, strategies: ['number-path'] },
   { id: 'math.skip.fives', stage: 25, pre: ['math.skip.twos', 'math.skip.tens'], title: { en: 'Count by fives', fr: 'Compter de 5 en 5', es: 'Contar de 5 en 5', pt: 'Contar de 5 em 5' }, strategies: ['number-path'] },
   { id: 'math.sub.within20', stage: 26, pre: ['math.sub.within10', 'math.add.within20'], title: { en: 'Take away within 20', fr: 'Enlever jusqu’à 20', es: 'Restar hasta 20', pt: 'Tirar até 20' }, strategies: ['number-path'] },
+  // Grade 2 / CE1 / 2.º primaria / 2.º ano (D-045).
+  { id: 'math.add.within100', stage: 27, pre: ['math.add.tens', 'math.add.within20'], title: { en: 'Add within 100', fr: 'Additionner jusqu’à 100', es: 'Sumar hasta 100', pt: 'Somar até 100' }, strategies: ['count-on', 'number-line-hops'] },
+  { id: 'math.sub.within100', stage: 28, pre: ['math.add.within100', 'math.sub.within20'], title: { en: 'Take away within 100', fr: 'Soustraire jusqu’à 100', es: 'Restar hasta 100', pt: 'Subtrair até 100' }, strategies: ['number-path'] },
+  { id: 'math.add.2digit', stage: 29, pre: ['math.add.within100'], title: { en: 'Add two 2-digit numbers', fr: 'Additionner deux nombres à 2 chiffres', es: 'Sumar dos números de 2 cifras', pt: 'Somar dois números de 2 algarismos' }, strategies: ['count-on', 'number-line-hops'] },
+  { id: 'math.groups', stage: 30, pre: ['math.skip.twos', 'math.skip.fives', 'math.doubles.to10'], title: { en: 'Equal groups (first multiplication)', fr: 'Groupes égaux (vers la multiplication)', es: 'Grupos iguales (hacia la multiplicación)', pt: 'Grupos iguais (rumo à multiplicação)' }, strategies: ['touch-each-once', 'number-path'] },
 ];
 
 export const MATH_SKILLS: SkillDefinition[] = DEFS.map((d) => ({
@@ -275,6 +280,57 @@ export function generateMathItem(skillId: string, locale: Locale, rnd: () => num
         choices: around(a - b, rnd, 0, 20, [1, -1, 2]),
         answer: `n${a - b}`,
         target: { kind: 'sub', a, b },
+      };
+    }
+    case 'math.add.within100': {
+      // A 2-digit number plus a 1-digit number; regrouping half of the time.
+      const a = R(rnd, 11, 89);
+      const b = R(rnd, 1, 9);
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${a} + ${b} = ?`, fr: `${a} + ${b} = ?`, es: `${a} + ${b} = ?`, pt: `${a} + ${b} = ?` }),
+        choices: around(a + b, rnd, 0, 100, [1, -1, 10, -10]),
+        answer: `n${a + b}`,
+        target: { kind: 'add', a, b },
+      };
+    }
+    case 'math.sub.within100': {
+      const a = R(rnd, 21, 99);
+      const b = rnd() < 0.5 ? R(rnd, 1, 9) : 10 * R(rnd, 1, Math.floor(a / 10) - 1);
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${a} − ${b} = ?`, fr: `${a} − ${b} = ?`, es: `${a} − ${b} = ?`, pt: `${a} − ${b} = ?` }),
+        choices: around(a - b, rnd, 0, 100, [1, -1, 10, -10]),
+        answer: `n${a - b}`,
+        target: { kind: 'sub', a, b },
+      };
+    }
+    case 'math.add.2digit': {
+      const a = R(rnd, 11, 59);
+      const b = R(rnd, 11, 99 - a);
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${a} + ${b} = ?`, fr: `${a} + ${b} = ?`, es: `${a} + ${b} = ?`, pt: `${a} + ${b} = ?` }),
+        choices: around(a + b, rnd, 0, 100, [1, -1, 10, -10]),
+        answer: `n${a + b}`,
+        target: { kind: 'add', a, b },
+      };
+    }
+    case 'math.groups': {
+      const size = [2, 3, 5, 10][R(rnd, 0, 3)]!;
+      const groups = R(rnd, 2, 3);
+      const ans = size * groups;
+      return {
+        ...base,
+        kind: 'count',
+        prompt: T({ en: `${groups} groups of ${size}. How many in all?`, fr: `${groups} groupes de ${size}. Combien en tout ?`, es: `${groups} grupos de ${size}. ¿Cuántos hay en total?`, pt: `${groups} grupos de ${size}. Quantos no total?` }),
+        choices: around(ans, rnd, 1, 100, [size, -size, 1, -1]),
+        answer: `n${ans}`,
+        setup: [{ type: 'clear_scene' }, ...Array.from({ length: groups }, (_, g) => ({ type: 'show_objects' as const, id: `group-${g}`, object: 'block' as const, count: size, group: (['left', 'center', 'right'] as const)[g % 3]!, draggable: false }))],
+        target: { kind: 'count', n: ans },
       };
     }
     default:

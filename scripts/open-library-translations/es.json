@@ -1,0 +1,295 @@
+{
+ "_note": "Spanish adaptations by the LEON team of CC-BY 4.0 African Storybook books (source: global-asp/asp-source, English). Not yet reviewed by a native-speaking early-years editor. Same page count as the source so each page keeps its picture.",
+ "asp": {
+  "0253": {
+   "t": "Mi libro de dibujos",
+   "p": [
+    "Una niña",
+    "Un pájaro",
+    "Un león",
+    "Un gato"
+   ]
+  },
+  "0008": {
+   "t": "¿Qué estás haciendo?",
+   "p": [
+    "Estoy cantando.",
+    "Ella está saludando.",
+    "Estoy aplaudiendo.",
+    "Ella se está estirando.",
+    "Él está llamando.",
+    "Estoy contestando.",
+    "Ella está escuchando.",
+    "¿Qué estás haciendo tú?"
+   ]
+  },
+  "0098": {
+   "t": "La vaca es mi amiga",
+   "p": [
+    "Mamá vaca, vaca, me gustas mucho.",
+    "Ayer me diste leche.",
+    "Mi papá compra carne todos los sábados.",
+    "Mamá tiene un bolso bonito y yo tengo zapatos muy buenos."
+   ]
+  },
+  "0316": {
+   "t": "Me gusta hacer",
+   "p": [
+    "Me gusta saltar a la cuerda con mi amiga.",
+    "Me gusta escribir letras en la pizarra.",
+    "Me gusta leer libros con dibujos.",
+    "Me gusta comer frutas diferentes.",
+    "Me gusta ayudar en casa.",
+    "Me gusta escuchar los cuentos de mi mamá.",
+    "Me gusta dormir en una cama grande.",
+    "Me gusta hacer estas cosas. ¿Qué te gusta hacer a ti?"
+   ]
+  },
+  "0265": {
+   "t": "Dime... ¡ahora! Contento y triste",
+   "p": [
+    "¿Por qué llora el bebé?",
+    "Creo que tiene hambre.",
+    "¿Por qué está triste el niño?",
+    "Creo que echa de menos a su papá.",
+    "¿Por qué está contenta la niña?",
+    "Tiene un vestido nuevo.",
+    "¿Por qué se ríe el abuelo?",
+    "Leyó un chiste muy bueno.",
+    "¿Por qué sonríe la señora?",
+    "Sus hijos leen en silencio.",
+    "¿Qué siente esta señora?",
+    "Creo que siente vergüenza."
+   ]
+  },
+  "0160": {
+   "t": "Cada uno puede",
+   "p": [
+    "Esta es Agnes. Es mi maestra.",
+    "Agnes camina con muletas.",
+    "Este es Metobo. Es mi locutor de radio favorito.",
+    "Metobo no ve bien.",
+    "Esta es Moraa, mi vecina. Moraa es agricultora.",
+    "Moraa no oye. Habla con lengua de señas.",
+    "Este es Osero. Es el mejor jugador de fútbol de mi escuela.",
+    "Osero no tiene manos. ¡Pero marca muchos goles para nuestro equipo!"
+   ]
+  },
+  "0245": {
+   "t": "Nuestro día en el zoo",
+   "p": [
+    "Hoy vamos al zoo.",
+    "Vamos en el coche de papá.",
+    "Vamos a ver animales.",
+    "¡Mira! Un elefante. ¡Mira! Un león.",
+    "¡Recorremos todo el zoo!",
+    "¡Mira! Helado. ¡Mira! Caramelos.",
+    "Y hay un payaso con globos.",
+    "Papá nos compra cosas ricas.",
+    "Pronto tenemos que volver a casa.",
+    "¡Hoy vimos muchos animales!",
+    "Estamos contentos y cansados.",
+    "¡Ojalá todos los días fueran como hoy!"
+   ]
+  },
+  "0143": {
+   "t": "Mi pelota roja",
+   "p": [
+    "Pelota.",
+    "Mi pelota.",
+    "Mi pelota roja.",
+    "Mi pelota roja grande.",
+    "Pateo.",
+    "Pateo mi pelota.",
+    "Pateo mi pelota roja.",
+    "¡Pateo fuerte mi pelota roja!",
+    "¿Dónde?",
+    "¿Dónde está mi pelota?",
+    "¿Dónde está mi pelota ahora?",
+    "¿Dónde está mi pelota roja ahora?",
+    "Está arriba.",
+    "Está muy arriba.",
+    "Está muy arriba, en el cielo.",
+    "Está muy arriba, en el cielo. Está sobre la luna. ¡Se fue!"
+   ]
+  },
+  "0001": {
+   "t": "Un hombre muy alto",
+   "p": [
+    "Su azada era demasiado corta.",
+    "Su puerta era demasiado baja.",
+    "Su cama era demasiado corta.",
+    "Su bicicleta era demasiado pequeña.",
+    "¡Este hombre era demasiado alto!",
+    "Hizo un mango muy largo para su azada.",
+    "Hizo puertas muy altas.",
+    "Hizo una cama muy larga.",
+    "Compró una bicicleta muy alta.",
+    "Se sentó en una silla muy alta. Comió con un tenedor muy largo.",
+    "Dejó su casa y vivió en un gran bosque. Vivió allí muchos años."
+   ]
+  },
+  "0121": {
+   "t": "Las gachas",
+   "p": [
+    "Zama se prepara para ir a la escuela.",
+    "Papá cocina gachas para el desayuno.",
+    "«¡Mamá hace las mejores gachas!», dice Zama.",
+    "Las gachas le dan energía a Zama para la escuela.",
+    "Las gachas están listas.",
+    "Papá pone la leche, con cariño.",
+    "«Papá, creo que a las gachas les falta azúcar», dice Zama.",
+    "«Las gachas de mamá saben mucho mejor que las de papá», piensa Zama.",
+    "«Papá, ¿me das más azúcar, por favor?», pide Zama.",
+    "Papá le da más azúcar a Zama.",
+    "«¡Uy, papá! ¡Le pusiste sal a mis gachas!»",
+    "«Papá, ¿cuándo llega mamá a casa?», pregunta Zama."
+   ]
+  },
+  "0152": {
+   "t": "¿Qué te pasa, pequeño?",
+   "p": [
+    "Este es Matende.",
+    "Matende lloraba todo el tiempo.",
+    "Cuando su mamá le daba de comer, Matende lloraba.",
+    "Cuando lo acostaban a descansar, seguía llorando.",
+    "Cuando su mamá le cambiaba el pañal, Matende seguía llorando.",
+    "Cuando su mamá lo llevaba en el hombro, Matende lloraba más.",
+    "Cuando se dormía, parecía que Matende iba a llorar otra vez.",
+    "La mamá de Matende miró a su hijo. No sabía qué le pasaba."
+   ]
+  },
+  "0106": {
+   "t": "La bicicleta de Namukuru",
+   "p": [
+    "Namukuru y su hermano están listos para la escuela.",
+    "Namukuru lleva a su hermano en su bicicleta.",
+    "Sus amigos los aplauden cuando llegan a la escuela.",
+    "Mientras están en clase, llega un mono. ¡El mono se va en la bicicleta de Namukuru!",
+    "Los niños persiguen al mono.",
+    "El mono deja la bicicleta debajo de un árbol.",
+    "El mono nada hasta una isla en medio del lago. Sube muy alto a un árbol.",
+    "¡El mono dice adiós con la mano! Los niños también. Namukuru tiene otra vez su bicicleta."
+   ]
+  },
+  "0032": {
+   "t": "¿Dónde está la rata?",
+   "p": [
+    "¿Dónde está la rata?",
+    "Busca la rata en el cubo.",
+    "¿Dónde está?",
+    "¡Mira, mira! Búscala debajo de la cama.",
+    "¿Dónde está? ¡A a a a! ¿Estás detrás de la puerta? No, no estás detrás de la puerta.",
+    "¿Dónde estás? ¿Estás en la bolsa? No, no estás en la bolsa.",
+    "¿Estás en la olla? No, no estás en la olla.",
+    "¿Dónde puedes estar? ¿En el armario?",
+    "¿Dónde, dónde? No te encuentro.",
+    "¿Estás debajo de la alfombra? No, no.",
+    "En la maleta, ¡oh, sí! Veo la rata en la maleta."
+   ]
+  },
+  "0257": {
+   "t": "Los colores del arcoíris",
+   "p": [
+    "El arcoíris tiene siete colores.",
+    "El primer color es el rojo.",
+    "Kewyu lleva una camisa roja.",
+    "El segundo color es el naranja.",
+    "Esto es una naranja. ¿Qué más ves de color naranja?",
+    "El tercer color es el amarillo.",
+    "La yema del huevo es amarilla. ¿Qué más ves de color amarillo?",
+    "El cuarto color es el verde.",
+    "Nuestro huerto de bananas es verde.",
+    "El quinto color es el azul.",
+    "El cielo es azul.",
+    "El sexto color es el añil.",
+    "Estas bayas son de color añil.",
+    "El séptimo color es el violeta.",
+    "Mi vestido es violeta. ¡El violeta es mi color favorito! ¿Cuál es tu color favorito?",
+    "¿Conoces los siete colores del arcoíris?"
+   ]
+  },
+  "0337": {
+   "t": "Los niños de cera",
+   "p": [
+    "Había una vez una familia feliz.",
+    "Nunca se peleaban. Ayudaban a sus padres en casa y en el campo.",
+    "Pero no podían acercarse al fuego.",
+    "Hacían todo su trabajo de noche. ¡Porque eran de cera!",
+    "Pero uno de los niños soñaba con salir a la luz del sol.",
+    "Un día el deseo fue demasiado fuerte. Sus hermanos le avisaron...",
+    "¡Pero ya era tarde! Se derritió con el sol caliente.",
+    "Los niños de cera estaban muy tristes al ver a su hermano derretirse.",
+    "Pero hicieron un plan. Con la cera derretida hicieron un pájaro.",
+    "Llevaron a su hermano pájaro a lo alto de una montaña.",
+    "Y cuando salió el sol, voló cantando hacia la luz de la mañana."
+   ]
+  },
+  "0296": {
+   "t": "Tom, el vendedor de bananas",
+   "p": [
+    "Tom lleva una bandeja de bananas maduras.",
+    "Tom va al mercado a vender bananas.",
+    "En el mercado la gente compra fruta.",
+    "Pero nadie compra las bananas de Tom. Prefieren comprar fruta a las mujeres.",
+    "«Aquí solo las mujeres venden fruta», dice la gente. «¿Qué hombre es este?», preguntan.",
+    "Pero Tom no se rinde. Grita: «¡Compren mis bananas! ¡Mis bananas dulces y maduras!»",
+    "Una señora toma un racimo de bananas de la bandeja. Mira las bananas con cuidado.",
+    "La señora compra las bananas.",
+    "Llega más gente al puesto. Compran las bananas de Tom y se las comen.",
+    "Pronto la bandeja está vacía. Tom cuenta el dinero que ganó.",
+    "Luego Tom compra jabón, azúcar y pan. Pone las cosas en su bandeja.",
+    "Tom equilibra la bandeja en la cabeza y vuelve a casa."
+   ]
+  },
+  "0149": {
+   "t": "La luna y la gorra",
+   "p": [
+    "Todos fuimos a la feria.",
+    "Papá le compró a mi hermano unas gafas divertidas. Mamá me compró una gorra azul brillante. El bebé recibió un caramelo.",
+    "De vuelta a casa sopló un viento muy fuerte. Se llevó mi gorra.",
+    "Mi gorra se quedó atrapada en la rama de un árbol grande y viejo.",
+    "Lloré mucho. Y no quise cenar.",
+    "Más tarde salió la luna. Miró mi gorra en el árbol grande y viejo.",
+    "La luna se probó mi gorra. Sonrió feliz. Yo también tuve que sonreír.",
+    "Al día siguiente, después de la escuela, mamá me dio una gorra roja nueva. «Te la manda la luna», me dijo.",
+    "Esa noche, la luna y yo llevamos nuestras gorras y sonreímos. Estábamos felices.",
+    "¿Crees que el sol necesita un sombrero?",
+    "¡Adivina qué gorra llevo hoy!"
+   ]
+  },
+  "0335": {
+   "t": "La amiga que echo de menos",
+   "p": [
+    "Cada mañana, al despertarme, desayunaba deprisa.",
+    "Luego tomaba mi blusa azul y salía corriendo a buscar a mi amiga Muthoni.",
+    "Cuando encontraba a Muthoni, nos olvidábamos de todo lo demás.",
+    "Muthoni y yo jugábamos al escondite. Yo me escondía en los árboles grandes y Muthoni detrás de las chozas.",
+    "Muthoni y yo íbamos juntas al pozo del pueblo. Íbamos juntas a buscar leña. Íbamos juntas a la escuela.",
+    "Nos prometimos estudiar mucho y terminar la escuela.",
+    "Pero un día Muthoni no vino a la escuela. Me quedé en la puerta de la clase esperándola. Pero no vino.",
+    "Al volver a casa ese día, le conté a mi mamá lo de mi amiga Muthoni.",
+    "Seguí yendo a la escuela, pero echaba mucho de menos a Muthoni.",
+    "Cada día que iba a la escuela, buscaba a Muthoni por todas partes.",
+    "Ahora soy una señora, pero todavía echo de menos a mi amiga Muthoni."
+   ]
+  },
+  "0105": {
+   "t": "La señora Teléfono",
+   "p": [
+    "Se llama la señora Teléfono. ¡Mírala!",
+    "Tiene cinco teléfonos. Cuando se despierta, pone sus teléfonos en la mesa.",
+    "El amarillo es para hablar con su familia.",
+    "El blanco es para hablar con la gente del trabajo.",
+    "El rojo es para hablar con sus clientes.",
+    "El rosa es para hablar con sus mejores amigas.",
+    "El morado es para hablar con quien necesita su ayuda.",
+    "A la señora Teléfono le gusta que la gente esté contenta. No le gustan las peleas.",
+    "Deja que los niños vean la televisión en su tienda.",
+    "Visita a los enfermos y a los mayores en sus casas.",
+    "Cuando pasa, se oye: «¡Señora Teléfono! ¡Señora Teléfono!»",
+    "Entonces se siente feliz y dice: «Soy la señora Teléfono. ¡Miren mis teléfonos!» Así es la señora Teléfono con sus cinco teléfonos."
+   ]
+  }
+ }
+}

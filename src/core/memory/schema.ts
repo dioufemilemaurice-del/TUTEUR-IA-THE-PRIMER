@@ -136,6 +136,10 @@ export interface Household {
     extraToday?: { date: string; minutes: number };
     /** A grown-up sits with the child and judges read-aloud words (no microphone needed). */
     grownUpListens?: boolean;
+    /** Pictures of the shared-reading books are downloaded from open libraries (on unless a parent turns it off). */
+    bookPictures?: boolean;
+    /** Connected mode only, off by default: read-aloud recordings are scored by the gateway (Azure pronunciation assessment), never stored (D-044). */
+    cloudSpeech?: boolean;
     /** Language of the parent space (the child's language when unset). */
     parentLocale?: Locale;
   };

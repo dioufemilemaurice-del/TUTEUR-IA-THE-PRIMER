@@ -6,7 +6,7 @@ import { logEvent, type AppEvent } from '@/core/analytics/events';
 import type { Household, LearnerMemory, LearnerProfile, TeacherIdentity } from '@/core/memory/schema';
 import { MemoryStore, defaultHousehold, type KeyValueStorage } from '@/core/memory/store';
 import { setSfxMuted } from '@/services/sound';
-import { setMuted } from '@/services/voice';
+import { setMuted, setVoiceGateway } from '@/services/voice';
 
 const storage: KeyValueStorage = {
   getItem: (k) => AsyncStorage.getItem(k),
@@ -14,6 +14,11 @@ const storage: KeyValueStorage = {
   removeItem: (k) => AsyncStorage.removeItem(k),
 };
 
+
+/** Book pages may be voiced by the family's gateway only in connected mode, with the grown-up's consent. */
+function voiceGatewayFor(h: Household): string | null {
+  return h.settings.mode === 'connected' && h.settings.serverUrl && h.consent?.cloudAI ? h.settings.serverUrl : null;
+}
 export const store = new MemoryStore(storage);
 
 interface LeonState {
@@ -69,6 +74,7 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
       setLearner(active);
       setMuted(!h.settings.soundOn);
       setSfxMuted(!h.settings.soundOn);
+      setVoiceGateway(voiceGatewayFor(h));
       setMemoryError(null);
     } catch (e) {
       setMemoryError((e as Error).message);
@@ -93,6 +99,7 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
     setHousehold(h);
     setMuted(!h.settings.soundOn);
     setSfxMuted(!h.settings.soundOn);
+    setVoiceGateway(voiceGatewayFor(h));
     await store.saveHousehold(h);
   }, []);
 

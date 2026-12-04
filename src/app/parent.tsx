@@ -211,6 +211,11 @@ export default function Parent() {
               <Text style={[styles.p, { flex: 1 }]}>{x('Reduce motion')}</Text>
               <Switch value={s.reduceMotion} onValueChange={(v) => setSettings({ reduceMotion: v })} />
             </View>
+            <View style={styles.toggle}>
+              <Text style={[styles.p, { flex: 1 }]}>{x('Pictures for shared-reading books')}</Text>
+              <Switch value={s.bookPictures !== false} onValueChange={(v) => setSettings({ bookPictures: v })} testID="book-pictures" />
+            </View>
+            <Text style={styles.small}>{x('Book pictures are downloaded from open libraries (African Storybook, StoryWeaver, Global Digital Library). No name or data about your child is sent. Off: the books show without pictures.')}</Text>
             <Text style={[styles.p, { marginTop: space.s }]}>{x('Daily lesson time')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               {DAILY_CHOICES.map((n) => (
@@ -226,6 +231,17 @@ export default function Parent() {
               <Switch value={!!s.grownUpListens} onValueChange={(v) => setSettings({ grownUpListens: v })} testID="grown-up-listens" />
             </View>
             <Text style={styles.small}>{x('When on, you tap “Read it right” or “Not yet” after each word. No microphone is used.')}</Text>
+            <View style={styles.toggle}>
+              <Text style={[styles.p, { flex: 1 }]}>{x('Cloud scoring of read-aloud (connected mode)')}</Text>
+              <Switch
+                value={!!s.cloudSpeech}
+                disabled={!(s.mode === 'connected' && s.serverUrl && household.consent?.voiceProcessing && household.consent?.cloudAI)}
+                onValueChange={(v) => setSettings({ cloudSpeech: v })}
+                testID="cloud-speech"
+              />
+            </View>
+            <Text style={styles.small}>{x('Off by default. When on, a 3-second recording of each read-aloud word goes to your LEON server, which asks a pronunciation service (Azure AI Speech) for word scores. Recordings are never stored. LEON decides, kindly: unclear recordings never count against your child.')}</Text>
+            {!(s.mode === 'connected' && s.serverUrl) && <Text style={styles.small}>{x('Needs connected mode, voice consent and cloud consent.')}</Text>}
           </Card>
         </Section>
 

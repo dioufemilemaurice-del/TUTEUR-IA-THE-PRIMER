@@ -1,0 +1,67 @@
+{
+  "importedAt": "2026-12-04",
+  "report": {
+    "asp/en": {
+      "seen": 367,
+      "kept": 174,
+      "license": 51,
+      "size": 94,
+      "screen": 48,
+      "empty": 0
+    },
+    "asp/fr": {
+      "seen": 106,
+      "kept": 47,
+      "license": 6,
+      "size": 41,
+      "screen": 12,
+      "empty": 0
+    },
+    "asp/pt": {
+      "seen": 99,
+      "kept": 52,
+      "license": 4,
+      "size": 27,
+      "screen": 16,
+      "empty": 0
+    },
+    "pb/en": {
+      "seen": 395,
+      "kept": 148,
+      "license": 0,
+      "size": 211,
+      "screen": 32,
+      "empty": 4
+    },
+    "gpb/fr": {
+      "seen": 24,
+      "kept": 16,
+      "license": 0,
+      "size": 5,
+      "screen": 3,
+      "empty": 0
+    },
+    "gpb/es": {
+      "seen": 5,
+      "kept": 4,
+      "license": 0,
+      "size": 1,
+      "screen": 0,
+      "empty": 0
+    },
+    "gpb/pt": {
+      "seen": 5,
+      "kept": 4,
+      "license": 0,
+      "size": 1,
+      "screen": 0,
+      "empty": 0
+    }
+  },
+  "totals": {
+    "en": 322,
+    "fr": 63,
+    "es": 23,
+    "pt": 56
+  }
+}

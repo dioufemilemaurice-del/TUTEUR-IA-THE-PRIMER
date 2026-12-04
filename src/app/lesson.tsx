@@ -14,6 +14,7 @@ import { tr } from '@/core/types';
 import { GOLDEN_MATH, GOLDEN_READING, PLACEMENT, PLACEMENT_FR } from '@/core/lessons/golden';
 import type { LessonPlan } from '@/core/agent/lesson-types';
 import { listenOnce, speechInputAvailable } from '@/services/voice';
+import { cloudSpeechOn, useCloudRead } from '@/services/cloudSpeech';
 import { t } from '@/state/i18n';
 import { store, useLeon } from '@/state/LeonContext';
 import { Teacher } from '@/ui/avatar/Teacher';
@@ -109,6 +110,8 @@ function MicIcon() {
 export default function LessonScreen() {
   const params = useLocalSearchParams<{ plan?: string; then?: string; skill?: string; step?: string }>();
   const { learner, household, provider, saveLearner, track } = useLeon();
+  const cloudOn = cloudSpeechOn(household);
+  const cloudRead = useCloudRead(cloudOn ? household.settings.serverUrl : undefined);
   const { width } = useWindowDimensions();
   const locale = learner?.profile.locale ?? 'en-US';
   const reduceMotion = household.settings.reduceMotion;
@@ -178,6 +181,14 @@ export default function LessonScreen() {
   const read = async () => {
     if (!canAnswer) return;
     setListening(true);
+    if (cloudOn && ex?.speech) {
+      const res = await cloudRead(locale, ex.speech.word, 3500);
+      setListening(false);
+      if (res.kind === 'scored') return void answer({ kind: 'speech-scored', words: res.words, confidence: res.confidence });
+      if (res.kind === 'denied') return void answer({ kind: 'speech-unavailable' });
+      // Gateway or network down: fall through to the on-device recogniser.
+      setListening(true);
+    }
     const h = listenOnce(locale, 7000, ex?.speech ? [ex.speech.word] : []);
     cancelListen.current = h.cancel;
     const res = await h.promise;

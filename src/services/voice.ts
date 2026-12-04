@@ -1,3 +1,4 @@
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { ExpoSpeechRecognitionModule, ExpoWebSpeechRecognition } from 'expo-speech-recognition';
 import { Platform } from 'react-native';
@@ -5,6 +6,8 @@ import { Platform } from 'react-native';
 import type { SpeechHypothesis } from '@/core/agent/assessment';
 import type { Locale } from '@/core/types';
 import { VOICES } from '@/ui/avatar/parts';
+import { CLIPS } from '@/content/voice/clips';
+import { clipId } from '@/core/voice/clips';
 
 /**
  * LEON Live — demo-mode voice layer.
@@ -26,10 +29,77 @@ import { VOICES } from '@/ui/avatar/parts';
 let muted = false;
 export function setMuted(m: boolean) {
   muted = m;
-  if (m) Speech.stop();
+  if (m) stopSpeaking();
 }
 
-export function speak(text: string, opts: { locale: Locale; voice?: string; onStart?: () => void }): Promise<void> {
+/**
+ * Natural voice (D-043): a pre-rendered clip bundled with the app when one
+ * exists for the exact line; in connected mode, book text can be voiced by
+ * the gateway (which holds the TTS key); otherwise the phone's voice.
+ */
+let gateway: string | null = null;
+export function setVoiceGateway(base: string | null) {
+  gateway = base ? base.replace(/\/+$/, '') : null;
+}
+export function hasClip(text: string, locale: Locale) {
+  return CLIPS[`${locale}:${clipId(locale, text)}`] !== undefined;
+}
+
+let current: AudioPlayer | null = null;
+function playAudio(source: number | string, maxMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    let p: AudioPlayer;
+    try {
+      p = createAudioPlayer(typeof source === 'string' ? { uri: source } : source);
+    } catch {
+      return resolve(false);
+    }
+    current = p;
+    let started = false;
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      sub.remove();
+      try {
+        p.remove();
+      } catch {
+        /* already released */
+      }
+      if (current === p) current = null;
+      resolve(ok);
+    };
+    const sub = p.addListener('playbackStatusUpdate', (st) => {
+      if (st.playing) started = true;
+      if (st.didJustFinish) finish(true);
+    });
+    // A clip that never starts (offline, codec) falls back to the phone's voice.
+    const timer = setTimeout(() => finish(started), maxMs);
+    try {
+      p.play();
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+export async function speak(text: string, opts: { locale: Locale; voice?: string; onStart?: () => void; book?: boolean }): Promise<void> {
+  if (!muted) {
+    const clip = CLIPS[`${opts.locale}:${clipId(opts.locale, text)}`];
+    if (clip !== undefined) {
+      opts.onStart?.();
+      if (await playAudio(clip, Math.min(20000, 2500 + text.length * 90))) return;
+    } else if (opts.book && gateway && text.length <= 280) {
+      opts.onStart?.();
+      const url = `${gateway}/v1/tts?locale=${encodeURIComponent(opts.locale)}&text=${encodeURIComponent(text)}`;
+      if (await playAudio(url, Math.min(30000, 6000 + text.length * 90))) return;
+    }
+  }
+  return speakDevice(text, opts);
+}
+
+function speakDevice(text: string, opts: { locale: Locale; voice?: string; onStart?: () => void }): Promise<void> {
   const v = VOICES.find((x) => x.id === opts.voice) ?? VOICES[0];
   // Fallback timer: some engines (headless browsers, muted devices) never fire onDone.
   const estimateMs = Math.min(15000, 900 + text.length * 62);
@@ -61,6 +131,11 @@ export function speak(text: string, opts: { locale: Locale; voice?: string; onSt
 
 export function stopSpeaking() {
   Speech.stop();
+  try {
+    current?.pause();
+  } catch {
+    /* released */
+  }
 }
 
 type Recognition = {

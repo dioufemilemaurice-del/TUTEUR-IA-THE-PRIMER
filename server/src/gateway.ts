@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import { routeAccounts, type AccountStore } from './accounts';
 import { handleStory, type StoryWriter } from './story';
+import { AudioCache, handleTts, type TtsProvider } from './tts';
+import { handleAssess, MAX_AUDIO_BYTES, type PronunciationScorer } from './assess';
 
 import { buildExplanation, DEFAULT_STRATEGIES, resolveExplanation, type ExplanationId } from '../../src/core/agent/explanations';
 import type { ExplainContext } from '../../src/core/agent/providers';
@@ -41,8 +43,8 @@ const Target = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('oral-blend'), graphemes: z.array(Grapheme).min(1).max(8), locale: Locale }),
   z.strictObject({ kind: z.literal('decode'), graphemes: z.array(Grapheme).min(1).max(8), locale: Locale }),
   z.strictObject({ kind: z.literal('add'), a: z.int().min(0).max(100), b: z.int().min(0).max(100) }),
-  z.strictObject({ kind: z.literal('count'), n: z.int().min(0).max(20) }),
-  z.strictObject({ kind: z.literal('sub'), a: z.int().min(0).max(20), b: z.int().min(0).max(20) }),
+  z.strictObject({ kind: z.literal('count'), n: z.int().min(0).max(100) }),
+  z.strictObject({ kind: z.literal('sub'), a: z.int().min(0).max(100), b: z.int().min(0).max(100) }),
   z.strictObject({ kind: z.literal('number'), n: z.int().min(0).max(100) }),
   z.strictObject({ kind: z.literal('heart-word'), word: z.string().regex(/^\p{L}{1,12}$/u), locale: Locale }),
 ]);
@@ -222,6 +224,10 @@ export interface GatewayOptions {
   accounts?: AccountStore;
   /** Decodable story drafts, checked by LEON's code before use (optional). */
   storyWriter?: StoryWriter;
+  /** Natural voice for book text (ElevenLabs key held here, never in the app). */
+  tts?: TtsProvider;
+  /** Read-aloud scoring (Azure pronunciation assessment; key held here). */
+  assess?: PronunciationScorer;
 }
 
 function readBody(req: IncomingMessage, max: number): Promise<string> {
@@ -238,9 +244,23 @@ function readBody(req: IncomingMessage, max: number): Promise<string> {
   });
 }
 
+function readRaw(req: IncomingMessage, max: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size <= max) chunks.push(c);
+    });
+    req.on('end', () => (size > max ? reject(new Error('too_large')) : resolve(Buffer.concat(chunks))));
+    req.on('error', reject);
+  });
+}
+
 export function createGateway(opts: GatewayOptions): Server {
   const limiter = opts.limiter ?? new RateLimiter(30, 60_000);
   const maxBody = opts.maxBodyBytes ?? 16_384;
+  const audioCache = new AudioCache();
 
   const send = (res: ServerResponse, status: number, body: unknown, origin?: string) => {
     const headers: Record<string, string> = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
@@ -264,11 +284,33 @@ export function createGateway(opts: GatewayOptions): Server {
     const isExplain = req.method === 'POST' && path === '/v1/explain';
     const isStory = req.method === 'POST' && path === '/v1/story' && !!opts.storyWriter;
     const isAccount = !!opts.accounts && (path.startsWith('/v1/family') || path.startsWith('/v1/sync/') || path.startsWith('/v1/school/'));
-    if (!isExplain && !isStory && !isAccount) return send(res, 404, { error: 'not_found' }, origin);
+    const isTts = req.method === 'GET' && path === '/v1/tts' && !!opts.tts;
+    const isAssess = req.method === 'POST' && path === '/v1/assess' && !!opts.assess;
+    if (!isExplain && !isStory && !isAccount && !isTts && !isAssess) return send(res, 404, { error: 'not_found' }, origin);
     // Browsers send Origin; native apps do not. A browser origin must be allow-listed.
     if (origin && !opts.allowedOrigins.includes(origin)) return send(res, 403, { error: 'origin_not_allowed' });
     const key = req.socket.remoteAddress ?? 'unknown';
     if (!limiter.allow(key)) return send(res, 429, { error: 'rate_limited' }, origin);
+    if (isTts) {
+      const out = await handleTts(req.url ?? '', opts.tts!, audioCache);
+      if (!out.audio) return send(res, out.status, { error: out.error }, origin);
+      const headers: Record<string, string> = { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=604800', 'x-content-type-options': 'nosniff' };
+      if (origin && opts.allowedOrigins.includes(origin)) headers['access-control-allow-origin'] = origin;
+      res.writeHead(200, headers);
+      return res.end(Buffer.from(out.audio));
+    }
+    if (isAssess) {
+      if (!/^audio\//.test(String(req.headers['content-type'] ?? ''))) return send(res, 415, { error: 'audio_required' }, origin);
+      if (Number(req.headers['content-length'] ?? 0) > MAX_AUDIO_BYTES) return send(res, 413, { error: 'bad_audio' }, origin);
+      let audio: Buffer;
+      try {
+        audio = await readRaw(req, MAX_AUDIO_BYTES);
+      } catch {
+        return send(res, 413, { error: 'bad_audio' }, origin);
+      }
+      const out = await handleAssess(req.url ?? '', audio, opts.assess!);
+      return send(res, out.status, out.body, origin);
+    }
     const hasBody = req.method === 'POST' || req.method === 'PUT';
     if (hasBody && !String(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: 'json_required' }, origin);
     if (isAccount) {
