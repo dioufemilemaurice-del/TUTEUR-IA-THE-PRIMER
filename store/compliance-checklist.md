@@ -27,7 +27,7 @@ Sources read on 2026-12-03: Apple App Review Guidelines 1.3, 2.3.8, 5.1.1, 5.1.4
 | COPPA / GDPR compliance | 👤 Legal review of the draft policy before any real child data. |
 | Target API level: new apps target Android 16 (API 36) | ✅ targetSdk 36 (verified in the built APK). |
 | Closed test: 12 testers for 14 days (personal accounts created after 13 Nov 2023) | 👤 Recruit testers before applying for production. |
-| Unneeded sensitive permissions | ✅ `SYSTEM_ALERT_WINDOW` (pulled in by expo-dev-client) is removed and blocked. Remaining permissions: INTERNET, network state, VIBRATE, RECORD_AUDIO (read-aloud). |
+| Unneeded sensitive permissions | ✅ `SYSTEM_ALERT_WINDOW` (pulled in by expo-dev-client) is removed and blocked. Remaining permissions (v0.3 APK, checked with aapt2): INTERNET, ACCESS_NETWORK_STATE, VIBRATE, RECORD_AUDIO (read-aloud), and from expo-audio MODIFY_AUDIO_SETTINGS and WAKE_LOCK (normal permissions, used to play sounds and music; no data access). |
 
 ## Still open before a public release
 - 👤 Legal review; publisher name and contact in the policy.
