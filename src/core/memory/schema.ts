@@ -121,6 +121,8 @@ export interface Household {
     soundOn: boolean;
     reduceMotion: boolean;
   };
+  /** Family sync (optional). The secret never leaves the family's devices (D-023). */
+  family?: { familyId: string; deviceToken: string; secret: string; versions: Record<string, number> };
 }
 
 export const DEFAULT_IDENTITY: TeacherIdentity = {

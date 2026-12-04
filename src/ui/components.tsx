@@ -117,8 +117,12 @@ export function Wordmark({ size = 40, color = colors.ink }: { size?: number; col
   );
 }
 
-export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, shadow.card, style]}>{children}</View>;
+export function Card({ children, style, testID }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  return (
+    <View style={[styles.card, shadow.card, style]} testID={testID}>
+      {children}
+    </View>
+  );
 }
 
 export function Meter({ value, color = colors.meadowDeep }: { value: number; color?: string }) {

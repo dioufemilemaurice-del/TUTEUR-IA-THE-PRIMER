@@ -1,5 +1,16 @@
 # Progress
 
+## 2026-12-04 — phase 2: parent space v2, families, schools, AI stories (gateway)
+**Done**
+- **Weekly report** at the top of the parent space (`src/core/parent/weekly.ts`): lessons, minutes, answers, what started, what was mastered, which explanations helped, what comes next, and 1–3 home activities in the child's language. Built only from recorded episodes; with no data it says so.
+- **Family & devices**: create a family, add a device with a 6-digit code, send/receive progress. Sync is end-to-end encrypted; the gateway only stores ciphertext (D-023).
+- **Schools (gateway)**: a teacher creates a class code; a family can share an alias + four counts only.
+- **AI decodable stories (gateway)**: `/v1/story` asks the model for a story on a fixed theme, then checks every word against what the child has been taught; it retries with precise feedback and gives up honestly after 3 tries.
+- **Plans** shown to parents (D-024); no purchase is wired.
+- Checks: 73/73 unit + server tests, 3/3 E2E, typecheck and lint clean.
+
+**Blocked on the publisher (💳):** hosting + database for accounts, an API key in the gateway's secrets, store accounts for subscriptions.
+
 ## 2026-12-04 — phase 1: Leon's Island, sparks, house, mini-games
 **Done**
 - **The island** (`/island`, new tab), with 8 places drawn in code:

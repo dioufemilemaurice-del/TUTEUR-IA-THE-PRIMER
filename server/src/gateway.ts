@@ -1,6 +1,9 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { z } from 'zod';
 
+import { routeAccounts, type AccountStore } from './accounts';
+import { handleStory, type StoryWriter } from './story';
+
 import { buildExplanation, DEFAULT_STRATEGIES, resolveExplanation, type ExplanationId } from '../../src/core/agent/explanations';
 import type { ExplainContext } from '../../src/core/agent/providers';
 import { validateModelActions } from '../../src/core/canvas/actions';
@@ -215,6 +218,10 @@ export interface GatewayOptions {
   limiter?: RateLimiter;
   maxBodyBytes?: number;
   timeoutMs?: number;
+  /** Families, devices, encrypted sync and school classes (optional). */
+  accounts?: AccountStore;
+  /** Decodable story drafts, checked by LEON's code before use (optional). */
+  storyWriter?: StoryWriter;
 }
 
 function readBody(req: IncomingMessage, max: number): Promise<string> {
@@ -249,16 +256,33 @@ export function createGateway(opts: GatewayOptions): Server {
     const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
     if (req.method === 'OPTIONS') {
       if (!origin || !opts.allowedOrigins.includes(origin)) return send(res, 403, { error: 'origin_not_allowed' });
-      res.writeHead(204, { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600', vary: 'origin' });
+      res.writeHead(204, { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '600', vary: 'origin' });
       return res.end();
     }
     if (req.method === 'GET' && req.url === '/healthz') return send(res, 200, { ok: true, provider: opts.chooser.provider, models: ALLOWED_MODELS });
-    if (req.method !== 'POST' || req.url !== '/v1/explain') return send(res, 404, { error: 'not_found' }, origin);
+    const path = (req.url ?? '').split('?')[0]!;
+    const isExplain = req.method === 'POST' && path === '/v1/explain';
+    const isStory = req.method === 'POST' && path === '/v1/story' && !!opts.storyWriter;
+    const isAccount = !!opts.accounts && (path.startsWith('/v1/family') || path.startsWith('/v1/sync/') || path.startsWith('/v1/school/'));
+    if (!isExplain && !isStory && !isAccount) return send(res, 404, { error: 'not_found' }, origin);
     // Browsers send Origin; native apps do not. A browser origin must be allow-listed.
     if (origin && !opts.allowedOrigins.includes(origin)) return send(res, 403, { error: 'origin_not_allowed' });
     const key = req.socket.remoteAddress ?? 'unknown';
     if (!limiter.allow(key)) return send(res, 429, { error: 'rate_limited' }, origin);
-    if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: 'json_required' }, origin);
+    const hasBody = req.method === 'POST' || req.method === 'PUT';
+    if (hasBody && !String(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: 'json_required' }, origin);
+    if (isAccount) {
+      let body: unknown = null;
+      if (hasBody) {
+        try {
+          body = JSON.parse(await readBody(req, 400_000));
+        } catch {
+          return send(res, 400, { error: 'bad_body' }, origin);
+        }
+      }
+      const out = await routeAccounts(opts.accounts!, req.method ?? 'GET', path, req.headers.authorization, body);
+      return out ? send(res, out.status, out.body, origin) : send(res, 404, { error: 'not_found' }, origin);
+    }
 
     if (Number(req.headers['content-length'] ?? 0) > maxBody) {
       res.setHeader('connection', 'close');
@@ -270,7 +294,7 @@ export function createGateway(opts: GatewayOptions): Server {
     } catch (e) {
       return send(res, (e as Error).message === 'too_large' ? 413 : 400, { error: 'bad_body' }, origin);
     }
-    const out = await handleExplain(raw, opts.chooser, { timeoutMs: opts.timeoutMs });
+    const out = isStory ? await handleStory(raw, opts.storyWriter!) : await handleExplain(raw, opts.chooser, { timeoutMs: opts.timeoutMs });
     send(res, out.status, out.body, origin);
   });
 }

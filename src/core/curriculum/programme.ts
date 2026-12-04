@@ -320,3 +320,19 @@ export function wordPool(locale: Locale): string[] {
   const p = programmeFor(locale);
   return p ? p.units.flatMap((u) => u.words.split(/\s+/).filter(Boolean)) : [];
 }
+
+/**
+ * What a decodable text may use once a decode skill is reached: the letters
+ * of every grapheme taught up to that unit, and the heart words met so far.
+ * Used to check stories, including any a model writes (server/src/story.ts).
+ */
+export function allowedFor(skillId: string): { locale: Locale; letters: string[]; heartWords: string[] } | null {
+  for (const p of PROGRAMMES) {
+    const idx = p.units.findIndex((u) => decodeSkillId(p, u.id) === skillId);
+    if (idx < 0) continue;
+    const graphemes = [...p.known, ...p.units.slice(0, idx + 1).flatMap((u) => u.graphemes)].map((x) => x.g);
+    const groups = Math.max(1, Math.floor((idx + 1) / 3));
+    return { locale: p.locale, letters: [...new Set(graphemes.join(''))], heartWords: p.heartWords.slice(0, groups).flat() };
+  }
+  return null;
+}

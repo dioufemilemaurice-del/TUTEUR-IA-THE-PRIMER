@@ -3,6 +3,11 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { getSkill, hasSkill } from '@/core/curriculum/skills';
+import type { LearnerMemory } from '@/core/memory/schema';
+import { weeklyReport } from '@/core/parent/weekly';
+import { PLANS } from '@/core/plans';
+import { tr } from '@/core/types';
+import * as sync from '@/services/sync';
 import { store, useLeon } from '@/state/LeonContext';
 import { Badge, Button, Card, Meter, Screen, Squish } from '@/ui/components';
 import { ParentGate } from '@/ui/ParentGate';
@@ -70,6 +75,8 @@ export default function Parent() {
           </View>
           {learner && <Button title={`Change ${learner.identity.name}’s look & voice`} kind="secondary" onPress={() => router.push('/studio')} />}
         </Section>
+
+        {learner && <WeeklyCard learner={learner} />}
 
         {learner && (
           <Section title={`What ${learner.profile.displayName} is learning`}>
@@ -176,9 +183,19 @@ export default function Parent() {
           </Card>
         </Section>
 
-        <Section title="Subscription">
+        <FamilySection />
+
+        <Section title="Plans">
           <Card style={{ gap: space.s }}>
-            <Text style={styles.p}>This is a private test build. No purchase can be made and nothing is charged. In-app subscriptions (via the App Store / Google Play) will appear here, with the price, renewal date and a cancel link, before any public release.</Text>
+            <Text style={styles.p}>This is a private test build. Nothing can be bought and nothing is locked. When the stores are connected, purchases will only happen here, behind the grown-up check, with the price, renewal date and how to cancel shown first.</Text>
+            {PLANS.map((p) => (
+              <View key={p.id} style={{ gap: 2 }} testID={`plan-${p.id}`}>
+                <Text style={styles.skill}>{p.name} · {p.price}</Text>
+                {p.includes.map((x) => (
+                  <Text key={x} style={styles.small}>• {x}</Text>
+                ))}
+              </View>
+            ))}
             <Button title="Restore purchases" kind="secondary" disabled onPress={() => {}} />
           </Card>
         </Section>
@@ -230,6 +247,7 @@ export default function Parent() {
 }
 
 const styles = StyleSheet.create({
+  stat: { fontFamily: fonts.displayBold, fontSize: 28, color: colors.ink },
   scroll: { padding: space.l, gap: space.xl, paddingBottom: 80 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   h1: { fontFamily: fonts.displayBold, fontSize: 34, color: colors.ink },
@@ -248,3 +266,89 @@ const styles = StyleSheet.create({
   exportBox: { maxHeight: 220, backgroundColor: colors.paperShade, borderRadius: radius.s, padding: space.s },
   mono: { fontFamily: 'monospace', fontSize: 11, color: colors.ink },
 });
+
+function WeeklyCard({ learner }: { learner: LearnerMemory }) {
+  const r = weeklyReport(learner, new Date());
+  const L = learner.profile.locale;
+  const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(L, l);
+  const list = (xs: string[]) => (xs.length ? xs.join(' · ') : '—');
+  return (
+    <Section title={T({ en: 'This week', fr: 'Cette semaine', es: 'Esta semana', pt: 'Esta semana' })}>
+      <Card style={{ gap: 8 }} testID="weekly-report">
+        {r.empty ? (
+          <Text style={styles.p}>{T({ en: 'No lessons in the last 7 days. Nothing to report — LEON only reports what it observed.', fr: 'Aucune leçon ces 7 derniers jours. Rien à signaler : LEON ne rapporte que ce qu’il a observé.', es: 'Ninguna lección en los últimos 7 días. Nada que contar: LEON solo informa de lo que observó.', pt: 'Nenhuma lição nos últimos 7 dias. Nada a relatar: o LEON só relata o que observou.' })}</Text>
+        ) : (
+          <>
+            <View style={styles.row}>
+              <Stat n={r.lessons} label={T({ en: 'lessons', fr: 'leçons', es: 'lecciones', pt: 'lições' })} />
+              <Stat n={r.minutes} label={T({ en: 'minutes', fr: 'minutes', es: 'minutos', pt: 'minutos' })} />
+              <Stat n={r.ownCorrect} label={T({ en: 'right on their own', fr: 'réussis seul', es: 'bien sin ayuda', pt: 'certas sozinho' })} />
+            </View>
+            <Text style={styles.small}>{T({ en: 'Started', fr: 'Commencé', es: 'Empezó', pt: 'Começou' })}: {list(r.started)}</Text>
+            <Text style={styles.small}>{T({ en: 'Mastered', fr: 'Maîtrisé', es: 'Domina', pt: 'Domina' })}: {list(r.mastered)}</Text>
+            {r.helped.length > 0 && <Text style={styles.small}>{T({ en: 'What helped', fr: 'Ce qui a aidé', es: 'Lo que ayudó', pt: 'O que ajudou' })}: {list(r.helped)}</Text>}
+            {r.next && <Text style={styles.small}>{T({ en: 'Next', fr: 'Ensuite', es: 'Lo siguiente', pt: 'Próximo passo' })}: {r.next}</Text>}
+          </>
+        )}
+        <Text style={styles.skill}>{T({ en: 'Try at home', fr: 'À essayer à la maison', es: 'Para probar en casa', pt: 'Para fazer em casa' })}</Text>
+        {r.tips.map((tip) => (
+          <Text key={tip} style={styles.small}>• {tip}</Text>
+        ))}
+      </Card>
+    </Section>
+  );
+}
+
+function Stat({ n, label }: { n: number; label: string }) {
+  return (
+    <View style={{ minWidth: 88 }}>
+      <Text style={styles.stat}>{n}</Text>
+      <Text style={styles.small}>{label}</Text>
+    </View>
+  );
+}
+
+function FamilySection() {
+  const { household, saveHousehold, learners, reload } = useLeon();
+  const base = household.settings.serverUrl;
+  const fam = household.family;
+  const [msg, setMsg] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [secret, setSecret] = useState('');
+  const run = async (f: () => Promise<void>) => {
+    try {
+      await f();
+    } catch (e) {
+      setMsg(`Not done: ${(e as Error).message}`);
+    }
+  };
+  return (
+    <Section title="Family, devices & school">
+      <Card style={{ gap: space.s }} testID="family-section">
+        {!base ? (
+          <Text style={styles.p}>Sync between devices needs the LEON server address (set it in “Teacher engine”). It is not available in demo mode. Without it, everything stays on this device.</Text>
+        ) : !fam ? (
+          <>
+            <Text style={styles.p}>Create a family to use LEON on several devices. Progress is encrypted on this device with a family secret that the server never sees.</Text>
+            <Button title="Create a family" onPress={() => run(async () => { const f = await sync.createFamily(base); await saveHousehold({ ...household, family: f }); setMsg('Family created. Keep the family secret below somewhere safe.'); })} />
+            <Text style={styles.small}>Or join one: enter the 6-digit code and the family secret shown on the other device.</Text>
+            <TextInput value={code} onChangeText={setCode} placeholder="6-digit code" keyboardType="number-pad" style={styles.input} />
+            <TextInput value={secret} onChangeText={setSecret} placeholder="Family secret" autoCapitalize="characters" style={styles.input} />
+            <Button title="Join this family" kind="secondary" onPress={() => run(async () => { const f = await sync.joinFamily(base, code.trim(), secret); await saveHousehold({ ...household, family: f }); setMsg('Joined. Tap “Get progress” to bring the children here.'); })} />
+          </>
+        ) : (
+          <>
+            <Text style={styles.small}>Family secret (needed on each new device): {fam.secret}</Text>
+            <View style={styles.row}>
+              <Button title="Add a device" kind="secondary" onPress={() => run(async () => setMsg(`On the new device, enter code ${await sync.startPairing(base, fam)} (valid 10 minutes) and the family secret.`))} />
+              <Button title="Send progress" kind="secondary" onPress={() => run(async () => { const v = await sync.pushLearners(base, fam, learners); await saveHousehold({ ...household, family: { ...fam, versions: { ...fam.versions, learners: v } } }); setMsg('Progress sent (encrypted).'); })} />
+              <Button title="Get progress" kind="secondary" onPress={() => run(async () => { const r = await sync.pullLearners(base, fam); if (!r) return setMsg('Nothing saved yet.'); for (const m of r.learners) await store.saveLearner(m); await saveHousehold({ ...household, learnerIds: [...new Set([...household.learnerIds, ...r.learners.map((m) => m.profile.id)])], family: { ...fam, versions: { ...fam.versions, learners: r.version } } }); await reload(); setMsg(`Received ${r.learners.length} child profile(s).`); })} />
+            </View>
+            <Text style={styles.small}>Schools: a teacher gives you a class code. Only an alias you choose and a few counts are shared — never names, answers or audio. (Class joining arrives with the teacher space.)</Text>
+          </>
+        )}
+        {msg && <Text style={styles.small} testID="family-msg">{msg}</Text>}
+      </Card>
+    </Section>
+  );
+}
