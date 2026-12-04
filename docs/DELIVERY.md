@@ -1,6 +1,16 @@
-# Delivery report — v0.2.0 (2026-12-03)
+# Delivery report — v0.3 (2026-12-04)
 
-v0.2 redesigns the look and feel: a new Leon, a studio where the child builds their own Leon, and a playful grown-up onboarding. See PROGRESS.md.
+v0.3 adds a world and a lot more to learn:
+- Leon's Island, with its story, sparks, house, 4 mini-games and 3 songs;
+- reading programmes in EN/FR/ES/PT and maths to 100;
+- sounds and music, all synthesised in code;
+- a weekly report for parents, and the parent space in 4 languages;
+- an AI decodable-story generator, checked on the gateway and again on the device;
+- end-to-end encrypted family sync, classes with a teacher space, and plans.
+
+v0.2 redesigned the look and feel. See PROGRESS.md.
+
+**The demo above was republished on 2026-12-04 with all of v0.3.** It now also contains the sounds and the music loops, inlined as data. In the demo, family sync, classes and AI stories stay hidden: they need connected mode and a server.
 
 ## 1. What you can open now
 **Web demo on your phone (private):** https://claude.ai/artifact/QA2RpUtKTx54ySRA97dedy
@@ -27,6 +37,7 @@ node scripts/build-artifact.mjs dist-single dist-artifact/index.html
 | Gateway contract, CORS, size cap, rate limit, timeout, answer-leak rejection | Gateway tests with fake models |
 | Gateway → real Anthropic API | The built gateway reached the API with a dummy key and got `AuthenticationError`, reported as an honest 502. A real response has **not** been obtained. |
 | Typecheck, lint | clean |
+| v0.3 (2026-12-04): 85/85 unit + server tests, 4/4 E2E: Spanish scenario through the island, house, games, songs and the parent space in ES→PT; AI story double-check with a stand-in gateway | Vitest, Playwright |
 
 ## 3. What is simulated or limited
 - **Demo mode** uses the deterministic engine. It adapts and remembers, but it is not AI, and it says so.
@@ -55,6 +66,9 @@ An installable APK was compiled in the build environment, with no Expo account a
 | Android APK via EAS (store-ready, release-signed) | No Expo account access here (a debug-signed APK was built locally instead, see 3b) | Create an account at expo.dev → Account settings → Access tokens → create a token. Add it to the GitHub repo as the secret `EXPO_TOKEN`. | Run the "EAS preview build" workflow (Actions tab, manual) with platform `android`. EAS returns an installable APK link. Before the first build, run `npx eas-cli@latest init` once locally to link the project id into `app.json`. |
 | iOS TestFlight | Needs an Apple Developer account (paid) | Enrol; then `npx eas-cli@latest build --profile production --platform ios` and `npx eas-cli@latest submit -p ios` from your machine (it asks for Apple credentials interactively) | The build appears in TestFlight for internal testers |
 | Connected mode (real Claude) | No API key here (deliberately: keys never go in the app) | Deploy `server/` on any Node 20+ host with `ANTHROPIC_API_KEY` in its secret environment and `LEON_ALLOWED_ORIGINS` set: `cd server && npm ci && npm run build && npm start`. In the app: Parents → Teacher engine → Connected, gateway URL, Cloud AI on. | Run docs/AI_EVALUATIONS.md before giving it to testers |
+| Family sync & classes (D-023, D-025) | Needs a hosted server + database (the store is in memory today) and a legal review for classes | Choose a host and database; we then replace `AccountStore` with a persistent one; move the family secret to the OS secure store | — |
+| AI stories | Same API key as connected mode | as above | Story requests send only a reading unit + a theme |
+| Sung songs, art, Wolof | People: composer + singer, illustrator (Higgsfield), Wolof reading expert + voice recordings (docs/WOLOF.md) | Commission them | Each replaces one component or data file |
 | Public web release | Your validation (requested in the brief), plus the legal items | Complete RELEASE_CHECKLIST | — |
 | Expo docs check | `docs.expo.dev` is not reachable from this build environment | Allow it in the environment's network settings, or check `eas.json` against the SDK 58 docs yourself | `eas.json` uses long-stable fields, but it was not checked against the current docs |
 
