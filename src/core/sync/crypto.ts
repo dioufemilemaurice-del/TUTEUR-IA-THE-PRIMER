@@ -30,12 +30,12 @@ export function deriveFamilyKey(secret: string, familyId: string): Uint8Array {
   return scrypt(pw, salt, { N: 2 ** 14, r: 8, p: 1, dkLen: 32 });
 }
 
-const b64 = (u: Uint8Array) => {
+export const b64 = (u: Uint8Array) => {
   let s = '';
   for (const b of u) s += String.fromCharCode(b);
   return btoa(s);
 };
-const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+export const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 /** Seal a JSON value. Output: base64(nonce || ciphertext+tag). The slot name is bound as associated data. */
 export function seal(value: unknown, key: Uint8Array, slot: string, random: Random): string {

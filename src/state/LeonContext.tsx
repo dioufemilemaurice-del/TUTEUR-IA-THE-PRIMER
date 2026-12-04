@@ -1,19 +1,26 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { DeterministicProvider, RemoteProvider, type ReasoningProvider } from '@/core/agent/providers';
 import { logEvent, type AppEvent } from '@/core/analytics/events';
 import { allows } from '@/core/commerce/plans';
 import type { Household, LearnerMemory, LearnerProfile, TeacherIdentity } from '@/core/memory/schema';
+import { EncryptedStorage } from '@/core/memory/encrypted';
 import { MemoryStore, defaultHousehold, type KeyValueStorage } from '@/core/memory/store';
+import { deviceKey, deviceRandom } from '@/services/deviceKey';
 import { setSfxMuted } from '@/services/sound';
 import { setMuted, setVoiceGateway } from '@/services/voice';
 
-const storage: KeyValueStorage = {
+const plain: KeyValueStorage = {
   getItem: (k) => AsyncStorage.getItem(k),
   setItem: (k, v) => AsyncStorage.setItem(k, v),
   removeItem: (k) => AsyncStorage.removeItem(k),
 };
+// Phones: records sealed at rest with a key from the OS secure store (D-052).
+// The web build has no such store; its records stay in the browser's storage
+// in plain text, and the privacy notice says so.
+const storage: KeyValueStorage = Platform.OS === 'web' ? plain : new EncryptedStorage(plain, deviceKey, deviceRandom);
 
 
 /** Book pages may be voiced by the family's gateway only in connected mode, with the grown-up's consent. */

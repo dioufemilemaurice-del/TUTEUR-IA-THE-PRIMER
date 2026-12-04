@@ -57,6 +57,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
       "package": "app.leon.teacher",
       "versionCode": 10,
       "blockedPermissions": [
@@ -76,6 +77,7 @@
     "plugins": [
       "expo-router",
       ["expo-iap", { "android": { "store": "play" } }],
+      "expo-secure-store",
       [
         "expo-notifications",
         {

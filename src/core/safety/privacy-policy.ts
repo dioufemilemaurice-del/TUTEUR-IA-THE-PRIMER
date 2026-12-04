@@ -28,6 +28,7 @@ const EN: PolicySection[] = [
     body: [
       'The child’s first name or nickname, age band and language; the teacher look the child designed; answers, skill estimates and lesson history. Letter tracing and the games are not recorded.',
       'All of this is stored only on this device. LEON has no account system and we do not receive it.',
+      'On iPhone, iPad and Android these records are encrypted (AES-256-GCM) with a key kept in the phone’s secure store (Keychain or Keystore). They are not included in phone backups. In the web version they stay in the browser’s storage without this encryption.',
     ],
   },
   {
@@ -43,8 +44,8 @@ const EN: PolicySection[] = [
   {
     title: 'Open library books',
     body: [
-      'The “We read together” shelf holds openly licensed picture books (African Storybook, Pratham Books StoryWeaver, Global Digital Library) whose text ships inside the app. Their credits are shown on each book’s last page.',
-      'Book pictures are downloaded from those libraries’ public servers when a book is opened. Like any web request, this shows the device’s IP address to those servers; no name or data about the child is sent. A parent can turn book pictures off in the parent space.',
+      'The “We read together” shelf holds openly licensed picture books (African Storybook, Pratham Books StoryWeaver, Global Digital Library, Global Storybooks, Book Dash) whose text ships inside the app. Their credits are shown on each book’s last page.',
+      'Book pictures are downloaded from those libraries’ public servers (some of them on GitHub) when a book is opened. Like any web request, this shows the device’s IP address to those servers; no name or data about the child is sent. A parent can turn book pictures off in the parent space.',
     ],
   },
   {
@@ -113,6 +114,7 @@ const FR: PolicySection[] = [
     body: [
       'Le prénom ou surnom de l’enfant, sa tranche d’âge et sa langue ; l’apparence du professeur créée par l’enfant ; les réponses, l’estimation des compétences et l’historique des leçons.',
       'Tout cela est stocké uniquement sur cet appareil. LEON n’a pas de compte et nous ne recevons pas ces données.',
+      'Sur iPhone, iPad et Android, ces données sont chiffrées (AES-256-GCM) avec une clé gardée dans le coffre sécurisé du téléphone (Trousseau ou Keystore). Elles ne font pas partie des sauvegardes du téléphone. Dans la version web, elles restent dans le stockage du navigateur sans ce chiffrement.',
     ],
   },
   {
@@ -127,8 +129,8 @@ const FR: PolicySection[] = [
   {
     title: 'Livres de la bibliothèque ouverte',
     body: [
-      'L’étagère « On lit ensemble » contient des albums sous licence libre (African Storybook, Pratham Books StoryWeaver, Global Digital Library) dont le texte est fourni dans l’application. Les crédits figurent à la dernière page de chaque livre.',
-      'Les illustrations sont téléchargées depuis les serveurs publics de ces bibliothèques à l’ouverture d’un livre. Comme toute requête web, cela montre l’adresse IP de l’appareil à ces serveurs ; aucun nom ni donnée sur l’enfant n’est envoyé. Un parent peut désactiver les illustrations dans l’espace parent.',
+      'L’étagère « On lit ensemble » contient des albums sous licence libre (African Storybook, Pratham Books StoryWeaver, Global Digital Library, Global Storybooks, Book Dash) dont le texte est fourni dans l’application. Les crédits figurent à la dernière page de chaque livre.',
+      'Les illustrations sont téléchargées depuis les serveurs publics de ces bibliothèques (certains sur GitHub) à l’ouverture d’un livre. Comme toute requête web, cela montre l’adresse IP de l’appareil à ces serveurs ; aucun nom ni donnée sur l’enfant n’est envoyé. Un parent peut désactiver les illustrations dans l’espace parent.',
     ],
   },
   {

@@ -12,6 +12,8 @@ Le prénom ou surnom de l’enfant, sa tranche d’âge et sa langue ; l’appar
 
 Tout cela est stocké uniquement sur cet appareil. LEON n’a pas de compte et nous ne recevons pas ces données.
 
+Sur iPhone, iPad et Android, ces données sont chiffrées (AES-256-GCM) avec une clé gardée dans le coffre sécurisé du téléphone (Trousseau ou Keystore). Elles ne font pas partie des sauvegardes du téléphone. Dans la version web, elles restent dans le stockage du navigateur sans ce chiffrement.
+
 ## La voix
 
 Parler est facultatif et n’est possible qu’après qu’un parent a activé le traitement de la voix.
@@ -24,9 +26,9 @@ La voix de LEON est un enregistrement fourni dans l’application, ou le moteur 
 
 ## Livres de la bibliothèque ouverte
 
-L’étagère « On lit ensemble » contient des albums sous licence libre (African Storybook, Pratham Books StoryWeaver, Global Digital Library) dont le texte est fourni dans l’application. Les crédits figurent à la dernière page de chaque livre.
+L’étagère « On lit ensemble » contient des albums sous licence libre (African Storybook, Pratham Books StoryWeaver, Global Digital Library, Global Storybooks, Book Dash) dont le texte est fourni dans l’application. Les crédits figurent à la dernière page de chaque livre.
 
-Les illustrations sont téléchargées depuis les serveurs publics de ces bibliothèques à l’ouverture d’un livre. Comme toute requête web, cela montre l’adresse IP de l’appareil à ces serveurs ; aucun nom ni donnée sur l’enfant n’est envoyé. Un parent peut désactiver les illustrations dans l’espace parent.
+Les illustrations sont téléchargées depuis les serveurs publics de ces bibliothèques (certains sur GitHub) à l’ouverture d’un livre. Comme toute requête web, cela montre l’adresse IP de l’appareil à ces serveurs ; aucun nom ni donnée sur l’enfant n’est envoyé. Un parent peut désactiver les illustrations dans l’espace parent.
 
 ## Mode connecté (désactivé par défaut)
 

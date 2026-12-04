@@ -12,6 +12,8 @@ The child’s first name or nickname, age band and language; the teacher look th
 
 All of this is stored only on this device. LEON has no account system and we do not receive it.
 
+On iPhone, iPad and Android these records are encrypted (AES-256-GCM) with a key kept in the phone’s secure store (Keychain or Keystore). They are not included in phone backups. In the web version they stay in the browser’s storage without this encryption.
+
 ## Voice
 
 Speaking is optional and only happens after a parent turns on voice processing. It is used to read words in lessons and to read story pages aloud; the story check only shows which words were heard and never changes the child’s progress.
@@ -26,9 +28,9 @@ LEON’s voice is pre-recorded audio shipped inside the app, or the device’s b
 
 ## Open library books
 
-The “We read together” shelf holds openly licensed picture books (African Storybook, Pratham Books StoryWeaver, Global Digital Library) whose text ships inside the app. Their credits are shown on each book’s last page.
+The “We read together” shelf holds openly licensed picture books (African Storybook, Pratham Books StoryWeaver, Global Digital Library, Global Storybooks, Book Dash) whose text ships inside the app. Their credits are shown on each book’s last page.
 
-Book pictures are downloaded from those libraries’ public servers when a book is opened. Like any web request, this shows the device’s IP address to those servers; no name or data about the child is sent. A parent can turn book pictures off in the parent space.
+Book pictures are downloaded from those libraries’ public servers (some of them on GitHub) when a book is opened. Like any web request, this shows the device’s IP address to those servers; no name or data about the child is sent. A parent can turn book pictures off in the parent space.
 
 ## Connected mode (off by default)
 
