@@ -8,8 +8,8 @@ import { t } from '@/state/i18n';
 import { Squish } from './components';
 import { colors, fonts, radius, shadow } from './theme';
 
-/** Three destinations, pictogram-first so pre-readers can navigate by shape. */
-function Icon({ name, on }: { name: 'teacher' | 'journey' | 'library'; on: boolean }) {
+/** Four destinations, pictogram-first so pre-readers can navigate by shape. */
+function Icon({ name, on }: { name: 'teacher' | 'island' | 'journey' | 'library'; on: boolean }) {
   const c = on ? colors.ink : colors.inkSoft;
   const fill = on ? colors.marigold : 'none';
   if (name === 'teacher')
@@ -17,6 +17,14 @@ function Icon({ name, on }: { name: 'teacher' | 'journey' | 'library'; on: boole
       <Svg width={30} height={30} viewBox="0 0 30 30">
         <Circle cx={15} cy={11} r={7} fill={fill} stroke={c} strokeWidth={2.4} />
         <Path d="M5 27c1-6 5-9 10-9s9 3 10 9" fill={fill} stroke={c} strokeWidth={2.4} strokeLinecap="round" />
+      </Svg>
+    );
+  if (name === 'island')
+    return (
+      <Svg width={30} height={30} viewBox="0 0 30 30">
+        <Path d="M3 22c3-6 8-8 12-8s9 2 12 8Z" fill={on ? colors.meadow : 'none'} stroke={c} strokeWidth={2.4} strokeLinejoin="round" />
+        <Path d="M15 14V5m0 0c-3 0-5 2-6 4m6-4c3 0 5 2 6 4" stroke={c} strokeWidth={2.2} strokeLinecap="round" fill="none" />
+        <Path d="M2 26c3-2 5 2 8 0s5 2 8 0 5 2 8 0" stroke={c} strokeWidth={2} strokeLinecap="round" fill="none" />
       </Svg>
     );
   if (name === 'journey')
@@ -40,6 +48,7 @@ export function NavBar({ locale }: { locale: Locale }) {
   const path = usePathname();
   const items = [
     { id: 'teacher' as const, href: '/home' as const, label: t(locale, 'myTeacher') },
+    { id: 'island' as const, href: '/island' as const, label: t(locale, 'myIsland') },
     { id: 'journey' as const, href: '/journey' as const, label: t(locale, 'myJourney') },
     { id: 'library' as const, href: '/library' as const, label: t(locale, 'myLibrary') },
   ];

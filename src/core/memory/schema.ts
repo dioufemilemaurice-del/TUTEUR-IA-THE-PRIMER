@@ -94,6 +94,8 @@ export interface LearnerMemory {
   /** 11.5 Prospective memory */
   goals: MemoryFact[];
   plan: PlanItem[];
+  /** Decorations the child chose for Leon's house with sparks (optional: older memories have none). */
+  house?: { owned: string[] };
   /** Audit log of memory changes (no raw audio, no raw transcripts). */
   audit: { at: string; action: string; detail: string }[];
 }

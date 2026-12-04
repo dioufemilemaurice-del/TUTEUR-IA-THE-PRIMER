@@ -1,5 +1,18 @@
 # Progress
 
+## 2026-12-04 — phase 1: Leon's Island, sparks, house, mini-games
+**Done**
+- **The island** (`/island`, new tab), with 8 places drawn in code:
+  - house, Village of Sounds, Number Forest, Library Tree, workshop, stage, harbour, Lighthouse of Words;
+  - a place opens after a number of finished lessons; tapping a closed one makes Leon say how many lessons are left, kindly.
+- **The story**: 10 original chapters in 4 languages (the Great Hush, the Letterlings, the Chiffrons…), read aloud by Leon, opened by finished lessons (D-022).
+- **Sparks and Leon's house** (`/house`): 10 decorations bought with sparks and kept forever. Sparks are earned by effort and never sold.
+- **3 mini-games** (`/games`): pop the sound, firefly count, build the word. They only use letters the child has met, have no score, timer or lives, and don't affect mastery.
+- Checks: 64/64 unit tests, 3/3 E2E (the Spanish scenario now visits the island, a chapter, the house and a game), typecheck and lint clean.
+
+**Waiting on art (👤 Higgsfield):** the map, places, decorations and the Lettrins/Chiffrons are drawn in code as placeholders; each one is a single component to swap.
+
+
 ## 2026-12-04 — phase 1: a lot more to learn, in four languages
 **Done**
 - **Reading programmes v2** (D-020), with original sequences and every word checked by a test:

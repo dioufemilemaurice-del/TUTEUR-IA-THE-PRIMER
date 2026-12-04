@@ -227,4 +227,25 @@ test('Spanish learner gets the Spanish programme', async ({ page }) => {
   await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
   await expect(page.getByTestId('subtitle')).toContainText(/Escucha|letras|Busca|palabra/);
   await page.screenshot({ path: `${SHOTS}/19-spanish-lesson.png` });
+
+  // The island: map, story chapter read aloud, Leon's house, a mini-game.
+  await page.getByTestId('lesson-close').click();
+  await page.getByTestId('nav-island').click();
+  await expect(page.getByTestId('island-map')).toBeVisible();
+  await page.getByTestId('chapter-1').click();
+  await expect(page.getByTestId('chapter-text')).toContainText('Gran Silencio');
+  await page.screenshot({ path: `${SHOTS}/20-island.png` });
+  await page.getByTestId('place-lighthouse').click();
+  await expect(page.getByTestId('island-note')).toContainText('duerme');
+  await page.getByTestId('place-house').click();
+  await expect(page.getByTestId('house-room')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/21-house.png` });
+  await page.getByTestId('house-back').click();
+  await page.getByTestId('place-workshop').waitFor();
+  await page.goto('/games');
+  await page.getByTestId('game-firefly-count').click();
+  const flies = await page.getByTestId('fireflies').locator('svg').count();
+  await page.getByTestId(`count-${flies}`).click();
+  await expect(page.getByText('2 / 5')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/22-game.png` });
 });
