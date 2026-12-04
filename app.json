@@ -2,7 +2,7 @@
   "expo": {
     "name": "LEON",
     "slug": "leon",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "leon",
@@ -16,7 +16,7 @@
         "NSSpeechRecognitionUsageDescription": "LEON uses on-device speech recognition to hear the word your child reads. Nothing is sent to a server.",
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "10",
+      "buildNumber": "11",
       "privacyManifests": {
         "NSPrivacyTracking": false,
         "NSPrivacyTrackingDomains": [],
@@ -59,7 +59,7 @@
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
       "package": "app.leon.teacher",
-      "versionCode": 10,
+      "versionCode": 11,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.AD_ID",
