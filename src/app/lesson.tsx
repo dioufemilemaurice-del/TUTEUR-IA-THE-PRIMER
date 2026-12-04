@@ -5,7 +5,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { LessonSession } from '@/core/agent/session';
 import { stickerFor } from '@/core/rewards/stickers';
-import { planForSkill, planReview, planSession } from '@/core/curriculum/engine';
+import { fitPlan, planForSkill, planReview, planSession } from '@/core/curriculum/engine';
+import { newMedals } from '@/core/progress/journey';
 import type { ActivityKind } from '@/core/analytics/events';
 import { dailyPlan } from '@/core/daily/ritual';
 import { canDo, lessonSummary } from '@/core/progress/cando';
@@ -24,10 +25,17 @@ import { ILLUSTRATED } from '@/ui/illustrations';
 import { goHome } from '@/ui/navigation';
 import { Rise, SparkleBurst } from '@/ui/motion';
 import { StickerGift } from '@/ui/stickers';
+import { Medal } from '@/ui/Medal';
 import { openStep, stepLabel, TodayPath } from '@/ui/TodayPath';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
 function pickPlan(kind: string, memory: NonNullable<ReturnType<typeof useLeon>['learner']>, skill?: string): LessonPlan {
+  const plan = basePlan(kind, memory, skill);
+  // Practice adapts its length to recent early stops; placement and golden lessons stay as designed.
+  return plan.id.startsWith('practice-') || plan.id.startsWith('review-') ? fitPlan(plan, memory, new Date()) : plan;
+}
+
+function basePlan(kind: string, memory: NonNullable<ReturnType<typeof useLeon>['learner']>, skill?: string): LessonPlan {
   const locale = memory.profile.locale;
   switch (kind) {
     case 'review':
@@ -182,6 +190,7 @@ export default function LessonScreen() {
   const finishedNow = state.done && session.isFinished;
   const summary = finishedNow && before ? lessonSummary(before, session.memory, session.episodeId) : null;
   const today = finishedNow ? dailyPlan(session.memory, new Date()) : null;
+  const medals = finishedNow && before ? newMedals(before, session.memory) : [];
   const dayJustDone = !!today?.complete && !!before && !dailyPlan(before, new Date()).complete;
 
   const next = () => {
@@ -227,7 +236,13 @@ export default function LessonScreen() {
                   <View style={styles.spark}><SparkIcon /><Text style={styles.stat}>+{summary.sparks}</Text></View>
                 </View>
                 {today && <TodayPath steps={today.steps} next={today.next} locale={locale} />}
-                {dayJustDone && !reduceMotion && <SparkleBurst trigger={1} radius={140} />}
+                {medals.map((md) => (
+                  <View key={`${md.subject}-${md.chapter}`} style={styles.medalRow} testID="chapter-medal">
+                    <Medal />
+                    <Text style={styles.canDo}>{tr(locale, { en: `Chapter ${md.chapter + 1} finished! A medal for your collection.`, fr: `Chapitre ${md.chapter + 1} terminé ! Une médaille pour ta collection.`, es: `¡Capítulo ${md.chapter + 1} terminado! Una medalla para tu colección.`, pt: `Capítulo ${md.chapter + 1} concluído! Uma medalha para a sua coleção.` })}</Text>
+                  </View>
+                ))}
+                {(dayJustDone || medals.length > 0) && !reduceMotion && <SparkleBurst trigger={1} radius={140} />}
                 {dayJustDone && <Text style={styles.canDo} testID="day-complete">{tr(locale, { en: 'Today’s path is done. A new flower in your garden!', fr: 'Le chemin du jour est fini. Une fleur de plus dans ton jardin !', es: 'Terminaste el camino de hoy. ¡Una flor nueva en tu jardín!', pt: 'O caminho de hoje acabou. Uma flor nova no seu jardim!' })}</Text>}
               </Rise>
         </View>
@@ -315,6 +330,7 @@ const styles = StyleSheet.create({
   canDo: { fontFamily: fonts.display, fontSize: 19, color: colors.ink, textAlign: 'center' },
   statsRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, justifyContent: 'center', flexWrap: 'wrap' },
   stat: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.inkSoft },
+  medalRow: { flexDirection: 'row', alignItems: 'center', gap: space.s, flexShrink: 1 },
   spark: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   mode: { fontFamily: fonts.body, fontSize: 12, color: colors.inkSoft, textAlign: 'center', paddingBottom: 4 },
 });

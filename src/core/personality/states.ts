@@ -36,6 +36,7 @@ const NEXT: Record<StepKind, L4> = {
   warmup: { en: 'First, a quick warm-up with things you know.', fr: 'D’abord, un petit échauffement avec ce que tu sais.', es: 'Primero, un calentamiento con lo que ya sabes.', pt: 'Primeiro, um aquecimento com o que você já sabe.' },
   reading: { en: 'Next, something new to read!', fr: 'Ensuite, quelque chose de nouveau à lire !', es: '¡Ahora, algo nuevo para leer!', pt: 'Agora, algo novo para ler!' },
   numbers: { en: 'Now a number puzzle!', fr: 'Maintenant, une énigme de nombres !', es: '¡Ahora un reto de números!', pt: 'Agora um desafio de números!' },
+  play: { en: 'Play time! A little game with me.', fr: 'On joue ! Un petit jeu avec moi.', es: '¡A jugar! Un juego conmigo.', pt: 'Hora de brincar! Um joguinho comigo.' },
   story: { en: 'Story time! A book you can read by yourself.', fr: 'L’heure de l’histoire ! Un livre que tu peux lire tout seul.', es: '¡Hora del cuento! Un libro que puedes leer solo.', pt: 'Hora da história! Um livro que você pode ler sozinho.' },
 };
 

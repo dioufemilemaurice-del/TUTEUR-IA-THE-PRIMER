@@ -83,12 +83,14 @@ No figure in this repository, the store copy or the demo is fabricated; real val
 ## 7. Limits
 
 - No real children have used this version: the effect on regularity is a hypothesis until a consented pilot.
-- No reminders/notifications (would need expo-notifications + parent opt-in).
-- Games, songs and tracing are not yet in the activity metrics or the daily path.
+- (v0.6.0) Reminders exist only on the phone app, not in the web demo.
 - The character is SVG + Reanimated with code-driven poses, not a Rive state machine.
 - `realLearningDays28` counts days, not minutes or difficulty.
 
 ## 8. Prioritised backlog
+
+v0.6.0 status: items 2, 3, 4 (as chapter medals) and 7 are done (D-037–D-039); item 1 is prepared as a pilot kit + protocol (D-040) and waits for legal review and families; items 5 and 6 need paid specialists.
+
 
 1. Consented pilot (10–20 families) measuring the central metric; parent satisfaction survey.
 2. Parent-opt-in gentle reminder at a chosen time (one per day max, never guilt wording, off by default).

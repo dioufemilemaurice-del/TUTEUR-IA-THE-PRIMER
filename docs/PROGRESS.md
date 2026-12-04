@@ -1,5 +1,15 @@
 # Progress
 
+## 2026-12-04 — phase 9: engagement backlog (v0.6.0)
+**Done**
+- Optional "play" step in Today with Leon (trace today's letter / today's game), opened directly; games, songs and tracing now emit activity events (D-037).
+- Lesson length adapts to recent early stops (3 ↔ 5 questions); chapter medals from real mastery in journey, recap and parent space (D-038).
+- Parent-opt-in daily reminder (local notification, off by default, guilt-free wording tested) (D-039).
+- Pilot kit: parent survey, aggregated name-free summary, `docs/PILOT_PROTOCOL.md` (not started: needs legal review and consent) (D-040).
+- Privacy policy updated (reminder).
+
+**Still needs people or money**: pilot families + legal review; Rive character by a motion designer (👤 paid); recorded voices (👤 paid).
+
 ## 2026-12-04 — phase 8: daily engagement (v0.5.0)
 **Done**
 - "Today with Leon" on the home screen: warm-up (spaced review) → reading → numbers, + book of the day; one button starts the next step; the lesson end chains to the next step (D-032).

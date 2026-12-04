@@ -483,6 +483,24 @@ test('daily ritual: Today with Leon → warm-up → answer feedback → what I c
   await page.getByTestId('lesson-close').click();
   await expect(page.getByTestId('today')).toBeVisible();
 
+  // The optional play step: today's game opens directly; tracing deep-links to a letter.
+  await page.goto('/home');
+  await expect(page.locator('[data-testid^="today-play"]')).toBeVisible();
+  await page.goto('/games?game=shape-hunt&daily=1');
+  await page.getByTestId('shape-right').click();
+  await expect(page.getByText('2 / 6')).toBeVisible();
+  await page.goto('/trace?ch=l&daily=1');
+  const pad = (await page.getByTestId('trace-pad').boundingBox())!;
+  const at = (x: number, y: number) => [pad.x + (x / 100) * pad.width, pad.y + (y / 100) * pad.width] as const;
+  await page.mouse.move(...at(50, 10));
+  await page.mouse.down();
+  for (let y = 12; y <= 80; y += 4) await page.mouse.move(...at(50, y));
+  await page.mouse.up();
+  await expect(page.getByTestId('trace-pass')).toBeVisible();
+  await page.getByTestId('trace-home').click();
+  await expect(page.getByTestId('today-play-done')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/36-home-play-done.png` });
+
   // Parent: what the child can do, the rhythm, and on-device usage numbers (no invented data).
   await page.goto('/parent');
   await passGate(page);
@@ -494,6 +512,18 @@ test('daily ritual: Today with Leon → warm-up → answer feedback → what I c
   await expect(page.getByTestId('usage-metrics')).toContainText('Activités terminées');
   await page.getByTestId('progress-card').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/35-parent-progress.png` });
+  // Reminder: off by default; in the browser it explains it works in the phone app.
+  await page.getByTestId('reminder-card').scrollIntoViewIfNeeded();
+  await page.getByTestId('reminder-18:00').click();
+  await expect(page.getByTestId('reminder-note')).toContainText('application du téléphone');
+  // Pilot kit: the parent's survey stays local; the summary has no name or id.
+  await page.getByTestId('survey-asks-4').click();
+  await page.getByTestId('pilot-show').click();
+  await expect(page.getByTestId('pilot-summary')).toContainText('leon-pilot-summary-v1');
+  await expect(page.getByTestId('pilot-summary')).toContainText('"asks": 4');
+  await expect(page.getByTestId('pilot-summary')).not.toContainText('Mon enfant');
+  await page.getByTestId('pilot-card').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SHOTS}/37-parent-pilot.png` });
   await page.getByTestId('delete-usage').click();
   const events = await page.evaluate(() => JSON.parse(localStorage.getItem('leon/household')!).events);
   expect(events).toEqual([]);

@@ -19,7 +19,7 @@ import { colors, fonts, radius, shadow, space } from '@/ui/theme';
  * Songs end on their own; nothing here is scored.
  */
 export default function Songs() {
-  const { learner } = useLeon();
+  const { learner, track } = useLeon();
   const [song, setSong] = useState<Song | null>(null);
   const [line, setLine] = useState(-1);
   const run = useRef(0);
@@ -41,6 +41,7 @@ export default function Songs() {
   const sing = async (s: Song) => {
     const id = ++run.current;
     stopSpeaking();
+    track({ e: 'activity_start', k: 'song' });
     setSong(s);
     playMusic(s.tune);
     for (let i = 0; i < s.lines.length; i++) {
@@ -49,6 +50,7 @@ export default function Songs() {
       await speak(s.lines[i]!.text, { locale, voice });
     }
     if (run.current !== id) return;
+    track({ e: 'activity_done', k: 'song' });
     setLine(-1);
     stopMusic();
   };

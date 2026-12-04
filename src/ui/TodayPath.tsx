@@ -13,6 +13,7 @@ export function stepLabel(kind: StepKind, locale: Locale): string {
     warmup: { en: 'Warm-up', fr: 'Échauffement', es: 'Calentamiento', pt: 'Aquecimento' },
     reading: { en: 'Reading', fr: 'Lecture', es: 'Lectura', pt: 'Leitura' },
     numbers: { en: 'Numbers', fr: 'Nombres', es: 'Números', pt: 'Números' },
+    play: { en: 'Play', fr: 'Jeu', es: 'Juego', pt: 'Jogo' },
     story: { en: 'Story', fr: 'Histoire', es: 'Cuento', pt: 'História' },
   }[kind]);
 }
@@ -21,10 +22,12 @@ export function stepLabel(kind: StepKind, locale: Locale): string {
 export function openStep(step: DailyStep, how: 'push' | 'replace' = 'push') {
   const go = how === 'push' ? router.push : router.replace;
   if (step.kind === 'story') go({ pathname: '/library', params: { story: step.storyId ?? '' } });
+  else if (step.kind === 'play' && step.play?.kind === 'trace') go({ pathname: '/trace', params: { ch: step.play.id, daily: '1' } });
+  else if (step.kind === 'play') go({ pathname: '/games', params: { game: step.play?.id ?? '', daily: '1' } });
   else go({ pathname: '/lesson', params: { plan: step.kind === 'warmup' ? 'review' : step.kind === 'numbers' ? 'math' : 'reading', step: step.kind } });
 }
 
-const STEP_COLOR: Record<StepKind, string> = { warmup: colors.coral, reading: colors.marigold, numbers: colors.consonant, story: colors.meadowDeep };
+const STEP_COLOR: Record<StepKind, string> = { warmup: colors.coral, reading: colors.marigold, numbers: colors.consonant, play: '#8A63D2', story: colors.meadowDeep };
 
 export function StepIcon({ kind, size = 30, color = '#FFFFFF' }: { kind: StepKind; size?: number; color?: string }) {
   return (
@@ -42,6 +45,12 @@ export function StepIcon({ kind, size = 30, color = '#FFFFFF' }: { kind: StepKin
         <SvgText x={15} y={21} fontSize={15} fontWeight="bold" fill={color} textAnchor="middle">
           123
         </SvgText>
+      )}
+      {kind === 'play' && (
+        <>
+          <Circle cx={15} cy={15} r={10.5} stroke={color} strokeWidth={2.4} fill="none" />
+          <Path d="M5 13c5 3 15 3 20 0M15 4.5c-3 5-3 16 0 21" stroke={color} strokeWidth={2.2} fill="none" />
+        </>
       )}
       {kind === 'story' && (
         <>

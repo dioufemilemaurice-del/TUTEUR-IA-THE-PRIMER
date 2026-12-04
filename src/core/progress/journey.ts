@@ -41,3 +41,20 @@ export function journeyView(m: LearnerMemory, subject: Subject, size = 8): { cha
   for (const c of chapters) c.state = c.index < cur ? 'done' : c.index === cur ? 'current' : 'upcoming';
   return { chapters, hereId };
 }
+
+/** A chapter medal is earned when every skill in it is mastered (real evidence only). */
+export function chapterMedals(m: LearnerMemory, subject: Subject, size = 8): number[] {
+  return journeyView(m, subject, size)
+    .chapters.filter((c) => c.nodes.every((n) => n.status === 'mastered' || n.status === 'review-due'))
+    .map((c) => c.index);
+}
+
+/** Chapters whose medal was earned between two memory snapshots (e.g. during one lesson). */
+export function newMedals(before: LearnerMemory, after: LearnerMemory): { subject: Subject; chapter: number }[] {
+  const out: { subject: Subject; chapter: number }[] = [];
+  for (const subject of ['reading', 'math'] as const) {
+    const had = new Set(chapterMedals(before, subject));
+    for (const c of chapterMedals(after, subject)) if (!had.has(c)) out.push({ subject, chapter: c });
+  }
+  return out;
+}

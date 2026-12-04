@@ -48,6 +48,8 @@ Behind the parental gate, a parent can see progress, export a child’s data, de
 
 LEON counts a few usage numbers on this device only (when an activity starts, ends or stops early, which day, which kind of activity) so a parent can see the learning rhythm. They contain no name, answer, audio or text, are never sent, and can be deleted from the parent space.
 
+A daily reminder exists only if a parent turns it on. It is scheduled on the phone itself (no push server, no device token) and contains no child data.
+
 Data stays until you delete it or uninstall the app.
 
 ## Children’s privacy

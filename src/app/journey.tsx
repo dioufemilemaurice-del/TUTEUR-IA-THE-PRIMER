@@ -3,11 +3,12 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { journeyView } from '@/core/progress/journey';
+import { chapterMedals, journeyView } from '@/core/progress/journey';
 import { tr, type Subject, type SkillStatus } from '@/core/types';
 import { t, type StringKey } from '@/state/i18n';
 import { useLeon } from '@/state/LeonContext';
 import { Screen, Squish } from '@/ui/components';
+import { Medal } from '@/ui/Medal';
 import { NavBar } from '@/ui/NavBar';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
@@ -45,6 +46,7 @@ function Path3({ subject }: { subject: Subject }) {
   if (!learner) return null;
   const locale = learner.profile.locale;
   const { chapters } = journeyView(learner, subject);
+  const medals = new Set(chapterMedals(learner, subject));
   const chapterName = (i: number) => tr(locale, { en: `Chapter ${i + 1}`, fr: `Chapitre ${i + 1}`, es: `Capítulo ${i + 1}`, pt: `Capítulo ${i + 1}` });
   const upcoming = chapters.filter((c) => c.state === 'upcoming');
   return (
@@ -55,7 +57,10 @@ function Path3({ subject }: { subject: Subject }) {
         if (folded) {
           return (
             <Squish key={c.index} onPress={() => c.state === 'done' && setOpenDone(c.index)} disabled={c.state !== 'done'} label={chapterName(c.index)} style={[styles.chapterFold, c.state === 'upcoming' && { opacity: 0.6 }]} testID={`chapter-${subject}-${c.index}`}>
-              <Text style={styles.skillTitle}>{chapterName(c.index)}</Text>
+              <View style={styles.medalRow}>
+                {c.state === 'done' && <Medal size={30} dim={!medals.has(c.index)} />}
+                <Text style={styles.skillTitle}>{chapterName(c.index)}</Text>
+              </View>
               <Text style={styles.skillStatus}>
                 {c.state === 'done'
                   ? tr(locale, { en: `${c.mastered}/${c.nodes.length} stars`, fr: `${c.mastered}/${c.nodes.length} étoiles`, es: `${c.mastered}/${c.nodes.length} estrellas`, pt: `${c.mastered}/${c.nodes.length} estrelas` })
@@ -66,7 +71,10 @@ function Path3({ subject }: { subject: Subject }) {
         }
         return (
           <View key={c.index} style={styles.path}>
-            <Text style={styles.chapterTitle}>{chapterName(c.index)}</Text>
+            <View style={styles.medalRow}>
+              <Medal size={28} dim={!medals.has(c.index)} />
+              <Text style={styles.chapterTitle}>{chapterName(c.index)}</Text>
+            </View>
             {c.nodes.map((n, i) => (
               <View key={n.id} style={[styles.stoneRow, { marginLeft: 40 + SWAY[i % SWAY.length]! * 20 }]} testID={`skill-${n.id}`}>
                 <Squish
@@ -131,6 +139,7 @@ const styles = StyleSheet.create({
   h1: { fontFamily: fonts.displayBold, fontSize: 32, color: colors.ink },
   h2: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
   chapterFold: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.paper, borderRadius: radius.m, padding: space.m, minHeight: 56, ...shadow.lift },
+  medalRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   chapterTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.inkSoft, marginBottom: space.xs },
   here: { borderColor: colors.marigoldDeep, borderWidth: 5, transform: [{ scale: 1.12 }] },
   hereTag: { alignSelf: 'flex-start', fontFamily: fonts.displayBold, fontSize: 13, color: '#FFFFFF', backgroundColor: colors.marigoldDeep, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, overflow: 'hidden' },

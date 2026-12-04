@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import Constants from 'expo-constants';
 
 import { getSkill, hasSkill, skillTitle } from '@/core/curriculum/skills';
 import type { Household, LearnerMemory } from '@/core/memory/schema';
@@ -8,9 +9,13 @@ import { DAILY_CHOICES, minutesToday } from '@/core/parent/time';
 import { classSummary, isValidAlias, type ClassSummary } from '@/core/parent/school';
 import { weeklyReport } from '@/core/parent/weekly';
 import { metrics } from '@/core/analytics/events';
-import { chooseNextSkill } from '@/core/curriculum/engine';
+import { pilotSummary, SURVEY_QUESTIONS, type SurveyId } from '@/core/analytics/pilot';
+import { chooseNextSkill, lessonLength } from '@/core/curriculum/engine';
 import { garden } from '@/core/daily/ritual';
 import { canDo } from '@/core/progress/cando';
+import { formatTime, REMINDER_TIMES } from '@/core/parent/reminder';
+import { setReminder } from '@/services/reminder';
+import { chapterMedals } from '@/core/progress/journey';
 import { PLANS } from '@/core/plans';
 import { LOCALES, tr } from '@/core/types';
 import * as sync from '@/services/sync';
@@ -101,6 +106,8 @@ export default function Parent() {
 
         {learner && <WeeklyCard learner={learner} />}
         {learner && <ProgressCard learner={learner} />}
+        {learner && <ReminderCard />}
+        {learner && <PilotCard learner={learner} />}
 
         {learner && (
           <Section title={x('What {name} is learning', { name: learner.profile.displayName })}>
@@ -307,6 +314,82 @@ const styles = StyleSheet.create({
   mono: { fontFamily: 'monospace', fontSize: 11, color: colors.ink },
 });
 
+/**
+ * Optional pilot study: a 3-question survey for the parent and an aggregated,
+ * name-free summary the parent can read and, if they choose, share themselves.
+ * The app never sends it.
+ */
+function PilotCard({ learner }: { learner: LearnerMemory }) {
+  const { household, saveHousehold } = useLeon();
+  const [show, setShow] = useState(false);
+  const L = household.settings.parentLocale ?? learner.profile.locale;
+  const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(L, l);
+  const survey = household.survey ?? {};
+  const answer = (id: SurveyId, v: 1 | 2 | 3 | 4 | 5) => saveHousehold({ ...household, survey: { ...survey, [id]: v, at: new Date().toISOString() } });
+  const summary = JSON.stringify(pilotSummary(household.events ?? [], learner, new Date(), Constants.expoConfig?.version ?? 'unknown', survey), null, 2);
+  return (
+    <Section title={T({ en: 'Pilot study (optional)', fr: 'Étude pilote (facultative)', es: 'Estudio piloto (opcional)', pt: 'Estudo piloto (opcional)' })}>
+      <Card style={{ gap: 8 }} testID="pilot-card">
+        <Text style={styles.small}>{T({ en: 'Only if you agreed to take part in a LEON pilot. Your answers stay on this device. The summary below has no name, no answers and no dates; nothing is sent unless you share it yourself.', fr: 'Seulement si vous avez accepté de participer à un pilote LEON. Vos réponses restent sur cet appareil. Le résumé ci-dessous ne contient ni nom, ni réponse, ni date ; rien n’est envoyé sauf si vous le partagez vous-même.', es: 'Solo si aceptaste participar en un piloto de LEON. Tus respuestas se quedan en este dispositivo. El resumen no tiene nombres, respuestas ni fechas; nada se envía salvo que lo compartas tú.', pt: 'Só se você aceitou participar de um piloto do LEON. Suas respostas ficam neste aparelho. O resumo não tem nomes, respostas nem datas; nada é enviado a menos que você mesmo compartilhe.' })}</Text>
+        {SURVEY_QUESTIONS.map((q) => (
+          <View key={q.id} style={{ gap: 4 }}>
+            <Text style={styles.p}>{tr(L, q)}</Text>
+            <View style={styles.row}>
+              {([1, 2, 3, 4, 5] as const).map((v) => (
+                <Squish key={v} onPress={() => answer(q.id, v)} label={`${v}`} style={[styles.pill, survey[q.id] === v && styles.pillOn]} testID={`survey-${q.id}-${v}`}>
+                  <Text style={[styles.pillText, survey[q.id] === v && { color: '#FFFFFF' }]}>{v}</Text>
+                </Squish>
+              ))}
+            </View>
+          </View>
+        ))}
+        <Text style={styles.small}>{T({ en: '1 = not at all · 5 = completely', fr: '1 = pas du tout · 5 = tout à fait', es: '1 = nada · 5 = totalmente', pt: '1 = nada · 5 = totalmente' })}</Text>
+        <View style={styles.row}>
+          <Button title={show ? T({ en: 'Hide summary', fr: 'Masquer le résumé', es: 'Ocultar resumen', pt: 'Ocultar resumo' }) : T({ en: 'Show summary', fr: 'Voir le résumé', es: 'Ver resumen', pt: 'Ver resumo' })} kind="secondary" onPress={() => setShow(!show)} testID="pilot-show" />
+          {show && Platform.OS !== 'web' && <Button title={T({ en: 'Share…', fr: 'Partager…', es: 'Compartir…', pt: 'Compartilhar…' })} kind="quiet" onPress={() => void Share.share({ message: summary })} testID="pilot-share" />}
+        </View>
+        {show && <Text selectable style={styles.mono} testID="pilot-summary">{summary}</Text>}
+      </Card>
+    </Section>
+  );
+}
+
+/** A daily reminder for the grown-up: off by default, one a day at most, on this device only. */
+function ReminderCard() {
+  const { household, learner, saveHousehold } = useLeon();
+  const [note, setNote] = useState<string | null>(null);
+  const L = household.settings.parentLocale ?? learner?.profile.locale ?? 'en-US';
+  const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(L, l);
+  const cur = household.settings.reminder;
+  const choose = async (t: { hour: number; minute: number } | null) => {
+    const r = await setReminder(t, L);
+    if (r === 'denied') return setNote(T({ en: 'Notifications are not allowed for LEON in the phone settings.', fr: 'Les notifications ne sont pas autorisées pour LEON dans les réglages du téléphone.', es: 'Las notificaciones no están permitidas para LEON en los ajustes del teléfono.', pt: 'As notificações não estão permitidas para o LEON nos ajustes do telefone.' }));
+    setNote(r === 'unavailable' ? T({ en: 'Reminders work in the phone app, not in the browser demo.', fr: 'Les rappels fonctionnent dans l’application du téléphone, pas dans la démo du navigateur.', es: 'Los recordatorios funcionan en la app del teléfono, no en la demo del navegador.', pt: 'Os lembretes funcionam no app do telefone, não na demo do navegador.' }) : null);
+    await saveHousehold({ ...household, settings: { ...household.settings, reminder: t ?? undefined } });
+  };
+  return (
+    <Section title={T({ en: 'Daily reminder', fr: 'Rappel quotidien', es: 'Recordatorio diario', pt: 'Lembrete diário' })}>
+      <Card style={{ gap: 8 }} testID="reminder-card">
+        <Text style={styles.small}>{T({ en: 'Off unless you turn it on. One gentle message a day for you, the grown-up — never about missed days. Scheduled on this phone only.', fr: 'Désactivé sauf si vous l’activez. Un message doux par jour pour vous, l’adulte — jamais sur les jours manqués. Programmé sur ce téléphone uniquement.', es: 'Apagado salvo que lo actives. Un mensaje amable al día para ti, el adulto, nunca sobre días perdidos. Programado solo en este teléfono.', pt: 'Desligado a menos que você ative. Uma mensagem gentil por dia para você, o adulto, nunca sobre dias perdidos. Agendado só neste telefone.' })}</Text>
+        <View style={styles.row}>
+          <Squish onPress={() => choose(null)} label="off" style={[styles.pill, !cur && styles.pillOn]} testID="reminder-off">
+            <Text style={[styles.pillText, !cur && { color: '#FFFFFF' }]}>{T({ en: 'Off', fr: 'Désactivé', es: 'Apagado', pt: 'Desligado' })}</Text>
+          </Squish>
+          {REMINDER_TIMES.map((t) => {
+            const on = cur?.hour === t.hour && cur?.minute === t.minute;
+            return (
+              <Squish key={formatTime(t)} onPress={() => choose(t)} label={formatTime(t)} style={[styles.pill, on && styles.pillOn]} testID={`reminder-${formatTime(t)}`}>
+                <Text style={[styles.pillText, on && { color: '#FFFFFF' }]}>{formatTime(t)}</Text>
+              </Squish>
+            );
+          })}
+        </View>
+        {note && <Text style={styles.small} testID="reminder-note">{note}</Text>}
+      </Card>
+    </Section>
+  );
+}
+
 const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
 
 /**
@@ -351,7 +434,9 @@ function ProgressCard({ learner }: { learner: LearnerMemory }) {
             {nexts.map((n) => <Text key={n.skillId} style={styles.small}>• {skillTitle(n.skillId, L)}</Text>)}
           </>
         )}
+        <Text style={styles.small} testID="medals-summary">{T({ en: `Chapter medals: ${chapterMedals(learner, 'reading').length} in reading, ${chapterMedals(learner, 'math').length} in numbers (a medal = every skill of the chapter mastered).`, fr: `Médailles de chapitre : ${chapterMedals(learner, 'reading').length} en lecture, ${chapterMedals(learner, 'math').length} en nombres (une médaille = toutes les compétences du chapitre maîtrisées).`, es: `Medallas de capítulo: ${chapterMedals(learner, 'reading').length} en lectura, ${chapterMedals(learner, 'math').length} en números (una medalla = todas las habilidades del capítulo dominadas).`, pt: `Medalhas de capítulo: ${chapterMedals(learner, 'reading').length} em leitura, ${chapterMedals(learner, 'math').length} em números (uma medalha = todas as habilidades do capítulo dominadas).` })}</Text>
         <Text style={styles.skill}>{T({ en: 'Learning rhythm', fr: 'Rythme', es: 'Ritmo', pt: 'Ritmo' })}</Text>
+        {lessonLength(learner, now).reason === 'shorter-after-stops' && <Text style={styles.small} testID="shorter-lessons">{T({ en: 'Lessons are shorter for now (3 questions): two recent lessons were stopped early. They go back to the usual length after two finished lessons.', fr: 'Les leçons sont plus courtes pour l’instant (3 questions) : deux leçons récentes ont été arrêtées avant la fin. Elles reprennent leur longueur habituelle après deux leçons terminées.', es: 'Las lecciones son más cortas por ahora (3 preguntas): dos lecciones recientes se detuvieron antes. Vuelven a su duración habitual tras dos lecciones terminadas.', pt: 'As lições estão mais curtas por enquanto (3 perguntas): duas lições recentes foram interrompidas. Voltam ao tamanho normal após duas lições concluídas.' })}</Text>}
         <Text style={styles.small} testID="garden-summary">{T({ en: `${g.thisWeek} learning days this week (family aim: ${aim}) · ${g.total} in total. A missed day is never lost or punished.`, fr: `${g.thisWeek} jours d’apprentissage cette semaine (objectif de la famille : ${aim}) · ${g.total} au total. Un jour sans n’est jamais perdu ni puni.`, es: `${g.thisWeek} días de aprendizaje esta semana (meta familiar: ${aim}) · ${g.total} en total. Un día sin aprender nunca se pierde ni se castiga.`, pt: `${g.thisWeek} dias de aprendizado nesta semana (meta da família: ${aim}) · ${g.total} no total. Um dia sem aprender nunca é perdido nem punido.` })}</Text>
         <View style={styles.row}>
           {[2, 3, 4, 5].map((n) => (

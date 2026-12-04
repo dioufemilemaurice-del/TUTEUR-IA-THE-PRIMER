@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
@@ -11,6 +11,8 @@ import { speak, stopSpeaking } from '@/services/voice';
 import { useLeon } from '@/state/LeonContext';
 import { Button, Screen, Squish } from '@/ui/components';
 import { SparkleBurst } from '@/ui/motion';
+import { goHome } from '@/ui/navigation';
+import { useRecordPlay } from '@/ui/play';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
 type L4 = { en: string; fr: string; es: string; pt: string };
@@ -22,7 +24,10 @@ const pts = (s: readonly Pt[]) => s.map(([x, y]) => `${x},${y}`).join(' ');
  * that is off the path is simply wiped like sand, with a gentle word.
  */
 export default function Trace() {
-  const { learner, household } = useLeon();
+  const { learner, household, track } = useLeon();
+  const params = useLocalSearchParams<{ ch?: string; daily?: string }>();
+  const record = useRecordPlay();
+  const recorded = useRef<string | null>(null);
   const locale = learner?.profile.locale ?? 'en-US';
   const voice = learner?.identity.voice;
   const T = (l: L4) => tr(locale, l);
@@ -34,7 +39,8 @@ export default function Trace() {
   }, [locale]);
   const [tab, setTab] = useState<'letters' | 'numbers'>('letters');
   const list = tab === 'letters' ? letters : DIGITS;
-  const [ch, setCh] = useState<string | null>(null);
+  // Opened from "Today with Leon": straight to the letter of the day.
+  const [ch, setCh] = useState<string | null>(() => (params.ch && glyphFor(params.ch) ? params.ch : null));
   const glyph = ch ? glyphFor(ch) : null;
 
   const [done, setDone] = useState<Pt[][]>([]);
@@ -52,9 +58,16 @@ export default function Trace() {
     void speak(text, { locale, voice });
   };
 
-  useEffect(() => () => {
-    if (demoTimer.current) clearInterval(demoTimer.current);
-    stopSpeaking();
+  useEffect(() => {
+    if (params.ch && glyphFor(params.ch)) {
+      track({ e: 'activity_start', k: 'trace' });
+      say(T({ en: `Let’s write ${params.ch}. Start at the green dot.`, fr: `On écrit ${params.ch}. Commence au point vert.`, es: `Vamos a escribir ${params.ch}. Empieza en el punto verde.`, pt: `Vamos escrever ${params.ch}. Comece no ponto verde.` }));
+    }
+    return () => {
+      if (demoTimer.current) clearInterval(demoTimer.current);
+      stopSpeaking();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const reset = () => {
@@ -66,6 +79,7 @@ export default function Trace() {
   };
 
   const open = (c: string) => {
+    track({ e: 'activity_start', k: 'trace' });
     reset();
     setCh(c);
     playSfx('whoosh');
@@ -77,6 +91,10 @@ export default function Trace() {
     const r = scoreTrace(glyph, strokes);
     if (r.pass) {
       setResult('pass');
+      if (ch && recorded.current !== ch) {
+        recorded.current = ch;
+        record('trace', ch);
+      }
       setBurst((b) => b + 1);
       playSfx('chime');
       say(r.hint
@@ -225,6 +243,7 @@ export default function Trace() {
               <Button title={T({ en: 'Wipe', fr: 'Effacer', es: 'Borrar', pt: 'Apagar' })} kind="quiet" onPress={reset} testID="trace-wipe" />
               {result === 'pass' && idx >= 0 && idx < list.length - 1 && <Button title={T({ en: 'Next', fr: 'Suivant', es: 'Siguiente', pt: 'Próximo' })} onPress={() => open(list[idx + 1]!)} testID="trace-next" />}
             </View>
+            {result === 'pass' && !!params.daily && <Button title={T({ en: 'Back to Leon', fr: 'Retour à Léon', es: 'Volver con Leon', pt: 'Voltar ao Leon' })} onPress={goHome} testID="trace-home" />}
             {result === 'pass' && <Text style={styles.well} testID="trace-pass">{T({ en: 'You wrote it!', fr: 'Tu l’as écrit !', es: '¡Lo escribiste!', pt: 'Você escreveu!' })}</Text>}
           </View>
         )}

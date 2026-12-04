@@ -381,3 +381,27 @@ export function planForSkill(memory: LearnerMemory, skillId: string, seed = Date
     items,
   };
 }
+
+/**
+ * Lesson length adapted from recorded behaviour, not from a guess: when the
+ * child stopped two of their last four lessons early, the next lessons are
+ * shorter (3 questions) until they finish two in a row again. Shorter is
+ * never used as a punishment and never shown as one.
+ */
+export function lessonLength(memory: LearnerMemory, now: Date): { max: number; reason: 'usual' | 'shorter-after-stops' } {
+  const recent = memory.episodes
+    .filter((e) => e.observations.length > 0 && now.getTime() - Date.parse(e.startedAt) < 14 * 86_400_000)
+    .slice(-4);
+  const lastTwoDone = recent.length >= 2 && recent.slice(-2).every((e) => e.completed);
+  const stops = recent.filter((e) => !e.completed).length;
+  return stops >= 2 && !lastTwoDone ? { max: 3, reason: 'shorter-after-stops' } : { max: 5, reason: 'usual' };
+}
+
+/** Trims a generated plan to the adapted length, keeping the focus items first. */
+export function fitPlan(plan: LessonPlan, memory: LearnerMemory, now: Date): LessonPlan {
+  const { max } = lessonLength(memory, now);
+  if (plan.items.length <= max) return plan;
+  const focus = plan.items[0]?.skillId;
+  const items = [...plan.items.filter((i) => i.skillId === focus), ...plan.items.filter((i) => i.skillId !== focus)].slice(0, max);
+  return { ...plan, items, skillIds: [...new Set(items.map((i) => i.skillId))] };
+}

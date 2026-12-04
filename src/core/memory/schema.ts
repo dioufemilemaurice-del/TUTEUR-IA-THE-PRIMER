@@ -98,6 +98,8 @@ export interface LearnerMemory {
   storyLog?: { storyId: string; at: string }[];
   /** Ids of stories finished at least once (derived from storyLog, kept for quick lookup). */
   storiesRead?: string[];
+  /** Free play finished (a traced letter, a game played to the end). Never changes mastery. */
+  playLog?: { kind: 'trace' | 'game'; id: string; at: string }[];
   /** Decorations the child chose for Leon's house with sparks (optional: older memories have none). */
   house?: { owned: string[] };
   /** Audit log of memory changes (no raw audio, no raw transcripts). */
@@ -128,6 +130,8 @@ export interface Household {
     dailyMinutes?: number;
     /** The family's gentle weekly aim in learning days (garden), default 3. Not a streak. */
     weeklyAim?: number;
+    /** A parent-chosen daily reminder on this device (off when absent). Local notification only, never a push server. */
+    reminder?: { hour: number; minute: number };
     /** Extra minutes a grown-up gave for one day. */
     extraToday?: { date: string; minutes: number };
     /** A grown-up sits with the child and judges read-aloud words (no microphone needed). */
@@ -146,6 +150,8 @@ export interface Household {
   };
   /** On-device product events (no names, answers or audio; never sent). See core/analytics/events.ts. */
   events?: import('../analytics/events').AppEvent[];
+  /** The parent's optional pilot survey answers (stay on the device). */
+  survey?: import('../analytics/pilot').Survey;
   /** Classes this device teaches (teacher space). The token only opens the class view. */
   teaching?: { classId: string; classCode: string; teacherToken: string }[];
 }

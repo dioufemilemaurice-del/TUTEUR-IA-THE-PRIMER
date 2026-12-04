@@ -66,6 +66,7 @@ const EN: PolicySection[] = [
     body: [
       'Behind the parental gate, a parent can see progress, export a child’s data, delete one child’s data or erase everything LEON stored on the device.',
       'LEON counts a few usage numbers on this device only (when an activity starts, ends or stops early, which day, which kind of activity) so a parent can see the learning rhythm. They contain no name, answer, audio or text, are never sent, and can be deleted from the parent space.',
+      'A daily reminder exists only if a parent turns it on. It is scheduled on the phone itself (no push server, no device token) and contains no child data.',
       'Data stays until you delete it or uninstall the app.',
     ],
   },
@@ -132,6 +133,7 @@ const FR: PolicySection[] = [
     body: [
       'Derrière la barrière parentale, un parent peut voir les progrès, exporter les données d’un enfant, supprimer les données d’un enfant ou effacer tout ce que LEON a enregistré sur l’appareil.',
       'LEON compte quelques chiffres d’utilisation sur cet appareil seulement (début, fin ou arrêt d’une activité, le jour, le type d’activité) pour montrer le rythme d’apprentissage au parent. Ils ne contiennent ni nom, ni réponse, ni son, ni texte, ne sont jamais envoyés et peuvent être effacés depuis l’espace parent.',
+      'Un rappel quotidien n’existe que si un parent l’active. Il est programmé sur le téléphone lui-même (pas de serveur de notifications, pas d’identifiant d’appareil) et ne contient aucune donnée sur l’enfant.',
       'Les données restent jusqu’à ce que vous les supprimiez ou désinstalliez l’application.',
     ],
   },

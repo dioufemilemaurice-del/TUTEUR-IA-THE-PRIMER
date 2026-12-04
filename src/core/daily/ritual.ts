@@ -1,6 +1,8 @@
 import { STORIES, type Story } from '../curriculum/content';
 import { chooseNextSkill, reviewCandidates } from '../curriculum/engine';
 import { getSkill, hasSkill } from '../curriculum/skills';
+import { inventory, PROGRAMMES } from '../curriculum/programme';
+import { traceableLetters } from '../writing/letters';
 import type { LearnerMemory, LessonEpisode } from '../memory/schema';
 import type { Subject } from '../types';
 
@@ -16,13 +18,15 @@ import type { Subject } from '../types';
  *   + story     — a reward: a readable book not read yet (optional)
  */
 
-export type StepKind = 'warmup' | 'reading' | 'numbers' | 'story';
+export type StepKind = 'warmup' | 'reading' | 'numbers' | 'play' | 'story';
 export interface DailyStep {
   kind: StepKind;
   done: boolean;
   /** The skill this step works on (for warm-up: the first one). */
   skillId?: string;
   storyId?: string;
+  /** For the play step: trace a letter, or a game. */
+  play?: { kind: 'trace' | 'game'; id: string };
 }
 export interface DailyPlan {
   steps: DailyStep[];
@@ -52,15 +56,38 @@ export function storyOfTheDay(m: LearnerMemory): Story | null {
   return STORIES.find((s) => ok(s) && !read.has(s.id)) ?? STORIES.find((s) => ok(s)) ?? null;
 }
 
+/** Games that need no letter knowledge, rotated by day. */
+export const PLAY_GAMES = ['firefly-count', 'what-comes-next', 'stepping-stones', 'shape-hunt'] as const;
+
+/**
+ * The optional play step: on even days trace a letter the child has met (the
+ * newest one, so the hand practises what the eyes just learned), on odd days a
+ * logic or number game. Before any letter is met, always a game.
+ */
+export function playOfTheDay(m: LearnerMemory, now: Date): { kind: 'trace' | 'game'; id: string } {
+  const day = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 86_400_000);
+  const p = PROGRAMMES.find((x) => x.locale === m.profile.locale);
+  const met = p
+    ? inventory(p)
+        .map((g) => g.g)
+        .filter((g) => !!m.skills[`${p.prefix}.ls.${g}`])
+    : [];
+  const letters = traceableLetters(met);
+  if (letters.length && day % 2 === 0) return { kind: 'trace', id: letters[letters.length - 1]! };
+  return { kind: 'game', id: PLAY_GAMES[Math.floor(day / 2) % PLAY_GAMES.length]! };
+}
+
 export function dailyPlan(m: LearnerMemory, now: Date): DailyPlan {
   const steps: DailyStep[] = [];
   const review = reviewCandidates(m, now);
   if (review.length) steps.push({ kind: 'warmup', skillId: review[0], done: doneToday(m, now, (e) => e.lessonId.startsWith('review-')) });
   steps.push({ kind: 'reading', skillId: chooseNextSkill(m, 'reading').skillId, done: doneToday(m, now, (e) => !e.lessonId.startsWith('review-') && subjectOf(e) === 'reading') });
   steps.push({ kind: 'numbers', skillId: chooseNextSkill(m, 'math').skillId, done: doneToday(m, now, (e) => !e.lessonId.startsWith('review-') && subjectOf(e) === 'math') });
+  steps.push({ kind: 'play', play: playOfTheDay(m, now), done: (m.playLog ?? []).some((x) => sameDay(x.at, now)) });
   const story = storyOfTheDay(m);
   if (story) steps.push({ kind: 'story', storyId: story.id, done: (m.storyLog ?? []).some((x) => sameDay(x.at, now)) });
-  const required = steps.filter((s) => s.kind !== 'story');
+  // Play and story are rewards: the day is complete without them.
+  const required = steps.filter((s) => s.kind !== 'story' && s.kind !== 'play');
   const complete = required.every((s) => s.done);
   return { steps, next: steps.find((s) => !s.done) ?? null, complete };
 }
@@ -70,6 +97,7 @@ export function learningDays(m: LearnerMemory): Set<string> {
   const days = new Set<string>();
   for (const e of m.episodes) if (e.completed) days.add(dayKey(new Date(e.endedAt ?? e.startedAt)));
   for (const s of m.storyLog ?? []) days.add(dayKey(new Date(s.at)));
+  for (const p of m.playLog ?? []) if (p.kind === 'trace') days.add(dayKey(new Date(p.at)));
   return days;
 }
 

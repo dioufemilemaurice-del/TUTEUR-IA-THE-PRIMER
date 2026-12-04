@@ -24,7 +24,8 @@ describe('daily ritual', () => {
   it('a newcomer gets reading + numbers (no warm-up yet) and a clear next step', async () => {
     const { m } = await newLearner();
     const d = dailyPlan(m, NOW);
-    expect(d.steps.map((s) => s.kind)).toEqual(['reading', 'numbers']);
+    expect(d.steps.map((s) => s.kind)).toEqual(['reading', 'numbers', 'play']);
+    expect(d.steps[2]!.play?.kind).toBe('game'); // no letter met yet → a game
     expect(d.next?.kind).toBe('reading');
     expect(d.complete).toBe(false);
   });
@@ -148,5 +149,79 @@ describe('journey chapters', () => {
     expect(v.chapters[0]!.nodes.filter((n) => n.here)).toHaveLength(1);
     expect(v.chapters.slice(1).every((c) => c.state === 'upcoming' && c.mastered === 0)).toBe(true);
     expect(v.chapters.flatMap((c) => c.nodes).filter((n) => n.status === 'mastered')).toHaveLength(0);
+  });
+});
+
+describe('play step', () => {
+  it('alternates tracing the newest letter met and a game, and is optional', async () => {
+    const { playOfTheDay } = await import('../../src/core/daily/ritual');
+    const { store, m: m0 } = await newLearner();
+    const m = store.recordObservation(m0, obs('en.ls.m', 'correct', at(0)));
+    const kinds = [0, 1, 2, 3].map((d) => playOfTheDay(m, new Date(2026, 11, 10 + d, 12)));
+    expect(kinds.filter((k) => k.kind === 'trace')).toHaveLength(2);
+    expect(kinds.find((k) => k.kind === 'trace')!.id).toBe('m');
+    const done = { ...m, playLog: [{ kind: 'game' as const, id: 'shape-hunt', at: at(0) }], episodes: [episode('a', 'x', ['en.ls.m'], at(0)), episode('b', 'x', ['math.count.to5'], at(0))] };
+    const d = dailyPlan(done, NOW);
+    expect(d.steps.find((s) => s.kind === 'play')!.done).toBe(true);
+    expect(dailyPlan({ ...done, playLog: [] }, NOW).complete).toBe(d.complete); // play is a reward, not a duty
+    expect(d.steps.filter((s) => s.kind !== 'play' && s.kind !== 'story').every((s) => s.done)).toBe(d.complete);
+  });
+});
+
+describe('adaptive length and chapter medals', () => {
+  it('shortens lessons after two early stops and returns to usual after two finished', async () => {
+    const { lessonLength, fitPlan, planSession } = await import('../../src/core/curriculum/engine');
+    const { m: m0 } = await newLearner();
+    const o = [obs('en.ls.m', 'correct', at(-1))];
+    const stopped = (id: string, d: number) => ({ ...episode(id, 'x', ['en.ls.m'], at(d), o), completed: false });
+    let m = { ...m0, episodes: [episode('a', 'x', ['en.ls.m'], at(-3), o), stopped('b', -2), stopped('c', -1)] };
+    expect(lessonLength(m, NOW).max).toBe(3);
+    const plan = planSession({ ...m, episodes: [...m.episodes, episode('g', 'golden-reading-1', [], at(-5))] }, 'math', 3);
+    expect(fitPlan(plan, m, NOW).items.length).toBeLessThanOrEqual(3);
+    m = { ...m, episodes: [...m.episodes, episode('d', 'x', ['en.ls.m'], at(0), o), episode('e', 'x', ['en.ls.m'], at(0), o)] };
+    expect(lessonLength(m, NOW).max).toBe(5);
+  });
+
+  it('awards a chapter medal only when every skill of the chapter is mastered', async () => {
+    const { chapterMedals, newMedals, journeyView } = await import('../../src/core/progress/journey');
+    const { store, m: m0 } = await newLearner();
+    let m = m0;
+    const first = journeyView(m, 'math').chapters[0]!.nodes.map((n) => n.id);
+    for (const id of first.slice(0, -1)) for (let i = 0; i < 8; i++) m = store.recordObservation(m, obs(id, 'correct', at(0)));
+    expect(chapterMedals(m, 'math')).toEqual([]);
+    const before = m;
+    for (let i = 0; i < 8; i++) m = store.recordObservation(m, obs(first.at(-1)!, 'correct', at(0)));
+    expect(chapterMedals(m, 'math')).toEqual([0]);
+    expect(newMedals(before, m)).toEqual([{ subject: 'math', chapter: 0 }]);
+  });
+});
+
+describe('daily reminder wording', () => {
+  it('invites the grown-up without guilt, streaks or loss, in every language', async () => {
+    const { allReminderTexts, formatTime, REMINDER_TIMES } = await import('../../src/core/parent/reminder');
+    for (const l of LOCALES) {
+      for (const t of allReminderTexts(l)) {
+        expect(t.title.length).toBeGreaterThan(5);
+        expect(`${t.title} ${t.body}`).not.toMatch(/miss|manqu|perd|lost|streak|série|racha|sequência|sad|triste|don’t forget|n’oublie|!{2}/i);
+      }
+    }
+    expect(REMINDER_TIMES.map(formatTime)).toContain('18:00');
+  });
+});
+
+describe('pilot summary', () => {
+  it('holds only whitelisted aggregates: no name, id, answers or dates', async () => {
+    const { pilotSummary } = await import('../../src/core/analytics/pilot');
+    const { store, m: m0 } = await newLearner();
+    const m = { ...store.recordObservation(m0, obs('en.ls.m', 'correct', at(-1))), episodes: [episode('e', 'x', ['en.ls.m'], at(-1), [obs('en.ls.m', 'correct', at(-1))])] };
+    const ev: AppEvent[] = [{ e: 'app_open', at: at(-9), l: m.profile.id }, { e: 'onboarding_done', at: at(-9), l: m.profile.id }];
+    const s = pilotSummary(ev, m, NOW, '0.6.0', { asks: 4, at: at(0) });
+    const json = JSON.stringify(s);
+    expect(json).not.toContain('Ada');
+    expect(json).not.toContain(m.profile.id);
+    expect(json).not.toMatch(/en\.ls|20\d\d-\d\d-\d\d/);
+    expect(s.survey).toEqual({ asks: 4 });
+    expect(s.weeksSinceFirstOpen).toBe(1);
+    expect(Object.keys(s)).toHaveLength(20);
   });
 });

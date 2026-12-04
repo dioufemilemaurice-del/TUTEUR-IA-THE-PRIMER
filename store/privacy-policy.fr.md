@@ -46,6 +46,8 @@ Derrière la barrière parentale, un parent peut voir les progrès, exporter les
 
 LEON compte quelques chiffres d’utilisation sur cet appareil seulement (début, fin ou arrêt d’une activité, le jour, le type d’activité) pour montrer le rythme d’apprentissage au parent. Ils ne contiennent ni nom, ni réponse, ni son, ni texte, ne sont jamais envoyés et peuvent être effacés depuis l’espace parent.
 
+Un rappel quotidien n’existe que si un parent l’active. Il est programmé sur le téléphone lui-même (pas de serveur de notifications, pas d’identifiant d’appareil) et ne contient aucune donnée sur l’enfant.
+
 Les données restent jusqu’à ce que vous les supprimiez ou désinstalliez l’application.
 
 ## Vie privée des enfants

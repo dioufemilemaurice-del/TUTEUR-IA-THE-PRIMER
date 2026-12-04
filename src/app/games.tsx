@@ -1,5 +1,5 @@
-import { Redirect, router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
@@ -12,6 +12,8 @@ import { speak, stopSpeaking } from '@/services/voice';
 import { useLeon } from '@/state/LeonContext';
 import { Button, Card, Screen, Squish } from '@/ui/components';
 import { Rise, SparkleBurst } from '@/ui/motion';
+import { goHome } from '@/ui/navigation';
+import { useRecordPlay } from '@/ui/play';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
 type L4 = { en: string; fr: string; es: string; pt: string };
@@ -60,8 +62,12 @@ function Firefly({ size = 34 }: { size?: number }) {
  * change mastery and never give or cost sparks. A wrong tap just wiggles —
  * no score, no timer, no lives.
  */
+const GAME_IDS: GameId[] = ['pop-the-sound', 'firefly-count', 'build-the-word', 'stepping-stones', 'what-comes-next', 'shape-hunt'];
+
 export default function Games() {
-  const { learner } = useLeon();
+  const { learner, track } = useLeon();
+  const params = useLocalSearchParams<{ game?: string; daily?: string }>();
+  const record = useRecordPlay();
   const [game, setGame] = useState<GameId | null>(null);
   const [round, setRound] = useState(0);
   const [built, setBuilt] = useState<number[]>([]);
@@ -78,7 +84,6 @@ export default function Games() {
   const shapes = useMemo(() => shapeRounds(seed + 13), [seed]);
   const build = useMemo(() => (learner ? buildRounds(learner, [...(locale === 'en-US' ? EN_WORDS.map((w) => w.word) : []), ...wordPool(locale)], seed) : []), [learner, locale, seed]);
 
-  if (!learner) return <Redirect href="/welcome" />;
 
   const say = (text: string) => {
     stopSpeaking();
@@ -95,6 +100,7 @@ export default function Games() {
   const finished = game !== null && round >= total;
 
   const start = (g: GameId) => {
+    track({ e: 'activity_start', k: 'game' });
     setGame(g);
     setRound(0);
     setBuilt([]);
@@ -114,6 +120,7 @@ export default function Games() {
     playSfx('chime');
     setBurst((b) => b + 1);
     if (r >= total) {
+      if (game) record('game', game);
       setTimeout(() => playSfx('fanfare'), 400);
       say(T({ en: 'That was fun! Again?', fr: 'C’était chouette ! On rejoue ?', es: '¡Qué divertido! ¿Otra vez?', pt: 'Que divertido! De novo?' }));
       return;
@@ -124,6 +131,17 @@ export default function Games() {
   };
 
   const miss = () => playSfx('tryAgain');
+
+  // Opened from "Today with Leon": go straight into the day's game.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current || !learner || !params.game || !GAME_IDS.includes(params.game as GameId)) return;
+    autoStarted.current = true;
+    start(params.game as GameId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [learner, params.game]);
+
+  if (!learner) return <Redirect href="/welcome" />;
 
   return (
     <Screen tint={colors.night}>
@@ -151,7 +169,8 @@ export default function Games() {
           <Rise style={styles.center}>
             <SparkleBurst trigger={burst} radius={80} />
             <Text style={styles.h1}>{T({ en: 'Well played!', fr: 'Bien joué !', es: '¡Bien jugado!', pt: 'Muito bem!' })}</Text>
-            <Button title={T({ en: 'Play again', fr: 'Rejouer', es: 'Jugar otra vez', pt: 'Jogar de novo' })} onPress={() => start(game)} testID="game-again" />
+            <Button title={T({ en: 'Play again', fr: 'Rejouer', es: 'Jugar otra vez', pt: 'Jogar de novo' })} onPress={() => start(game)} testID="game-again" kind={params.daily ? 'secondary' : 'primary'} />
+            {!!params.daily && <Button title={T({ en: 'Back to Leon', fr: 'Retour à Léon', es: 'Volver con Leon', pt: 'Voltar ao Leon' })} onPress={goHome} testID="game-home" />}
           </Rise>
         )}
 
