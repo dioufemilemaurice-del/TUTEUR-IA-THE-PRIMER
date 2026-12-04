@@ -1,9 +1,8 @@
 import type { LessonEpisode } from '../memory/schema';
 
 /**
- * Sticker album — a gentle reward used by reference kids apps (collectibles in
- * Khan Academy Kids, items for your monster in Teach Your Monster), shaped by
- * LEON's rules (docs/DECISIONS.md D-016):
+ * Sticker album — the collectible reward common in kids learning apps, shaped
+ * by LEON's rules (docs/DECISIONS.md D-016):
  * - one sticker per FINISHED lesson, whatever the score: effort, not accuracy;
  * - derived only from recorded episodes, so it needs no new data and can't drift;
  * - never lost, no streaks, no timers, nothing to buy.
