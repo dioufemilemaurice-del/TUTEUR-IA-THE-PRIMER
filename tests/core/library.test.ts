@@ -50,9 +50,9 @@ describe('shared-reading library (open books)', () => {
     }
   });
 
-  it('Book Dash adaptations (es, pt) reuse the English pictures, page for page', () => {
-    for (const locale of ['es-ES', 'pt-BR'] as const) {
-      const bd = openBooks(locale).filter((b) => b.src === 'bd');
+  it('Book Dash adaptations (es, pt, fr) reuse the English pictures, page for page', () => {
+    for (const locale of ['es-ES', 'pt-BR', 'fr-FR'] as const) {
+      const bd = openBooks(locale).filter((b) => b.src === 'bd' && b.ad);
       expect(bd.length).toBeGreaterThan(15);
       for (const b of bd) {
         expect(b.ad).toBe(true);
@@ -60,7 +60,7 @@ describe('shared-reading library (open books)', () => {
         expect(pictureFor(b, 0)).toEqual({ kind: 'url', url: `https://raw.githubusercontent.com/bookdash/bookdash-books/gh-pages/${b.n}/en/images/${b.im![0]}` });
       }
     }
-    const fr = openBooks('fr-FR').find((b) => b.src === 'bd')!;
+    const fr = openBooks('fr-FR').find((b) => b.src === 'bd' && !b.ad)!;
     expect(pictureFor(fr, -1)).toEqual({ kind: 'url', url: `https://raw.githubusercontent.com/bookdash/bookdash-books/gh-pages/${fr.n}/fr/images/cover.jpg` });
     expect(fr.alt?.length).toBe(fr.p.length);
   });

@@ -15,7 +15,8 @@
       "license": 0,
       "size": 5,
       "screen": 0,
-      "empty": 0
+      "empty": 0,
+      "adapted": 20
     },
     "es": {
       "adapted": 22
@@ -26,7 +27,7 @@
   },
   "totals": {
     "en": 30,
-    "fr": 2,
+    "fr": 22,
     "es": 22,
     "pt": 22
   }
