@@ -1,5 +1,19 @@
 # Progress
 
+## 2026-12-04 — phase 10: content at scale, voice, children's speech, gaps (v0.7.0)
+**Done**
+- **Open library** (“We read together”): 649 openly licensed picture books (en 463, fr 107, es 23, pt 56) from African Storybook, Pratham Books / Global ASP and the Global Digital Library, CC BY only, deduplicated, safety-screened, 4 levels with a suggested level, credits page, sentence-highlighted read-to-me, co-reading prompts for the grown-up, pictures fetched on demand (parent switch) (D-041).
+- **Generated decodable books**: 2 960 (en 1 360, fr 560, es 480, pt 560), every word checked against the unit, shown as “Little books to practise” and used as story of the day (D-042).
+- **Voice pipeline**: build-time ElevenLabs rendering with QA sheets per language, bundled-clip player, gateway `/v1/tts` for book pages, device voice fallback (D-043). *Blocked*: no ElevenLabs key or licensed voice ids yet (the credential form was closed without a key).
+- **Children's read-aloud**: research (docs/SPEECH.md); optional cloud pronunciation assessment via the gateway (`/v1/assess`, Azure), deterministic recall-tuned scoring, separate parent switch, off by default (D-044).
+- **Maths to grade 2**: add/subtract within 100, 2-digit addition, equal groups (D-045).
+- **Printables**: tracing, word cards, mini-books; web printing from a sandboxed frame (D-046).
+- **Teacher dashboard** at `/teacher` on the gateway, removing a child, persisted accounts (D-047).
+- **Accessibility**: axe audit e2e on 9 screens, fixes to roles, names and labels (D-048).
+- **Docs**: STANDARDS (CCSS, French cycle 2, LOMLOE, BNCC), REVIEW_PACKETS, NEEDS_PEOPLE_OR_MONEY; privacy policy draft-3, store forms and mic text updated.
+
+**Still needs people or money**: see `docs/NEEDS_PEOPLE_OR_MONEY.md` (ElevenLabs voices, Azure Speech + DPA, hosting, legal review, specialists, illustrator, Spanish books, device QA, pilot).
+
 ## 2026-12-04 — phase 9: engagement backlog (v0.6.0)
 **Done**
 - Optional "play" step in Today with Leon (trace today's letter / today's game), opened directly; games, songs and tracing now emit activity events (D-037).
