@@ -1,5 +1,16 @@
 # Progress
 
+## 2026-12-04 — phase 5: many more stories and words
+**Done**
+- **33 new decodable stories**: 13 EN, 8 FR, 6 ES, 6 PT. The library now has 47 (20 EN, 11 FR, 8 ES, 8 PT), each with a comprehension question.
+- **Book 2 of the island story**: 8 new chapters in 4 languages (the Isle of Echoes: the boat, the reading wind, the fog, the Echolings, the first new word). That makes 18 chapters.
+- **Practice words: about 480 → 768.** Every unit in every language has 4–10 more words.
+- **Stricter checks** (D-028): words and v3 stories are checked grapheme by grapheme. This found and fixed "canon"; two words I first wrote ("fini", "cheminée") were refused and replaced. Test-of-the-test: a story with "sheep" too early is refused.
+- The library shelf stays short: readable books first, then the next 4.
+- Checks: 90/90 unit + server tests, 4/4 E2E, typecheck and lint clean.
+
+**Waiting on 👤:** review of the new stories and words by reading teachers in each language. Pictures are still the 18 drawn in code, reused across stories.
+
 ## 2026-12-04 — phase 4: parent space in four languages, Wolof plan
 **Done**
 - **Parent space in EN/FR/ES/PT** with a language picker (D-027): every section, button, message, status and plan. A test checks that nothing is missing.

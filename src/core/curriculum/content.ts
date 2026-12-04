@@ -1,5 +1,6 @@
 import { graphemeTable } from './programme';
 import { STORIES_V2 } from './stories';
+import { STORIES_V3 } from './stories-v3';
 import type { Locale } from '../types';
 
 /**
@@ -152,7 +153,7 @@ export const STORIES: Story[] = [
 ];
 
 // v2 stories, all four languages.
-STORIES.push(...STORIES_V2);
+STORIES.push(...STORIES_V2, ...STORIES_V3);
 
 /** Returns words in a story text that are not decodable with its allowed set. */
 export function undecodableWords(story: Story): string[] {

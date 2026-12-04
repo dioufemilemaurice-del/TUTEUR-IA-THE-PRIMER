@@ -156,6 +156,95 @@ export const CHAPTERS: Chapter[] = [
       pt: 'Agora o farol brilha toda noite, e o Grande Silêncio é o melhor ouvinte da ilha. “Você volta para ler para mim?”, pergunta. Leon faz que sim. Sempre há mais palavras para acordar.',
     },
   },
+  // ── Book 2: the Isle of Echoes ──
+  {
+    n: 11,
+    opensAfter: 28,
+    title: { en: 'A Light Far Away', fr: 'Une lumière au loin', es: 'Una luz a lo lejos', pt: 'Uma luz ao longe' },
+    text: {
+      en: 'One night, far out at sea, a tiny light blinked back at the lighthouse. Blink… blink-blink. “Another island!” said Leon. “It is saying hello. Shall we go and see?”',
+      fr: 'Un soir, très loin sur la mer, une petite lumière a clignoté vers le phare. Clic… clic-clic. « Une autre île ! dit Léon. Elle nous dit bonjour. On va voir ? »',
+      es: 'Una noche, muy lejos en el mar, una lucecita parpadeó hacia el faro. Clic… clic-clic. «¡Otra isla!», dijo Leon. «Nos está saludando. ¿Vamos a ver?»',
+      pt: 'Uma noite, bem longe no mar, uma luzinha piscou para o farol. Pisca… pisca-pisca. “Outra ilha!”, disse Leon. “Ela está dizendo olá. Vamos ver?”',
+    },
+  },
+  {
+    n: 12,
+    opensAfter: 31,
+    title: { en: 'Ten and Ten Planks', fr: 'Dix et dix planches', es: 'Diez y diez tablas', pt: 'Dez e dez tábuas' },
+    text: {
+      en: 'To cross the sea, they needed a boat. The Chiffrons counted planks: ten in one pile, ten in another. “Ten and ten make twenty!” The Letterlings hammered, the Chiffrons counted, and the boat grew.',
+      fr: 'Pour traverser la mer, il fallait un bateau. Les Chiffrons ont compté les planches : dix dans un tas, dix dans un autre. « Dix et dix, ça fait vingt ! » Les Lettrins tapaient, les Chiffrons comptaient, et le bateau grandissait.',
+      es: 'Para cruzar el mar, necesitaban un barco. Los Cifrones contaron tablas: diez en un montón, diez en otro. «¡Diez y diez son veinte!» Los Letrines martillaban, los Cifrones contaban y el barco crecía.',
+      pt: 'Para atravessar o mar, precisavam de um barco. Os Cifrinhos contaram tábuas: dez numa pilha, dez em outra. “Dez e dez são vinte!” Os Letrinhos martelavam, os Cifrinhos contavam, e o barco crescia.',
+    },
+  },
+  {
+    n: 13,
+    opensAfter: 34,
+    title: { en: 'The Wind of Words', fr: 'Le vent des mots', es: 'El viento de las palabras', pt: 'O vento das palavras' },
+    text: {
+      en: 'The boat was ready, but the sail hung still. “This is a reading wind,” said Leon. “It only blows when someone reads aloud.” You read a word, then another, and the sail filled up. Whoosh! Off they went.',
+      fr: 'Le bateau était prêt, mais la voile ne bougeait pas. « C’est un vent de lecture, dit Léon. Il ne souffle que quand quelqu’un lit à voix haute. » Tu as lu un mot, puis un autre, et la voile s’est gonflée. Whoush ! C’était parti.',
+      es: 'El barco estaba listo, pero la vela no se movía. «Es un viento de lectura», dijo Leon. «Solo sopla cuando alguien lee en voz alta.» Leíste una palabra, luego otra, y la vela se infló. ¡Fiuuu! Allá fueron.',
+      pt: 'O barco estava pronto, mas a vela não se mexia. “É um vento de leitura”, disse Leon. “Ele só sopra quando alguém lê em voz alta.” Você leu uma palavra, depois outra, e a vela se encheu. Vuuush! Lá se foram.',
+    },
+  },
+  {
+    n: 14,
+    opensAfter: 38,
+    title: { en: 'The Grey Fog', fr: 'Le brouillard gris', es: 'La niebla gris', pt: 'A neblina cinza' },
+    text: {
+      en: 'Halfway across, a grey fog hid everything. “Don’t worry,” said Leon. “Say a sound you know.” Each sound you said lit a little lantern on the boat. Soon there were so many lanterns that the fog melted away.',
+      fr: 'Au milieu de la mer, un brouillard gris a tout caché. « Pas de souci, dit Léon. Dis un son que tu connais. » Chaque son que tu disais allumait une petite lanterne sur le bateau. Bientôt, il y en avait tant que le brouillard a fondu.',
+      es: 'A mitad de camino, una niebla gris lo tapó todo. «Tranquilo», dijo Leon. «Di un sonido que conozcas.» Cada sonido que decías encendía un farolito en el barco. Pronto hubo tantos farolitos que la niebla se deshizo.',
+      pt: 'No meio do caminho, uma neblina cinza escondeu tudo. “Calma”, disse Leon. “Diga um som que você conhece.” Cada som que você dizia acendia uma lanterninha no barco. Logo havia tantas lanterninhas que a neblina sumiu.',
+    },
+  },
+  {
+    n: 15,
+    opensAfter: 42,
+    title: { en: 'The Isle of Echoes', fr: 'L’île des Échos', es: 'La isla de los Ecos', pt: 'A ilha dos Ecos' },
+    text: {
+      en: 'On the new island lived the Echolings, small and shy. “Hello!” said Leon. “Hello!” said the Echolings. “What is your name?” “…your name?” They could only repeat. They had never had a story of their own.',
+      fr: 'Sur la nouvelle île vivaient les Échos, petits et timides. « Bonjour ! » dit Léon. « Bonjour ! » dirent les Échos. « Comment t’appelles-tu ? » « …t’appelles-tu ? » Ils ne savaient que répéter. Ils n’avaient jamais eu d’histoire à eux.',
+      es: 'En la nueva isla vivían los Ecos, pequeños y tímidos. «¡Hola!», dijo Leon. «¡Hola!», dijeron los Ecos. «¿Cómo te llamas?» «…te llamas?» Solo sabían repetir. Nunca habían tenido un cuento propio.',
+      pt: 'Na ilha nova moravam os Ecos, pequenos e tímidos. “Olá!”, disse Leon. “Olá!”, disseram os Ecos. “Qual é o seu nome?” “…seu nome?” Eles só sabiam repetir. Nunca tinham tido uma história só deles.',
+    },
+  },
+  {
+    n: 16,
+    opensAfter: 46,
+    title: { en: 'Reading Together', fr: 'Lire ensemble', es: 'Leer juntos', pt: 'Ler juntos' },
+    text: {
+      en: 'You opened a little book and read one line. The Echolings read it after you. Then another line, and another. Word by word, the story travelled from you to them, like a ball you pass to a friend.',
+      fr: 'Tu as ouvert un petit livre et lu une ligne. Les Échos l’ont lue après toi. Puis une autre ligne, et encore une autre. Mot après mot, l’histoire passait de toi à eux, comme un ballon qu’on lance à un ami.',
+      es: 'Abriste un librito y leíste una línea. Los Ecos la leyeron después de ti. Luego otra línea, y otra más. Palabra a palabra, el cuento pasó de ti a ellos, como una pelota que le pasas a un amigo.',
+      pt: 'Você abriu um livrinho e leu uma linha. Os Ecos leram depois de você. Depois outra linha, e mais outra. Palavra por palavra, a história passou de você para eles, como uma bola que se passa a um amigo.',
+    },
+  },
+  {
+    n: 17,
+    opensAfter: 50,
+    title: { en: 'A Brand-New Word', fr: 'Un mot tout neuf', es: 'Una palabra nueva', pt: 'Uma palavra novinha' },
+    text: {
+      en: 'The smallest Echoling looked at the sea, then at you, and said something nobody had said before. Not an echo. Her very own word: “Friend.” Everyone on the beach went quiet, then cheered.',
+      fr: 'Le plus petit des Échos a regardé la mer, puis toi, et il a dit quelque chose que personne n’avait dit avant. Pas un écho. Son mot à lui : « Ami. » Sur la plage, tout le monde s’est tu, puis a applaudi.',
+      es: 'El Eco más pequeño miró el mar, luego a ti, y dijo algo que nadie había dicho antes. No era un eco. Su propia palabra: «Amigo». Todos en la playa se callaron y luego aplaudieron.',
+      pt: 'O menor dos Ecos olhou para o mar, depois para você, e disse algo que ninguém tinha dito antes. Não era um eco. Uma palavra só dele: “Amigo.” Todo mundo na praia ficou quieto, e depois aplaudiu.',
+    },
+  },
+  {
+    n: 18,
+    opensAfter: 55,
+    title: { en: 'Two Islands, One Song', fr: 'Deux îles, une chanson', es: 'Dos islas, una canción', pt: 'Duas ilhas, uma canção' },
+    text: {
+      en: 'The reading wind carried you home. Now, every night, the lighthouse blinks a story across the sea, and the Isle of Echoes blinks one back. Two islands, one song. And there are always more stories, whenever you want one.',
+      fr: 'Le vent de lecture t’a ramené à la maison. Maintenant, chaque soir, le phare envoie une histoire en clignotant par-dessus la mer, et l’île des Échos en renvoie une. Deux îles, une chanson. Et il y a toujours d’autres histoires, quand tu veux.',
+      es: 'El viento de lectura te llevó a casa. Ahora, cada noche, el faro envía un cuento parpadeando sobre el mar, y la isla de los Ecos le devuelve otro. Dos islas, una canción. Y siempre hay más cuentos, cuando quieras.',
+      pt: 'O vento de leitura levou você para casa. Agora, toda noite, o farol pisca uma história por cima do mar, e a ilha dos Ecos pisca outra de volta. Duas ilhas, uma canção. E sempre há mais histórias, quando você quiser.',
+    },
+  },
 ];
 
 export interface HouseItem {

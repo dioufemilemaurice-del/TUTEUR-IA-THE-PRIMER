@@ -50,7 +50,10 @@ describe("Leon's island", () => {
     expect(openChapters(m0).length).toBe(1);
     const m30 = await learner(Array.from({ length: 30 }, (_, i) => ep(i, true)));
     expect(PLACES.every((p) => isOpen(p, m30))).toBe(true);
-    expect(openChapters(m30).length).toBe(CHAPTERS.length);
+    expect(openChapters(m30).length).toBe(CHAPTERS.filter((c) => c.opensAfter <= 30).length);
+    const m60 = await learner(Array.from({ length: 60 }, (_, i) => ep(i, true)));
+    expect(openChapters(m60).length).toBe(CHAPTERS.length);
+    expect(CHAPTERS.length).toBeGreaterThanOrEqual(18);
   });
 
   it('every chapter, place and item is written in all four languages', () => {

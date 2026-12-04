@@ -11,14 +11,16 @@ import { LOCALES, type Locale } from '../../src/core/types';
 
 describe('reading programmes v2', () => {
   for (const p of PROGRAMMES) {
-    it(`${p.locale}: every word uses only graphemes taught so far`, () => {
-      const taught = p.known.map((x) => x.g);
+    it(`${p.locale}: every word uses only graphemes taught so far (split over the whole programme)`, () => {
+      const all = inventory(p).map((x) => x.g);
+      const taught = new Set(p.known.map((x) => x.g));
       for (const u of p.units) {
-        taught.push(...u.graphemes.map((x) => x.g));
+        u.graphemes.forEach((x) => taught.add(x.g));
         for (const w of u.words.split(/\s+/).filter(Boolean)) {
-          const seg = segment(w, taught);
+          // Strict: "see" is refused before "ee" is taught, even though s and e are known.
+          const seg = segment(w.toLowerCase(), all);
           expect(seg, `${p.locale} ${u.id}: "${w}"`).not.toBeNull();
-          expect(seg!.join('')).toBe(w);
+          expect(seg!.filter((g) => !taught.has(g)), `${p.locale} ${u.id}: "${w}" → ${seg!.join('·')}`).toEqual([]);
         }
       }
     });
@@ -39,7 +41,7 @@ describe('reading programmes v2', () => {
     expect(count('pt-BR')).toBeGreaterThanOrEqual(35);
     expect(MATH_SKILLS.length).toBeGreaterThanOrEqual(11);
     const words = PROGRAMMES.reduce((n, p) => n + p.units.reduce((m, u) => m + u.words.split(/\s+/).filter(Boolean).length, 0), 0);
-    expect(words).toBeGreaterThanOrEqual(400);
+    expect(words).toBeGreaterThanOrEqual(750);
   });
 
   it('skill graph stays valid with the generated skills', () => {

@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { STORIES, type PictureId, type Story } from '@/core/curriculum/content';
+import { SKILLS } from '@/core/curriculum/skills';
 import { STORY_THEMES, storySkillFor, type StoryTheme } from '@/core/curriculum/story-check';
 import { tr } from '@/core/types';
 import { stickersFromEpisodes } from '@/core/rewards/stickers';
@@ -138,7 +139,17 @@ export default function Library() {
   const [open, setOpen] = useState<Story | null>(null);
   if (!learner) return <Redirect href="/welcome" />;
   const locale = learner.profile.locale;
-  const stories = STORIES.filter((s) => s.locale === locale);
+  const isUnlocked = (s: Story) => {
+    const st = learner.skills[s.requires];
+    return !!st && (st.independentCorrect >= 1 || st.status === 'mastered');
+  };
+  // Books the child can read first; then only the next few locked ones, so the shelf stays short.
+  const all = STORIES.filter((s) => s.locale === locale);
+  const unlockedBooks = all.filter(isUnlocked);
+  const order = (s: Story) => SKILLS.findIndex((k) => k.id === s.requires);
+  const lockedBooks = all.filter((s) => !isUnlocked(s)).sort((a, b) => order(a) - order(b));
+  const stories = [...unlockedBooks, ...lockedBooks.slice(0, 4)];
+  const moreLocked = lockedBooks.length - 4;
   const stickers = stickersFromEpisodes(learner.episodes, ILLUSTRATED);
   if (open) {
     return (
@@ -154,8 +165,7 @@ export default function Library() {
         <NewStory onStory={setOpen} />
         <View style={styles.shelf}>
           {stories.map((s) => {
-            const st = learner.skills[s.requires];
-            const unlocked = !!st && (st.independentCorrect >= 1 || st.status === 'mastered');
+            const unlocked = isUnlocked(s);
             return (
               <Squish key={s.id} onPress={() => unlocked && setOpen(s)} disabled={!unlocked} label={s.title} testID={`book-${s.id}`} style={[styles.book, shadow.card]}>
                 <Picture id={s.pages[0]!.picture} size={92} />
@@ -165,6 +175,11 @@ export default function Library() {
             );
           })}
         </View>
+        {moreLocked > 0 && (
+          <Text style={styles.bookSub} testID="more-books">
+            {tr(locale, { en: `+ ${moreLocked} more books wake up as you learn`, fr: `+ ${moreLocked} autres livres se réveillent quand tu apprends`, es: `+ ${moreLocked} libros más despiertan mientras aprendes`, pt: `+ ${moreLocked} livros a mais acordam enquanto você aprende` })}
+          </Text>
+        )}
 
         <Text style={styles.h2} testID="sticker-album">{t(locale, 'myStickers')}</Text>
         {stickers.length === 0 ? (
