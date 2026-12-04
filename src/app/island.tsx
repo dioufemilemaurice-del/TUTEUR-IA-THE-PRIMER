@@ -64,6 +64,7 @@ export default function Island() {
       case 'house':
         return router.push('/house');
       case 'stage':
+        return router.push('/songs');
       case 'harbour':
         return router.push('/games');
       case 'lighthouse':

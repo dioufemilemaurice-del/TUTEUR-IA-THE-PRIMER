@@ -19,7 +19,7 @@ export type SoundId = 'tap' | 'pop' | 'chime' | 'tryAgain' | 'sparkle' | 'spark'
 export const SOUND_IDS: SoundId[] = ['tap', 'pop', 'chime', 'tryAgain', 'sparkle', 'spark', 'fanfare', 'page', 'whoosh', 'count'];
 
 /** Pentatonic C major, by name, in Hz. */
-const N = {
+export const N = {
   C4: 261.63, D4: 293.66, E4: 329.63, G4: 392.0, A4: 440.0,
   C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.0,
   C6: 1046.5, D6: 1174.66, E6: 1318.51, G6: 1567.98, A6: 1760.0, C7: 2093.0,
@@ -41,7 +41,7 @@ type Buf = Float32Array;
 const len = (sec: number) => Math.round(sec * SAMPLE_RATE);
 
 /** A bell-ish tone: fundamental plus soft partials, exponential decay, 4 ms attack. */
-function bell(out: Buf, at: number, freq: number, dur: number, gain: number, bright = 0.35) {
+export function bell(out: Buf, at: number, freq: number, dur: number, gain: number, bright = 0.35) {
   const start = len(at);
   const n = len(dur);
   const attack = len(0.004);
@@ -57,7 +57,7 @@ function bell(out: Buf, at: number, freq: number, dur: number, gain: number, bri
 }
 
 /** A soft rounded tone (sine with a gentle swell), for warm sounds. */
-function hum(out: Buf, at: number, freq: number, dur: number, gain: number) {
+export function hum(out: Buf, at: number, freq: number, dur: number, gain: number) {
   const start = len(at);
   const n = len(dur);
   for (let i = 0; i < n && start + i < out.length; i++) {

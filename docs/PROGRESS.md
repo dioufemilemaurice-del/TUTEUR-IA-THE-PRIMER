@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-04 — phase 3: songs and a new game
+**Done**
+- **The Stage** (`/songs`, opened from the island): 3 songs in 4 languages — the sound song (built from the letters this child has met), fireflies counting to ten and back, goodnight island. Leon chants each line over an original synthesised tune, and the line lights up. Music follows the parent's sound setting (D-026).
+- **Stepping stones**: a new maths game (find the missing stone, numbers up to 20). No score, no timer.
+- Checks: 82/82 unit + server tests, 4/4 E2E (Spanish scenario now plays stepping stones and a song; screenshots 24–25), typecheck and lint clean.
+
+**Waiting on 👤:** sung versions (composer + singer). The loops have been checked by tests (level, seamless loop), not yet by a human ear.
+
 ## 2026-12-04 — phase 2b: AI stories in the app, classes, teacher space
 **Done**
 - **"A new story" in the library** (connected mode): the child picks a theme picture; LEON sends only the reading unit and the theme. The story is checked again on the device and labelled "Written with AI · checked by LEON". If it fails, the child is told kindly and goes back to the shelf (D-025).

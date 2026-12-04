@@ -248,6 +248,19 @@ test('Spanish learner gets the Spanish programme', async ({ page }) => {
   await page.getByTestId(`count-${flies}`).click();
   await expect(page.getByText('2 / 5')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/22-game.png` });
+  await page.getByTestId('games-back').click();
+  await page.getByTestId('game-stepping-stones').click();
+  await expect(page.getByTestId('stones')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/24-stepping-stones.png` });
+
+  // The stage: a song in Spanish, line by line, over the backing tune.
+  await page.goto('/songs');
+  await page.getByTestId('song-counting').click();
+  await expect(page.getByTestId('song-sheet')).toContainText('uno, dos, tres, cuatro, cinco');
+  await expect(page.getByTestId('line-on')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/25-song.png` });
+  await page.getByTestId('song-stop').click();
+  await expect(page.getByTestId('song-letters')).toBeVisible();
 });
 
 test('connected mode: a new AI story is shown only if LEON’s own check passes on the device', async ({ page }) => {

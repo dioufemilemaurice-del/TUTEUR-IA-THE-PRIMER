@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { EN_WORDS } from '../../src/core/curriculum/content';
 import { wordPool } from '../../src/core/curriculum/programme';
-import { buildRounds, countRounds, metGraphemes, popRounds } from '../../src/core/games/rounds';
+import { buildRounds, countRounds, metGraphemes, popRounds, stoneRounds } from '../../src/core/games/rounds';
 import type { LearnerMemory, LessonEpisode } from '../../src/core/memory/schema';
 import { MemoryMap, MemoryStore } from '../../src/core/memory/store';
 import { buyItem, CHAPTERS, HOUSE_ITEMS, isOpen, openChapters, PLACES, sparksAvailable, sparksEarned } from '../../src/core/world/island';
@@ -86,6 +86,18 @@ describe('island mini-games', () => {
     for (const r of countRounds(11)) {
       expect(r.choices).toContain(r.n);
       expect(new Set(r.choices).size).toBe(3);
+    }
+  });
+
+  it('stepping stones: one missing stone, its number offered once among other, non-visible numbers', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      for (const r of stoneRounds(seed)) {
+        const answer = r.stones[r.gap]!;
+        expect(r.choices.filter((c) => c === answer)).toHaveLength(1);
+        expect(r.choices).toHaveLength(3);
+        expect(r.choices.filter((c) => c !== answer).some((c) => r.stones.includes(c))).toBe(false);
+        expect(Math.max(...r.stones)).toBeLessThanOrEqual(20);
+      }
     }
   });
 });

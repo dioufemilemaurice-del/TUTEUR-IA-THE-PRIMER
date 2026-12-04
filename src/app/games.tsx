@@ -5,7 +5,7 @@ import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 
 import { EN_WORDS } from '@/core/curriculum/content';
 import { wordPool } from '@/core/curriculum/programme';
-import { buildRounds, countRounds, popRounds, type GameId } from '@/core/games/rounds';
+import { buildRounds, countRounds, popRounds, stoneRounds, type GameId } from '@/core/games/rounds';
 import { tr } from '@/core/types';
 import { playSfx } from '@/services/sound';
 import { speak, stopSpeaking } from '@/services/voice';
@@ -20,6 +20,7 @@ const TITLES: Record<GameId, L4> = {
   'pop-the-sound': { en: 'Pop the sound', fr: 'Éclate le son', es: 'Revienta el sonido', pt: 'Estoure o som' },
   'firefly-count': { en: 'Firefly count', fr: 'Compte les lucioles', es: 'Cuenta luciérnagas', pt: 'Conte os vaga-lumes' },
   'build-the-word': { en: 'Build the word', fr: 'Construis le mot', es: 'Arma la palabra', pt: 'Monte a palavra' },
+  'stepping-stones': { en: 'Stepping stones', fr: 'Les pierres du ruisseau', es: 'Piedras del arroyo', pt: 'Pedras do riacho' },
 };
 
 function Firefly({ size = 34 }: { size?: number }) {
@@ -52,6 +53,7 @@ export default function Games() {
 
   const pop = useMemo(() => (learner ? popRounds(learner, seed) : []), [learner, seed]);
   const count = useMemo(() => countRounds(seed), [seed]);
+  const stones = useMemo(() => stoneRounds(seed + 7), [seed]);
   const build = useMemo(() => (learner ? buildRounds(learner, [...(locale === 'en-US' ? EN_WORDS.map((w) => w.word) : []), ...wordPool(locale)], seed) : []), [learner, locale, seed]);
 
   if (!learner) return <Redirect href="/welcome" />;
@@ -60,7 +62,7 @@ export default function Games() {
     stopSpeaking();
     void speak(text, { locale, voice });
   };
-  const total = game === 'pop-the-sound' ? pop.length : game === 'firefly-count' ? count.length : build.length;
+  const total = game === 'pop-the-sound' ? pop.length : game === 'firefly-count' ? count.length : game === 'stepping-stones' ? stones.length : build.length;
   const finished = game !== null && round >= total;
 
   const start = (g: GameId) => {
@@ -70,6 +72,7 @@ export default function Games() {
     playSfx('whoosh');
     if (g === 'pop-the-sound' && pop[0]) say(T({ en: `Pop the bubble that says ${pop[0].say}.`, fr: `Éclate la bulle qui fait ${pop[0].say}.`, es: `Revienta la burbuja que suena ${pop[0].say}.`, pt: `Estoure a bolha que faz ${pop[0].say}.` }));
     if (g === 'firefly-count') say(T({ en: 'How many fireflies?', fr: 'Combien de lucioles ?', es: '¿Cuántas luciérnagas?', pt: 'Quantos vaga-lumes?' }));
+    if (g === 'stepping-stones') say(T({ en: 'Which stone is missing? Count along the stream.', fr: 'Quelle pierre manque ? Compte le long du ruisseau.', es: '¿Qué piedra falta? Cuenta a lo largo del arroyo.', pt: 'Qual pedra está faltando? Conte ao longo do riacho.' }));
     if (g === 'build-the-word' && build[0]) say(T({ en: `Build the word ${build[0].word}.`, fr: `Construis le mot ${build[0].word}.`, es: `Arma la palabra ${build[0].word}.`, pt: `Monte a palavra ${build[0].word}.` }));
   };
 
@@ -156,6 +159,26 @@ export default function Games() {
           </View>
         )}
 
+        {game === 'stepping-stones' && !finished && stones[round] && (
+          <View style={styles.center}>
+            <SparkleBurst trigger={burst} radius={60} />
+            <View style={styles.stream} testID="stones">
+              {stones[round]!.stones.map((n, i) => (
+                <View key={`${round}-${i}`} style={[styles.stone, i === stones[round]!.gap && styles.stoneGap, { marginTop: (i % 2) * 18 }]}>
+                  <Text style={[styles.stoneText, i === stones[round]!.gap && { color: '#FFFFFF' }]}>{i === stones[round]!.gap ? '?' : n}</Text>
+                </View>
+              ))}
+            </View>
+            <View style={styles.row}>
+              {stones[round]!.choices.map((c) => (
+                <Squish key={`${round}-${c}`} onPress={() => (c === stones[round]!.stones[stones[round]!.gap] ? nextRound() : miss())} label={String(c)} testID={`stone-${c}`} style={styles.numBtn}>
+                  <Text style={styles.numText}>{c}</Text>
+                </Squish>
+              ))}
+            </View>
+          </View>
+        )}
+
         {game === 'build-the-word' && !finished && build[round] && (
           <View style={styles.center}>
             <SparkleBurst trigger={burst} radius={60} />
@@ -211,6 +234,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.m, flexWrap: 'wrap', justifyContent: 'center' },
   numBtn: { width: 76, height: 76, borderRadius: radius.m, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', ...shadow.lift },
   numText: { fontFamily: fonts.displayBold, fontSize: 32, color: colors.ink },
+  stream: { flexDirection: 'row', gap: space.s, padding: space.m, borderRadius: radius.l, backgroundColor: 'rgba(120,190,255,0.25)' },
+  stone: { width: 64, height: 54, borderRadius: 27, backgroundColor: '#CFC6B8', alignItems: 'center', justifyContent: 'center', borderBottomWidth: 5, borderBottomColor: '#A79C8C' },
+  stoneGap: { backgroundColor: 'transparent', borderWidth: 3, borderStyle: 'dashed', borderColor: '#FFFFFF', borderBottomWidth: 3 },
+  stoneText: { fontFamily: fonts.displayBold, fontSize: 26, color: colors.ink },
   slots: { flexDirection: 'row', gap: space.s, padding: space.m },
   slot: { width: 60, height: 70, borderRadius: radius.s, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.inkSoft, alignItems: 'center', justifyContent: 'center' },
   tile: { minWidth: 64, height: 70, paddingHorizontal: 10, borderRadius: radius.s, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', ...shadow.lift },

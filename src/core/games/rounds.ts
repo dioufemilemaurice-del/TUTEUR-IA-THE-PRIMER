@@ -10,8 +10,8 @@ import type { Locale } from '../types';
  * sparks. Rounds only use letters and words the child has already met.
  */
 
-export type GameId = 'pop-the-sound' | 'firefly-count' | 'build-the-word';
-export const GAMES: GameId[] = ['pop-the-sound', 'firefly-count', 'build-the-word'];
+export type GameId = 'pop-the-sound' | 'firefly-count' | 'build-the-word' | 'stepping-stones';
+export const GAMES: GameId[] = ['pop-the-sound', 'firefly-count', 'build-the-word', 'stepping-stones'];
 
 function shuffle<T>(arr: T[], rnd: () => number): T[] {
   const a = [...arr];
@@ -88,6 +88,34 @@ export function buildRounds(m: LearnerMemory, words: string[], seed: number, n =
     let scrambled = shuffle(tiles, rnd);
     if (scrambled.join('') === tiles.join('') && tiles.length > 1) scrambled = [...tiles].reverse();
     return { word: w.toLowerCase(), tiles, scrambled };
+  });
+}
+
+export interface StoneRound {
+  /** Four stones in a row; the one at `gap` is missing. */
+  stones: number[];
+  gap: number;
+  choices: number[];
+}
+
+/**
+ * Stepping stones across the stream: a short run of numbers with one stone
+ * missing. Counting up only, starting within 1–16 so numbers stay ≤ 20.
+ */
+export function stoneRounds(seed: number, n = 5): StoneRound[] {
+  const rnd = mulberry32(seed);
+  return Array.from({ length: n }, () => {
+    const start = 1 + Math.floor(rnd() * 16);
+    const stones = [start, start + 1, start + 2, start + 3];
+    const gap = 1 + Math.floor(rnd() * 3);
+    const answer = stones[gap]!;
+    const set = new Set([answer]);
+    for (const d of shuffle([-2, -1, 1, 2, 10], rnd)) {
+      if (set.size >= 3) break;
+      const c = answer + d;
+      if (c >= 0 && c <= 30 && !stones.includes(c)) set.add(c);
+    }
+    return { stones, gap, choices: shuffle([...set], rnd) };
   });
 }
 

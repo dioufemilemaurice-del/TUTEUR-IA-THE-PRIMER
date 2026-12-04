@@ -1,5 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
+import type { TuneId } from '@/core/audio/music';
 import type { SoundId } from '@/core/audio/synth';
 
 /**
@@ -64,4 +65,39 @@ export function playSfx(id: SoundId) {
 export function preloadSfx(ids: SoundId[] = ['tap', 'pop', 'chime', 'tryAgain', 'count']) {
   if (muted) return;
   for (const id of ids) player(id);
+}
+
+/* ---------- Backing tunes for Leon's songs (D-026) ---------- */
+
+const TUNES: Record<TuneId, number> = {
+  bounce: require('../../assets/sounds/music-bounce.wav'),
+  march: require('../../assets/sounds/music-march.wav'),
+  lullaby: require('../../assets/sounds/music-lullaby.wav'),
+};
+
+let music: AudioPlayer | null = null;
+
+/** Loops a tune quietly under Leon's voice. Respects the sound setting. */
+export function playMusic(id: TuneId) {
+  stopMusic();
+  if (muted) return;
+  try {
+    player('tap'); // makes sure the audio mode is set
+    music = createAudioPlayer(TUNES[id]);
+    music.loop = true;
+    music.volume = 0.45;
+    music.play();
+  } catch {
+    music = null;
+  }
+}
+
+export function stopMusic() {
+  try {
+    music?.pause();
+    music?.remove();
+  } catch {
+    // ignore
+  }
+  music = null;
 }

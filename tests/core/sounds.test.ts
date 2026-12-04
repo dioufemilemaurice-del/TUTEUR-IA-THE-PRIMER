@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { renderTune, TUNE_IDS, tuneSeconds } from '../../src/core/audio/music';
 import { encodeWav, renderSound, SAMPLE_RATE, SOUND_IDS } from '../../src/core/audio/synth';
 
 const DIR = join(__dirname, '../../assets/sounds');
@@ -33,6 +34,23 @@ describe('sound kit', () => {
       const wav = encodeWav(renderSound(id));
       if (process.env.UPDATE_SOUNDS) writeFileSync(file, wav);
       expect(existsSync(file)).toBe(true);
+      expect(Buffer.compare(readFileSync(file), Buffer.from(wav))).toBe(0);
+    }
+  });
+
+  it('renders the backing tunes as seamless loops that sit under Leon’s voice', () => {
+    if (process.env.UPDATE_SOUNDS) mkdirSync(DIR, { recursive: true });
+    for (const id of TUNE_IDS) {
+      const a = renderTune(id);
+      expect(a).toEqual(renderTune(id));
+      expect(a.length).toBe(Math.round(tuneSeconds(id) * SAMPLE_RATE));
+      const peak = a.reduce((m, s) => Math.max(m, Math.abs(s)), 0);
+      expect(peak).toBeCloseTo(0.5, 3); // -6 dBFS
+      // Seamless: the jump from the last sample back to the first is small.
+      expect(Math.abs(a[a.length - 1]! - a[0]!)).toBeLessThan(0.05);
+      const file = join(DIR, `music-${id}.wav`);
+      const wav = encodeWav(a);
+      if (process.env.UPDATE_SOUNDS) writeFileSync(file, wav);
       expect(Buffer.compare(readFileSync(file), Buffer.from(wav))).toBe(0);
     }
   });
