@@ -23,7 +23,8 @@ describe('privacy policy', () => {
     const en = privacyPolicy('en-US').flatMap((s) => s.body).join(' ');
     expect(en).toMatch(/No advertising, no tracking, no analytics/);
     expect(en).toMatch(/audio is not recorded, stored or sent/);
-    expect(en).toMatch(/name and audio are never sent/);
+    expect(en).toMatch(/name is never sent, and audio is sent only for cloud scoring/);
+    expect(en).toMatch(/does not store or log the audio/);
     expect(privacyPolicy('fr-FR')).toHaveLength(privacyPolicy('en-US').length);
   });
 });

@@ -12,7 +12,7 @@ import { colors, fonts, radius, shadow } from './theme';
 /* ------------------------------ progress -------------------------------- */
 
 /** Animated progress: the fill moves with translateX (transform only), never width. */
-export function ProgressBar({ value }: { value: number }) {
+export function ProgressBar({ value, label = 'progress' }: { value: number; label?: string }) {
   const [w, setW] = useState(0);
   const p = useSharedValue(value);
   useEffect(() => {
@@ -20,7 +20,7 @@ export function ProgressBar({ value }: { value: number }) {
   }, [value, p]);
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: -(1 - p.get()) * w }] }));
   return (
-    <View style={styles.track} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}>
+    <View style={styles.track} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}>
       <Animated.View style={[styles.fill, a]} />
     </View>
   );
@@ -246,7 +246,7 @@ export function LangToggle({ fr, onChange }: { fr: boolean; onChange: (fr: boole
       {(['EN', 'FR'] as const).map((l) => {
         const on = (l === 'FR') === fr;
         return (
-          <Squish key={l} onPress={() => onChange(l === 'FR')} haptic="select" selected={on} label={l === 'FR' ? 'Français' : 'English'} testID={`ui-${l.toLowerCase()}`} style={[styles.toggleItem, on && styles.toggleOn]}>
+          <Squish key={l} onPress={() => onChange(l === 'FR')} haptic="select" role="radio" selected={on} label={l === 'FR' ? 'FR · Français' : 'EN · English'} testID={`ui-${l.toLowerCase()}`} style={[styles.toggleItem, on && styles.toggleOn]}>
             <Text style={[styles.toggleText, on && { color: '#FFFFFF' }]}>{l}</Text>
           </Squish>
         );

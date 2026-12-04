@@ -1,0 +1,40 @@
+{
+  "importedAt": "2026-12-04",
+  "report": {
+    "en": {
+      "listed": 1313,
+      "license": 401,
+      "level": 75,
+      "noEpub": 361,
+      "failed": 153,
+      "size": 124,
+      "screen": 33,
+      "kept": 166
+    },
+    "fr": {
+      "listed": 88,
+      "license": 4,
+      "level": 0,
+      "noEpub": 24,
+      "failed": 3,
+      "size": 11,
+      "screen": 1,
+      "kept": 45
+    },
+    "pt-br": {
+      "listed": 29,
+      "license": 3,
+      "level": 0,
+      "noEpub": 26,
+      "failed": 0,
+      "size": 0,
+      "screen": 0,
+      "kept": 0
+    }
+  },
+  "totals": {
+    "en": 166,
+    "fr": 45,
+    "pt": 0
+  }
+}

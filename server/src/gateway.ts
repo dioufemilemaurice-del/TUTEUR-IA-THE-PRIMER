@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { z } from 'zod';
 
 import { routeAccounts, type AccountStore } from './accounts';
+import { TEACHER_PAGE, TEACHER_PAGE_CSP } from './teacher-page';
 import { handleStory, type StoryWriter } from './story';
 import { AudioCache, handleTts, type TtsProvider } from './tts';
 import { handleAssess, MAX_AUDIO_BYTES, type PronunciationScorer } from './assess';
@@ -222,6 +223,8 @@ export interface GatewayOptions {
   timeoutMs?: number;
   /** Families, devices, encrypted sync and school classes (optional). */
   accounts?: AccountStore;
+  /** Called after a request that may have changed accounts (persistence). */
+  onAccountsChanged?: () => void;
   /** Decodable story drafts, checked by LEON's code before use (optional). */
   storyWriter?: StoryWriter;
   /** Natural voice for book text (ElevenLabs key held here, never in the app). */
@@ -279,6 +282,12 @@ export function createGateway(opts: GatewayOptions): Server {
       res.writeHead(204, { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '600', vary: 'origin' });
       return res.end();
     }
+    // The teacher dashboard page (only when school accounts are on). Its own
+    // same-origin requests are allowed below; other browser origins still need the allow-list.
+    if (req.method === 'GET' && (req.url ?? '').split('?')[0] === '/teacher' && opts.accounts) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': TEACHER_PAGE_CSP, 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY' });
+      return res.end(TEACHER_PAGE);
+    }
     if (req.method === 'GET' && req.url === '/healthz') return send(res, 200, { ok: true, provider: opts.chooser.provider, models: ALLOWED_MODELS });
     const path = (req.url ?? '').split('?')[0]!;
     const isExplain = req.method === 'POST' && path === '/v1/explain';
@@ -287,8 +296,10 @@ export function createGateway(opts: GatewayOptions): Server {
     const isTts = req.method === 'GET' && path === '/v1/tts' && !!opts.tts;
     const isAssess = req.method === 'POST' && path === '/v1/assess' && !!opts.assess;
     if (!isExplain && !isStory && !isAccount && !isTts && !isAssess) return send(res, 404, { error: 'not_found' }, origin);
-    // Browsers send Origin; native apps do not. A browser origin must be allow-listed.
-    if (origin && !opts.allowedOrigins.includes(origin)) return send(res, 403, { error: 'origin_not_allowed' });
+    // Browsers send Origin; native apps do not. A browser origin must be allow-listed,
+    // except the gateway's own teacher page calling the school routes.
+    const sameOrigin = !!origin && !!req.headers.host && (origin === `https://${req.headers.host}` || origin === `http://${req.headers.host}`);
+    if (origin && !opts.allowedOrigins.includes(origin) && !(sameOrigin && path.startsWith('/v1/school/'))) return send(res, 403, { error: 'origin_not_allowed' });
     const key = req.socket.remoteAddress ?? 'unknown';
     if (!limiter.allow(key)) return send(res, 429, { error: 'rate_limited' }, origin);
     if (isTts) {
@@ -323,6 +334,7 @@ export function createGateway(opts: GatewayOptions): Server {
         }
       }
       const out = await routeAccounts(opts.accounts!, req.method ?? 'GET', path, req.headers.authorization, body);
+      if (req.method !== 'GET' && out && out.status < 400) opts.onAccountsChanged?.();
       return out ? send(res, out.status, out.body, origin) : send(res, 404, { error: 'not_found' }, origin);
     }
 

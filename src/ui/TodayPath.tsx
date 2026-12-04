@@ -75,7 +75,7 @@ function Check() {
 export function TodayPath({ steps, locale, next, size = 'm' }: { steps: DailyStep[]; locale: Locale; next?: DailyStep | null; size?: 's' | 'm' }) {
   const d = size === 's' ? 40 : 52;
   return (
-    <View style={styles.row} accessibilityLabel={steps.map((s) => `${stepLabel(s.kind, locale)}${s.done ? ' ✓' : ''}`).join(', ')}>
+    <View style={styles.row} accessibilityRole="image" accessibilityLabel={steps.map((s) => `${stepLabel(s.kind, locale)}${s.done ? ' ✓' : ''}`).join(', ')}>
       {steps.map((s, i) => {
         const isNext = next?.kind === s.kind;
         return (

@@ -21,7 +21,7 @@ For parents, behind a grown-up check:
 Privacy by design:
 • No ads, no tracking, no analytics, no account.
 • Everything is stored on the device.
-• Read-aloud uses on-device speech recognition: audio is not recorded or sent.
+• Read-aloud uses on-device speech recognition: audio is not recorded or sent (an optional cloud scoring mode exists only if a parent turns it on).
 
 English and French programmes. Demo mode uses a scripted teacher and says so.
 

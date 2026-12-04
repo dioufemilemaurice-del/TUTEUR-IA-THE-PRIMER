@@ -44,7 +44,34 @@ describe('families, devices and encrypted sync', () => {
     expect(leak?.status).toBe(400);
     expect((await routeAccounts(s, 'GET', `/v1/school/class/${cls.classId}`, 'Bearer nope', null))?.status).toBe(403);
     const view = await routeAccounts(s, 'GET', `/v1/school/class/${cls.classId}`, `Bearer ${cls.teacherToken}`, null);
-    expect(view?.body).toEqual({ classCode: cls.classCode, members: [{ alias: 'Star 7', summary: { lessons: 4, mastered: 3, focus: 'reading', language: 'es-ES' } }] });
+    expect(view?.body).toEqual({ classCode: cls.classCode, members: [{ memberId, alias: 'Star 7', summary: { lessons: 4, mastered: 3, focus: 'reading', language: 'es-ES' }, sharedAt: expect.any(String) }] });
+    // Only the class teacher can remove a child; removal deletes the counts.
+    expect((await routeAccounts(s, 'DELETE', `/v1/school/class/${cls.classId}/member/${memberId}`, `Bearer ${fam.deviceToken}`, null))?.status).toBe(403);
+    expect((await routeAccounts(s, 'DELETE', `/v1/school/class/${cls.classId}/member/${memberId}`, `Bearer ${cls.teacherToken}`, null))?.status).toBe(200);
+    expect((await routeAccounts(s, 'GET', `/v1/school/class/${cls.classId}`, `Bearer ${cls.teacherToken}`, null))?.body.members).toEqual([]);
+  });
+
+  it('serves the teacher page with a strict CSP, and lets only that page reach school routes from its own origin', async () => {
+    const { createGateway } = await import('./src/gateway');
+    const server = createGateway({ chooser: { provider: 'fake', choose: async () => { throw new Error('unused'); } } as never, allowedOrigins: [], accounts: new AccountStore() });
+    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+    const port = (server.address() as { port: number }).port;
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      const page = await fetch(`${base}/teacher`);
+      expect(page.status).toBe(200);
+      expect(page.headers.get('content-security-policy')).toContain("connect-src 'self'");
+      const html = await page.text();
+      expect(html).not.toMatch(/<script[^>]+src=|https?:\/\/(?!127)/);
+      const own = await fetch(`${base}/v1/school/class`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: '{}' });
+      expect(own.status).toBe(200);
+      const other = await fetch(`${base}/v1/school/class`, { method: 'POST', headers: { origin: 'https://evil.example', 'content-type': 'application/json' }, body: '{}' });
+      expect(other.status).toBe(403);
+      const ownFamily = await fetch(`${base}/v1/family`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: '{}' });
+      expect(ownFamily.status).toBe(403);
+    } finally {
+      server.close();
+    }
   });
 });
 
@@ -89,5 +116,21 @@ describe('decodable story generator', () => {
     const w = writer([{ title: 'a', pages: ['a', 'b', 'c'] }]);
     expect((await handleStory({ skillId: 'en.dec.u1', theme: 'write about the child' }, w)).status).toBe(400);
     expect((await handleStory({ skillId: 'en.dec.u1', theme: 'sea', childName: 'Ana' }, w)).status).toBe(400);
+  });
+});
+
+describe('account persistence (file snapshot)', () => {
+  it('a snapshot restores families, blobs and classes, holding only hashes and ciphertext', async () => {
+    const { AccountStore } = await import('./src/accounts');
+    const a = new AccountStore();
+    const fam = a.createFamily();
+    a.putBlob(fam.deviceToken, 'learner-1', 'CIPHERTEXT', 0);
+    const cls = a.createClass();
+    const snap = a.snapshot();
+    expect(snap).not.toContain(fam.deviceToken);
+    expect(snap).not.toContain(cls.teacherToken);
+    const b = AccountStore.restore(snap);
+    expect(b.getBlob(fam.deviceToken, 'learner-1')).toMatchObject({ ciphertext: 'CIPHERTEXT', version: 1 });
+    expect(b.classView(cls.teacherToken, cls.classId)).not.toBeNull();
   });
 });

@@ -7,12 +7,12 @@ Sources read on 2026-12-03: Apple App Review Guidelines 1.3, 2.3.8, 5.1.1, 5.1.4
 |---|---|
 | No links out of the app, purchases or other distractions, unless behind a parental gate | ✅ No external links. Settings, data export/deletion and the future subscription are in the parent space behind `ParentGate`. |
 | No third-party analytics or advertising | ✅ None in `package.json`. Unused template packages were removed (expo-web-browser, expo-image, expo-device, expo-symbols, expo-glass-effect, @expo/ui, expo-dev-client). |
-| No personal or device information sent to third parties | ✅ Speech recognition is on-device only. Connected mode sends no name, audio or identifiers. |
+| No personal or device information sent to third parties | ✅ Speech recognition is on-device by default. Connected mode sends no name or identifiers. ⚠️ The optional cloud read-aloud scoring (connected mode, separate parent switch, off by default) sends short audio to the publisher's gateway and Azure: keep it off in a Kids-category release until a DPA and legal review cover it (docs/SPEECH.md). |
 | Parental gate that children can't pass by chance; consider a voice prompt for pre-readers | ✅ A multiplication question spelled out in words, answered on a keypad. A speaker button reads what the gate is for, and in the parent space it is spoken on arrival. |
 | Privacy policy in App Store Connect and inside the app (5.1.1(i)) | ✅ In the app: Parent space → "Read the privacy policy", and the link in the setup privacy step. 👤 Host the public URL. |
 | "For Kids" / "For Children" wording only in the Kids Category (2.3.8) | ✅ The listing avoids those words. |
 | Age bands | 👤 Choose "5 and under" and "6–8". |
-| Purpose strings for mic and speech | ✅ In `app.json` (they say that audio stays on the device). |
+| Purpose strings for mic and speech | ✅ In `app.json` (they say audio stays on the device unless a parent turns on cloud scoring). |
 | Export compliance | ✅ `ITSAppUsesNonExemptEncryption: false`. |
 
 ## Google Play — Families

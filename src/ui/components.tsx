@@ -32,14 +32,16 @@ export function select() {
  * press-in (120 ms, strong ease-out), back on release. Feedback on press-in,
  * commit on press-out. `pressScale` lets big tiles squash a little more.
  */
-export function Squish({ onPress, children, style, disabled, label, testID, pressScale = 0.97, haptic = 'tap', selected }: { onPress?: () => void; children: React.ReactNode; style?: StyleProp<ViewStyle>; disabled?: boolean; label?: string; testID?: string; pressScale?: number; haptic?: 'tap' | 'select' | 'none'; selected?: boolean }) {
+export function Squish({ onPress, children, style, disabled, label, testID, pressScale = 0.97, haptic = 'tap', selected, role = 'button' }: { role?: 'button' | 'tab' | 'radio' | 'link'; onPress?: () => void; children: React.ReactNode; style?: StyleProp<ViewStyle>; disabled?: boolean; label?: string; testID?: string; pressScale?: number; haptic?: 'tap' | 'select' | 'none'; selected?: boolean }) {
   const s = useSharedValue(1);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled, selected }}
+      accessibilityState={role === 'radio' ? { disabled: !!disabled, checked: !!selected } : { disabled: !!disabled, selected }}
+      aria-checked={role === 'radio' ? !!selected : undefined}
+      aria-selected={role === 'tab' ? !!selected : undefined}
       disabled={disabled}
       testID={testID}
       hitSlop={6}
@@ -125,9 +127,9 @@ export function Card({ children, style, testID }: { children: React.ReactNode; s
   );
 }
 
-export function Meter({ value, color = colors.meadowDeep }: { value: number; color?: string }) {
+export function Meter({ value, color = colors.meadowDeep, label = 'progress' }: { value: number; color?: string; label?: string }) {
   return (
-    <View style={styles.meter} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}>
+    <View style={styles.meter} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}>
       <View style={[styles.meterFill, { width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`, backgroundColor: color }]} />
     </View>
   );

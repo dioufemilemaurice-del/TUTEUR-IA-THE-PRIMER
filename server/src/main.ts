@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+
 import { AccountStore } from './accounts';
 import { AnthropicChooser } from './anthropic';
 import { createGateway, RateLimiter } from './gateway';
@@ -11,7 +13,7 @@ import { AzurePronunciation } from './assess';
  *   PORT                   default 8787
  *   LEON_ALLOWED_ORIGINS   comma-separated web origins allowed to call (native apps send no Origin)
  *   LEON_RATE_PER_MIN      default 30 requests per client IP per minute
- *   LEON_ACCOUNTS          'memory' enables families/sync/schools with an in-memory store (dev only)
+ *   LEON_ACCOUNTS          'memory' (dev) or 'file:/path/accounts.json' (persisted, single instance) enables families/sync/schools
  *   ELEVENLABS_API_KEY     optional — enables GET /v1/tts (natural voice for book pages); server-side only
  *   LEON_TTS_VOICE_EN/FR/ES/PT  ElevenLabs voice ids the publisher is licensed to use
  *   LEON_TTS_MODEL         default eleven_multilingual_v2
@@ -22,6 +24,20 @@ if (!process.env.ANTHROPIC_API_KEY) {
   process.exit(1);
 }
 
+const accountsMode = process.env.LEON_ACCOUNTS ?? '';
+const accountsFile = accountsMode.startsWith('file:') ? accountsMode.slice(5) : null;
+const accounts = accountsFile ? (existsSync(accountsFile) ? AccountStore.restore(readFileSync(accountsFile, 'utf8')) : new AccountStore()) : accountsMode === 'memory' ? new AccountStore() : undefined;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+const persistAccounts = () => {
+  if (!accountsFile || !accounts || saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    const tmp = `${accountsFile}.tmp`;
+    writeFileSync(tmp, accounts.snapshot(), { mode: 0o600 });
+    renameSync(tmp, accountsFile);
+  }, 200);
+};
+
 const port = Number(process.env.PORT ?? 8787);
 const allowedOrigins = (process.env.LEON_ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const server = createGateway({
@@ -29,8 +45,9 @@ const server = createGateway({
   allowedOrigins,
   limiter: new RateLimiter(Number(process.env.LEON_RATE_PER_MIN ?? 30), 60_000),
   storyWriter: new AnthropicStoryWriter(),
-  // In-memory: restarts lose families and classes. Replace with a database before real use.
-  accounts: process.env.LEON_ACCOUNTS === 'memory' ? new AccountStore() : undefined,
+  // 'memory' loses families and classes on restart; 'file:' keeps them (single instance).
+  accounts,
+  onAccountsChanged: persistAccounts,
   tts: process.env.ELEVENLABS_API_KEY
     ? new ElevenLabsTts(process.env.ELEVENLABS_API_KEY, {
         model: process.env.LEON_TTS_MODEL ?? DEFAULT_TTS.model,

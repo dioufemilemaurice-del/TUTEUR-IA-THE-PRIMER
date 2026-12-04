@@ -57,7 +57,7 @@ export function ParentGate({ onPass, onCancel, locale = 'en-US', announce = fals
       <Text style={styles.q}>
         {tr(locale, { en: `What is ${WORDS[q.a]} times ${WORDS[q.b]}?`, fr: `Combien font ${q.a} fois ${q.b} ?`, es: `¿Cuánto es ${q.a} por ${q.b}?`, pt: `Quanto é ${q.a} vezes ${q.b}?` })}
       </Text>
-      <View style={styles.display} accessibilityLabel={`answer ${entry}`}>
+      <View style={styles.display} accessibilityLiveRegion="polite">
         <Text style={styles.entry}>{entry || ' '}</Text>
       </View>
       {wrong && <Text style={styles.wrong}>{tr(locale, { en: 'Not quite — try again.', fr: 'Ce n’est pas ça, réessayez.', es: 'No es eso, inténtelo de nuevo.', pt: 'Não é isso, tente de novo.' })}</Text>}

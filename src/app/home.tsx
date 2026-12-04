@@ -124,7 +124,7 @@ export default function Home() {
         </View>
         {today && <TodayPath steps={today.steps} next={next} locale={locale} size={height < 700 ? 's' : 'm'} />}
         {next ? (
-          <Squish onPress={() => openStep(next)} label={stepLabel(next.kind, locale)} testID="today-start" style={styles.go}>
+          <Squish onPress={() => openStep(next)} label={`${today!.steps.some((x) => x.done) ? tr(locale, { en: 'Continue', fr: 'Continuer', es: 'Seguir', pt: 'Continuar' }) : tr(locale, { en: 'Start', fr: 'C’est parti', es: 'Empezar', pt: 'Começar' })} · ${stepLabel(next.kind, locale)}`} testID="today-start" style={styles.go}>
             <StepIcon kind={next.kind} size={34} />
             <Text style={styles.goText}>
               {today!.steps.some((x) => x.done) ? tr(locale, { en: 'Continue', fr: 'Continuer', es: 'Seguir', pt: 'Continuar' }) : tr(locale, { en: 'Start', fr: 'C’est parti', es: 'Empezar', pt: 'Começar' })}

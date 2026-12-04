@@ -145,9 +145,9 @@ export function OpenShelf({ locale, onOpen, mastered }: { locale: Locale; onOpen
           pt: `${all.length} livros ilustrados para ler juntos, de bibliotecas abertas. Leon lê; vocês olham e conversam.`,
         })}
       </Text>
-      <View style={styles.levels}>
+      <View style={styles.levels} accessibilityRole="tablist">
         {LEVELS.map((l) => (
-          <Squish key={l} onPress={() => { setLv(l); setShown(PAGE); }} selected={l === lv} label={levelName(l, locale)} testID={`level-${l}`} style={[styles.level, l === lv && styles.levelOn]}>
+          <Squish key={l} onPress={() => { setLv(l); setShown(PAGE); }} role="tab" selected={l === lv} testID={`level-${l}`} style={[styles.level, l === lv && styles.levelOn]}>
             <Text style={[styles.levelText, l === lv && { color: '#FFFFFF' }]}>{levelName(l, locale)}</Text>
             <Text style={[styles.levelCount, l === lv && { color: '#FFFFFF' }]}>{all.filter((b) => b.lv === l).length}</Text>
           </Squish>
@@ -155,7 +155,7 @@ export function OpenShelf({ locale, onOpen, mastered }: { locale: Locale; onOpen
       </View>
       <View style={styles.shelf}>
         {books.slice(0, shown).map((b, i) => (
-          <Squish key={b.id} onPress={() => onOpen(b)} label={b.t} testID={`open-book-${b.id}`} style={[styles.book, shadow.card, { borderLeftColor: SPINE[i % SPINE.length] }]}>
+          <Squish key={b.id} onPress={() => onOpen(b)} testID={`open-book-${b.id}`} style={[styles.book, shadow.card, { borderLeftColor: SPINE[i % SPINE.length] }]}>
             <BookPicture book={b} page={-1} size={110} allowed={allowed} />
             <Text style={styles.bookTitle} numberOfLines={2}>{b.t}</Text>
             <Text style={styles.bookSub} numberOfLines={1}>{sourceName(b)}</Text>

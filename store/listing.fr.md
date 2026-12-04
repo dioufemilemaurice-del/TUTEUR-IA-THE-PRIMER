@@ -21,7 +21,7 @@ Pour les parents, derrière une vérification adulte :
 Confidentialité dès la conception :
 • Pas de publicité, pas de pistage, pas d'analyse, pas de compte.
 • Tout est stocké sur l'appareil.
-• La lecture à voix haute utilise la reconnaissance vocale de l'appareil : l'audio n'est ni enregistré ni envoyé.
+• La lecture à voix haute utilise la reconnaissance vocale de l'appareil : l'audio n'est ni enregistré ni envoyé (une évaluation en ligne facultative n'existe que si un parent l'active).
 
 Programmes en anglais et en français. Le mode démo utilise un professeur scripté et l'indique.
 

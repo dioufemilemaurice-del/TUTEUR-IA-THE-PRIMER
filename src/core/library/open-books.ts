@@ -46,7 +46,13 @@ export function openBooks(locale: Locale): OpenBook[] {
   else if (lang === 'fr') books = [...require('../../content/open-library/fr.json'), ...require('../../content/open-library/gdl-fr.json')];
   else if (lang === 'pt') books = [...require('../../content/open-library/pt.json'), ...require('../../content/open-library/gdl-pt.json')];
   else books = require('../../content/open-library/es.json');
-  books = books.filter((b) => !screenText(lang, [b.t, ...b.p].join(' '))).sort((a, b) => a.lv - b.lv || a.w - b.w);
+  // Many GDL books are African Storybook titles too: keep the first copy (the one with page pictures).
+  const seen = new Set<string>();
+  const key = (b: OpenBook) => norm(b.t).replace(/[^\p{L}]/gu, '');
+  books = books
+    .filter((b) => !seen.has(key(b)) && !!seen.add(key(b)))
+    .filter((b) => !screenText(lang, [b.t, ...b.p].join(' ')))
+    .sort((a, b) => a.lv - b.lv || a.w - b.w);
   cache.set(lang, books);
   return books;
 }

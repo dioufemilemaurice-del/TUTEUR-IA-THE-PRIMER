@@ -20,15 +20,25 @@ Sur iPhone, iPad et Android, LEON utilise la reconnaissance vocale intégrée à
 
 Dans un navigateur web, le service vocal du navigateur peut traiter l’audio.
 
-La voix de LEON est produite par le moteur de synthèse vocale de l’appareil.
+La voix de LEON est un enregistrement fourni dans l’application, ou le moteur de synthèse vocale de l’appareil. Rien n’est envoyé pour la produire, sauf en mode connecté (ci-dessous).
+
+## Livres de la bibliothèque ouverte
+
+L’étagère « On lit ensemble » contient des albums sous licence libre (African Storybook, Pratham Books StoryWeaver, Global Digital Library) dont le texte est fourni dans l’application. Les crédits figurent à la dernière page de chaque livre.
+
+Les illustrations sont téléchargées depuis les serveurs publics de ces bibliothèques à l’ouverture d’un livre. Comme toute requête web, cela montre l’adresse IP de l’appareil à ces serveurs ; aucun nom ni donnée sur l’enfant n’est envoyé. Un parent peut désactiver les illustrations dans l’espace parent.
 
 ## Mode connecté (désactivé par défaut)
 
 Un parent peut activer le mode connecté dans l’espace parent. LEON envoie alors la compétence en cours, la tranche d’âge et le contexte pédagogique de l’exercice à la passerelle LEON, qui demande à un service d’IA de choisir parmi les explications prévues par LEON et d’écrire une courte phrase.
 
-Le prénom de l’enfant et l’audio ne sont jamais envoyés. Le texte libre est filtré et les informations personnelles retirées avant l’envoi. La passerelle n’enregistre pas le contenu des requêtes. Fournisseur d’IA : [nom du fournisseur et ses conditions pour les mineurs].
+Le prénom de l’enfant n’est jamais envoyé, et l’audio seulement pour l’évaluation en ligne (ci-dessous). Le texte libre est filtré et les informations personnelles retirées avant l’envoi. La passerelle n’enregistre pas le contenu des requêtes. Fournisseur d’IA : [nom du fournisseur et ses conditions pour les mineurs].
 
 Nouvelles histoires : quand l’enfant demande une nouvelle histoire, LEON envoie seulement l’unité de lecture et un thème (par exemple « la mer »). L’histoire est vérifiée par LEON sur la passerelle puis sur l’appareil, et elle est signalée comme écrite avec l’IA.
+
+Voix naturelle des livres : en mode connecté, le texte de la page lue à voix haute est envoyé à la passerelle LEON, qui demande l’audio à un service de synthèse vocale ([nom du fournisseur de voix]). Seul le texte du livre est envoyé, jamais ce que l’enfant a dit ou écrit.
+
+Évaluation en ligne de la lecture à voix haute (désactivée tant qu’un parent ne l’active pas séparément) : quelques secondes de l’enfant lisant un mot ou une page connus sont envoyées à la passerelle LEON avec le texte attendu, puis transmises à un service d’évaluation de la prononciation ([nom du fournisseur]) qui renvoie un score par mot. La passerelle ne conserve ni n’enregistre l’audio, et les conditions du fournisseur doivent exclure son usage pour l’entraînement. Un score faible ou incertain ne compte jamais contre l’enfant.
 
 ## Synchronisation familiale et classes (facultatif)
 
@@ -58,4 +68,4 @@ Questions ou demandes : [e-mail de contact vie privée].
 
 ## Modifications
 
-Version 2026-12-draft-2. Toute nouvelle notice sera présentée dans l’espace parent avant de s’appliquer.
+Version 2026-12-draft-3. Toute nouvelle notice sera présentée dans l’espace parent avant de s’appliquer.

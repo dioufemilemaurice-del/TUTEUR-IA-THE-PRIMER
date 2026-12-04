@@ -12,7 +12,7 @@
       "bundleIdentifier": "app.leon.teacher",
       "supportsTablet": true,
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "LEON listens only while your child reads a word aloud. Speech is recognised on this device; audio is not recorded, stored or sent.",
+        "NSMicrophoneUsageDescription": "LEON listens only while your child reads aloud. Speech is recognised on this device and audio is not stored. Only if a parent turns on cloud scoring is a few seconds of reading sent once to be scored, then discarded.",
         "NSSpeechRecognitionUsageDescription": "LEON uses on-device speech recognition to hear the word your child reads. Nothing is sent to a server.",
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -92,7 +92,7 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "LEON listens only while your child reads a word aloud. Speech is recognised on this device; audio is not recorded, stored or sent.",
+          "microphonePermission": "LEON listens only while your child reads aloud. Speech is recognised on this device and audio is not stored. Only if a parent turns on cloud scoring is a few seconds of reading sent once to be scored, then discarded.",
           "speechRecognitionPermission": "LEON uses on-device speech recognition to hear the word your child reads. Nothing is sent to a server.",
           "androidSpeechServicePackages": [
             "com.google.android.as",

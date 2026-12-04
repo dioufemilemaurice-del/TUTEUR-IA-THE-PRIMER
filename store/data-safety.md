@@ -1,6 +1,6 @@
 # Data safety (Google Play) and App Privacy (Apple) answers
 
-Based on the code in this repository at version 0.2.0. Re-check if connected mode, analytics, accounts or purchases are added.
+Based on the code in this repository (rows below updated for version 0.7.0). Re-check if connected mode, analytics, accounts or purchases are added.
 
 ## What the app does with data
 | Data | Where it lives | Sent off the device? |
@@ -9,6 +9,9 @@ Based on the code in this repository at version 0.2.0. Re-check if connected mod
 | Answers, skill estimates, lesson history, teacher look | device | never |
 | Microphone audio (only after the parent enables voice) | processed by the OS on-device recogniser; not stored | **no** on iOS/Android (`requiresOnDeviceRecognition`). Devices without on-device recognition get tap answers. |
 | Connected mode (off by default) | — | skill id, age band and exercise context go to the publisher's LEON gateway, then to the AI provider. No name, no audio, no device identifiers. |
+| Natural book voice (connected mode) | gateway memory cache of audio for book text | the text of the book page being read (book text only) goes to the gateway, then to the TTS provider (ElevenLabs). No child data. |
+| Cloud read-aloud scoring (connected mode + a separate parent switch, off by default) | not stored: held in memory for the request | **yes**: a few seconds of the child's voice + the expected text go to the gateway, then to Azure AI Speech pronunciation assessment; only per-word scores come back. 👤 Must be declared as **Audio › Voice or sound recordings**, collected, processed ephemerally, purpose App functionality, not shared for other purposes. Needs a DPA with the provider and legal review before release. |
+| Open-library pictures (on by default, parent switch) | — | the device requests picture files from the public servers of the libraries (GitHub-hosted African Storybook / StoryWeaver image banks, Global Digital Library). Only the IP address, as for any web request; no child data. |
 
 | New AI stories (connected mode) | — | a reading-unit id and a theme word only. |
 | Family sync (opt-in, needs the publisher's server) | server stores ciphertext + version | yes, **end-to-end encrypted**: the publisher cannot read it (key derived from a family secret kept on the family's devices). |
@@ -31,4 +34,5 @@ No advertising ID (AD_ID permission blocked), no location, no contacts, no analy
 - **Data Not Linked to You:**
   - demo-only build: **Data Not Collected**.
   - with connected mode: *Other User Content*, App Functionality, not linked, not used for tracking.
+  - with cloud read-aloud scoring offered: also *Audio Data*, App Functionality, not linked, not used for tracking. 👤 Legal review first.
 - **Privacy manifest:** `ios.privacyManifests` in `app.json` declares `NSPrivacyTracking = false`, no collected data types, and the required-reason APIs used by React Native and Expo (UserDefaults CA92.1, FileTimestamp C617.1, SystemBootTime 35F9.1, DiskSpace E174.1). Apple emails the publisher after upload if a reason is missing. Fix it in `app.json` then.

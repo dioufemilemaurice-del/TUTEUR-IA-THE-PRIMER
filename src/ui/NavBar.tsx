@@ -57,7 +57,7 @@ export function NavBar({ locale }: { locale: Locale }) {
       {items.map((it) => {
         const on = path === it.href;
         return (
-          <Squish key={it.id} onPress={() => router.replace(it.href)} label={it.label} testID={`nav-${it.id}`} style={[styles.item, on && styles.itemOn]}>
+          <Squish key={it.id} onPress={() => router.replace(it.href)} role="tab" selected={on} label={it.label} testID={`nav-${it.id}`} style={[styles.item, on && styles.itemOn]}>
             <Icon name={it.id} on={on} />
             <Text style={[styles.label, on && { color: colors.ink }]}>{it.label}</Text>
           </Squish>

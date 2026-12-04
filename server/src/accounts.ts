@@ -16,8 +16,10 @@ import { z } from 'zod';
  *   audio, no names.
  * - Tokens are random 256-bit values, stored hashed.
  *
- * STATUS: in-memory store for development and tests. Production needs a
- * database and hosting chosen by the publisher (docs/DELIVERY.md).
+ * STATUS: in memory, with optional persistence to a JSON file
+ * (LEON_ACCOUNTS=file:/path, written atomically after each change; it holds
+ * only hashes, ciphertext and the counts above). A multi-instance deployment
+ * needs a database chosen by the publisher (docs/DELIVERY.md).
  */
 
 const hash = (t: string) => createHash('sha256').update(t).digest('hex');
@@ -35,7 +37,13 @@ interface SchoolClass {
   id: string;
   code: string;
   teacherHash: string;
-  members: Map<string, { alias: string; summary: Summary | null; familyId: string }>;
+  members: Map<string, Member>;
+}
+interface Member {
+  alias: string;
+  summary: Summary | null;
+  familyId: string;
+  sharedAt?: string;
 }
 
 export const SummarySchema = z.strictObject({
@@ -50,6 +58,28 @@ export class AccountStore {
   private families = new Map<string, Family>();
   private classes = new Map<string, SchoolClass>();
   constructor(private readonly now: () => number = Date.now) {}
+
+  /** Everything the store holds — already only hashes, ciphertext and counts. */
+  snapshot(): string {
+    return JSON.stringify({
+      v: 1,
+      families: [...this.families.values()].map((f) => ({ id: f.id, deviceHashes: f.deviceHashes, blobs: [...f.blobs.entries()] })),
+      classes: [...this.classes.values()].map((c) => ({ id: c.id, code: c.code, teacherHash: c.teacherHash, members: [...c.members.entries()] })),
+    });
+  }
+
+  static restore(json: string, now: () => number = Date.now): AccountStore {
+    const s = new AccountStore(now);
+    const d = JSON.parse(json) as {
+      v: number;
+      families: { id: string; deviceHashes: string[]; blobs: [string, { version: number; ciphertext: string; updatedAt: string }][] }[];
+      classes: { id: string; code: string; teacherHash: string; members: [string, Member][] }[];
+    };
+    if (d.v !== 1) throw new Error('unknown accounts snapshot version');
+    for (const f of d.families) s.families.set(f.id, { id: f.id, deviceHashes: f.deviceHashes, blobs: new Map(f.blobs) });
+    for (const c of d.classes) s.classes.set(c.id, { id: c.id, code: c.code, teacherHash: c.teacherHash, members: new Map(c.members) });
+    return s;
+  }
 
   private familyByToken(t: string | undefined): Family | null {
     if (!t) return null;
@@ -137,13 +167,26 @@ export class AccountStore {
     const m = c?.members.get(memberId);
     if (!f || !m || m.familyId !== f.id) return { status: 403 as const };
     m.summary = summary;
+    m.sharedAt = new Date().toISOString();
     return { status: 200 as const };
   }
 
-  classView(teacherToken: string | undefined, classId: string) {
+  private teacherClass(teacherToken: string | undefined, classId: string) {
     const c = this.classes.get(classId);
-    if (!c || !teacherToken || !sameHash(c.teacherHash, hash(teacherToken))) return null;
-    return { classCode: c.code, members: [...c.members.values()].map((m) => ({ alias: m.alias, summary: m.summary })) };
+    return c && teacherToken && sameHash(c.teacherHash, hash(teacherToken)) ? c : null;
+  }
+
+  classView(teacherToken: string | undefined, classId: string) {
+    const c = this.teacherClass(teacherToken, classId);
+    if (!c) return null;
+    return { classCode: c.code, members: [...c.members.entries()].map(([memberId, m]) => ({ memberId, alias: m.alias, summary: m.summary, sharedAt: m.sharedAt ?? null })) };
+  }
+
+  /** The teacher removes a child from the class (their counts are deleted with them). */
+  removeMember(teacherToken: string | undefined, classId: string, memberId: string) {
+    const c = this.teacherClass(teacherToken, classId);
+    if (!c) return { status: 403 as const };
+    return c.members.delete(memberId) ? { status: 200 as const } : { status: 404 as const };
   }
 }
 
@@ -187,6 +230,11 @@ export async function routeAccounts(store: AccountStore, method: string, path: s
     if (!p.success) return { status: 400, body: { error: 'bad_request' } };
     const r = store.shareSummary(bearer, p.data.classCode, p.data.memberId, p.data.summary);
     return { status: r.status, body: r.status === 200 ? { shared: true } : { error: 'forbidden' } };
+  }
+  const rm = /^\/v1\/school\/class\/([A-Za-z0-9_-]{6,20})\/member\/([A-Za-z0-9_-]{1,16})$/.exec(path);
+  if (rm && method === 'DELETE') {
+    const r = store.removeMember(bearer, rm[1]!, rm[2]!);
+    return { status: r.status, body: r.status === 200 ? { removed: true } : { error: r.status === 404 ? 'not_found' : 'forbidden' } };
   }
   const classId = /^\/v1\/school\/class\/([A-Za-z0-9_-]{6,20})$/.exec(path)?.[1];
   if (classId && method === 'GET') {

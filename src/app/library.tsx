@@ -271,10 +271,10 @@ export default function Library() {
       <ScrollView contentContainerStyle={{ padding: space.l, gap: space.m }}>
         <Text style={styles.h1}>{t(locale, 'myLibrary')}</Text>
         <View style={styles.tabs} accessibilityRole="tablist">
-          <Squish onPress={() => setShelf('decodable')} selected={shelf === 'decodable'} label="decodable" testID="tab-decodable" style={[styles.tab, shelf === 'decodable' && styles.tabOn]}>
+          <Squish onPress={() => setShelf('decodable')} role="tab" selected={shelf === 'decodable'} label={tr(locale, { en: 'I read', fr: 'Je lis', es: 'Yo leo', pt: 'Eu leio' })} testID="tab-decodable" style={[styles.tab, shelf === 'decodable' && styles.tabOn]}>
             <Text style={[styles.tabText, shelf === 'decodable' && { color: '#FFFFFF' }]}>{tr(locale, { en: 'I read', fr: 'Je lis', es: 'Yo leo', pt: 'Eu leio' })}</Text>
           </Squish>
-          <Squish onPress={() => setShelf('together')} selected={shelf === 'together'} label="together" testID="tab-together" style={[styles.tab, shelf === 'together' && styles.tabOn]}>
+          <Squish onPress={() => setShelf('together')} role="tab" selected={shelf === 'together'} label={tr(locale, { en: 'We read together', fr: 'On lit ensemble', es: 'Leemos juntos', pt: 'Lemos juntos' })} testID="tab-together" style={[styles.tab, shelf === 'together' && styles.tabOn]}>
             <Text style={[styles.tabText, shelf === 'together' && { color: '#FFFFFF' }]}>{tr(locale, { en: 'We read together', fr: 'On lit ensemble', es: 'Leemos juntos', pt: 'Lemos juntos' })}</Text>
           </Squish>
         </View>
@@ -287,7 +287,7 @@ export default function Library() {
           {stories.map((s) => {
             const unlocked = isUnlocked(s);
             return (
-              <Squish key={s.id} onPress={() => unlocked && setOpen(s)} disabled={!unlocked} label={s.title} testID={`book-${s.id}`} style={[styles.book, shadow.card]}>
+              <Squish key={s.id} onPress={() => unlocked && setOpen(s)} disabled={!unlocked} testID={`book-${s.id}`} style={[styles.book, shadow.card]}>
                 <Picture id={s.pages[0]!.picture} size={92} />
                 <Text style={styles.bookTitle}>{s.title}</Text>
                 <Text style={styles.bookSub}>{unlocked ? `${s.pages.length} pages` : tr(locale, { fr: 'Bientôt : continue tes leçons', es: 'Pronto: sigue con tus lecciones', pt: 'Em breve: continue suas lições', en: 'Unlocks as you learn its letters' })}</Text>
@@ -308,7 +308,7 @@ export default function Library() {
             <Text style={styles.bookSub}>{tr(locale, { en: `${practice.length} books with only the letters you know`, fr: `${practice.length} livres avec seulement les lettres que tu connais`, es: `${practice.length} libros solo con las letras que conoces`, pt: `${practice.length} livros só com as letras que você conhece` })}</Text>
             <View style={styles.shelf}>
               {practice.slice(0, genShown).map((s) => (
-                <Squish key={s.id} onPress={() => setOpen(s)} label={s.title} testID={`book-${s.id}`} style={[styles.book, shadow.card, { borderLeftColor: colors.meadowDeep }]}>
+                <Squish key={s.id} onPress={() => setOpen(s)} testID={`book-${s.id}`} style={[styles.book, shadow.card, { borderLeftColor: colors.meadowDeep }]}>
                   <Picture id={s.pages[0]!.picture} size={72} />
                   <Text style={styles.bookTitle}>{s.title}</Text>
                   <Text style={styles.bookSub}>{readIds.has(s.id) ? '✓ ' : ''}{s.pages.length} pages</Text>

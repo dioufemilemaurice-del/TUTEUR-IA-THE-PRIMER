@@ -1,4 +1,6 @@
 import { router } from 'expo-router';
+import { metGraphemes, miniBook, practiceWords, tracingSheet, wordCards } from '@/core/parent/printables';
+import { printHtml } from '@/services/print';
 import React, { useState } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Constants from 'expo-constants';
@@ -11,7 +13,7 @@ import { weeklyReport } from '@/core/parent/weekly';
 import { metrics } from '@/core/analytics/events';
 import { pilotSummary, SURVEY_QUESTIONS, type SurveyId } from '@/core/analytics/pilot';
 import { chooseNextSkill, lessonLength } from '@/core/curriculum/engine';
-import { garden } from '@/core/daily/ritual';
+import { garden, storyOfTheDay } from '@/core/daily/ritual';
 import { canDo } from '@/core/progress/cando';
 import { formatTime, REMINDER_TIMES } from '@/core/parent/reminder';
 import { setReminder } from '@/services/reminder';
@@ -93,7 +95,7 @@ export default function Parent() {
         <Section title={x('Children')}>
           <View style={styles.row}>
             {learners.map((m) => (
-              <Squish key={m.profile.id} onPress={() => switchLearner(m.profile.id)} label={m.profile.displayName} style={[styles.pill, m.profile.id === learner?.profile.id && styles.pillOn]} testID={`profile-${m.profile.displayName}`}>
+              <Squish key={m.profile.id} onPress={() => switchLearner(m.profile.id)} label={`${m.profile.displayName} · ${m.profile.ageBand} · ${m.profile.locale.slice(0, 2).toUpperCase()}`} style={[styles.pill, m.profile.id === learner?.profile.id && styles.pillOn]} testID={`profile-${m.profile.displayName}`}>
                 <Text style={[styles.pillText, m.profile.id === learner?.profile.id && { color: '#FFFFFF' }]}>
                   {m.profile.displayName} · {m.profile.ageBand} · {m.profile.locale.slice(0, 2).toUpperCase()}
                 </Text>
@@ -193,7 +195,7 @@ export default function Parent() {
                 {household.consent && (
                   <View style={styles.toggle}>
                     <Text style={[styles.p, { flex: 1 }]}>{x('Allow cloud AI explanations')}</Text>
-                    <Switch value={!!household.consent.cloudAI} onValueChange={(v) => saveHousehold({ ...household, consent: { ...household.consent!, cloudAI: v } })} />
+                    <Switch accessibilityLabel={x('Allow cloud AI explanations')} value={!!household.consent.cloudAI} onValueChange={(v) => saveHousehold({ ...household, consent: { ...household.consent!, cloudAI: v } })} />
                   </View>
                 )}
               </>
@@ -205,15 +207,15 @@ export default function Parent() {
           <Card style={{ gap: space.s }}>
             <View style={styles.toggle}>
               <Text style={[styles.p, { flex: 1 }]}>{x('Sound and voice')}</Text>
-              <Switch value={s.soundOn} onValueChange={(v) => setSettings({ soundOn: v })} />
+              <Switch accessibilityLabel={x('Sound and voice')} value={s.soundOn} onValueChange={(v) => setSettings({ soundOn: v })} />
             </View>
             <View style={styles.toggle}>
               <Text style={[styles.p, { flex: 1 }]}>{x('Reduce motion')}</Text>
-              <Switch value={s.reduceMotion} onValueChange={(v) => setSettings({ reduceMotion: v })} />
+              <Switch accessibilityLabel={x('Reduce motion')} value={s.reduceMotion} onValueChange={(v) => setSettings({ reduceMotion: v })} />
             </View>
             <View style={styles.toggle}>
               <Text style={[styles.p, { flex: 1 }]}>{x('Pictures for shared-reading books')}</Text>
-              <Switch value={s.bookPictures !== false} onValueChange={(v) => setSettings({ bookPictures: v })} testID="book-pictures" />
+              <Switch accessibilityLabel={x('Pictures for shared-reading books')} value={s.bookPictures !== false} onValueChange={(v) => setSettings({ bookPictures: v })} testID="book-pictures" />
             </View>
             <Text style={styles.small}>{x('Book pictures are downloaded from open libraries (African Storybook, StoryWeaver, Global Digital Library). No name or data about your child is sent. Off: the books show without pictures.')}</Text>
             <Text style={[styles.p, { marginTop: space.s }]}>{x('Daily lesson time')}</Text>
@@ -228,12 +230,12 @@ export default function Parent() {
             {learner && <Text style={styles.small}>{x('Today: {n} min of lessons', { n: minutesToday(learner, new Date()) })}</Text>}
             <View style={styles.toggle}>
               <Text style={[styles.p, { flex: 1 }]}>{x('A grown-up listens to read-aloud')}</Text>
-              <Switch value={!!s.grownUpListens} onValueChange={(v) => setSettings({ grownUpListens: v })} testID="grown-up-listens" />
+              <Switch accessibilityLabel={x('A grown-up listens to read-aloud')} value={!!s.grownUpListens} onValueChange={(v) => setSettings({ grownUpListens: v })} testID="grown-up-listens" />
             </View>
             <Text style={styles.small}>{x('When on, you tap “Read it right” or “Not yet” after each word. No microphone is used.')}</Text>
             <View style={styles.toggle}>
               <Text style={[styles.p, { flex: 1 }]}>{x('Cloud scoring of read-aloud (connected mode)')}</Text>
-              <Switch
+              <Switch accessibilityLabel={x('Cloud scoring of read-aloud (connected mode)')}
                 value={!!s.cloudSpeech}
                 disabled={!(s.mode === 'connected' && s.serverUrl && household.consent?.voiceProcessing && household.consent?.cloudAI)}
                 onValueChange={(v) => setSettings({ cloudSpeech: v })}
@@ -245,6 +247,7 @@ export default function Parent() {
           </Card>
         </Section>
 
+        <PrintSection />
         <FamilySection />
           <TeacherSection />
 
@@ -600,6 +603,29 @@ function TeacherSection() {
             ))}
           </View>
         ))}
+        {msg && <Text style={styles.small}>{msg}</Text>}
+      </Card>
+    </Section>
+  );
+}
+
+function PrintSection() {
+  const x = useX();
+  const { learner } = useLeon();
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!learner) return null;
+  const locale = learner.profile.locale;
+  const book = storyOfTheDay(learner);
+  const go = async (html: string) => setMsg((await printHtml(html)) ? null : x('Printing is not available here.'));
+  return (
+    <Section title={x('Print and play')}>
+      <Card style={{ gap: space.s }} testID="print-section">
+        <Text style={styles.p}>{x('Paper practice from what your child has met: no screen needed.')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+          <Button title={x('Letters to trace')} kind="secondary" onPress={() => go(tracingSheet(locale, metGraphemes(learner)))} testID="print-letters" />
+          <Button title={x('Word cards')} kind="secondary" onPress={() => go(wordCards(locale, practiceWords(learner)))} testID="print-words" />
+          {book && <Button title={x('Mini-book to fold')} kind="secondary" onPress={() => go(miniBook(book))} testID="print-book" />}
+        </View>
         {msg && <Text style={styles.small}>{msg}</Text>}
       </Card>
     </Section>

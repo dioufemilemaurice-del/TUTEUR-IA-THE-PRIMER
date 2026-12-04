@@ -218,7 +218,7 @@ export default function LessonScreen() {
         <Squish onPress={goHome} label={t(locale, 'close')} style={styles.iconBtn} testID="lesson-close">
           <CloseIcon />
         </Squish>
-        <View style={styles.dots} accessibilityLabel={`step ${state.progress.index + 1} of ${state.progress.total}`}>
+        <View style={styles.dots} accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: state.progress.total, now: state.progress.index + 1 }} accessibilityLabel={`step ${state.progress.index + 1} of ${state.progress.total}`}>
           {Array.from({ length: state.progress.total }, (_, i) => (
             <View key={i} style={[styles.dot, i < state.progress.index && styles.dotDone, i === state.progress.index && !state.done && styles.dotNow]} />
           ))}
