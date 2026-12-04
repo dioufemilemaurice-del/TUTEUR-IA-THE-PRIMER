@@ -9,9 +9,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LeonProvider } from '@/state/LeonContext';
+import { ErrorScreen } from '@/ui/ErrorScreen';
 import { colors } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/** Any screen that fails shows a friendly page instead of a blank one (D-054). */
+export const ErrorBoundary = ErrorScreen;
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Lexend_400Regular, Lexend_500Medium, Lexend_600SemiBold });

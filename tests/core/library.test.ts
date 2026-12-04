@@ -6,7 +6,7 @@ import { generatedBooks, generatedProblems } from '../../src/core/curriculum/gen
 import { PROGRAMMES } from '../../src/core/curriculum/programme';
 import { attribution, coReadingPrompt, openBookById, openBooks, pictureFor, screenText, suggestedLevel } from '../../src/core/library/open-books';
 import { storyOfTheDay } from '../../src/core/daily/ritual';
-import { toBase64 } from '../../src/services/openBooks';
+import { pictureUri, setPictureStore, toBase64 } from '../../src/services/openBooks';
 import type { LearnerMemory } from '../../src/core/memory/schema';
 import type { Locale } from '../../src/core/types';
 
@@ -124,5 +124,21 @@ describe('generated decodable books', () => {
     } as unknown as LearnerMemory;
     const s = storyOfTheDay(m);
     expect(s?.id.startsWith('gen-en-')).toBe(true);
+  });
+});
+
+describe('pictures kept on the phone (D-055)', () => {
+  it('serves the stored copy first and keeps a newly fetched picture', async () => {
+    const book = openBooks('en-US').find((b) => b.src === 'bd')!;
+    const kept: string[] = [];
+    setPictureStore({ cached: (id, p) => (p === 0 ? `file:///kept/${id}/0.img` : null), keep: (id, p, from) => void kept.push(`${id}:${p}:${'url' in from ? from.url : 'bytes'}`) });
+    try {
+      expect(await pictureUri(book, 0)).toBe(`file:///kept/${book.id}/0.img`);
+      const url = await pictureUri(book, 1);
+      expect(url).toMatch(/^https:\/\/raw\.githubusercontent\.com\/bookdash\//);
+      expect(kept).toEqual([`${book.id}:1:${url}`]);
+    } finally {
+      setPictureStore(null);
+    }
   });
 });

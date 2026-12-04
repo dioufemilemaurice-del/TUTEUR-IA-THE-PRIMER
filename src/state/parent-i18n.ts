@@ -8,6 +8,14 @@ import type { Locale } from '@/core/types';
  */
 export const PARENT_STRINGS: Record<string, [fr: string, es: string, pt: string]> = {
   Parents: ['Parents', 'Familias', 'Responsáveis'],
+  'Recent technical problems': ['Problèmes techniques récents', 'Problemas técnicos recientes', 'Problemas técnicos recentes'],
+  'None recorded on this device.': ['Aucun sur cet appareil.', 'Ninguno en este dispositivo.', 'Nenhum neste aparelho.'],
+  'Kept on this device only and never sent: when, which screen, and the first line of the error. You can copy it for whoever supports you.': [
+    'Gardé uniquement sur cet appareil, jamais envoyé : quand, sur quel écran, et la première ligne de l’erreur. Vous pouvez le copier pour la personne qui vous aide.',
+    'Se guarda solo en este dispositivo y nunca se envía: cuándo, en qué pantalla y la primera línea del error. Puede copiarlo para quien le ayude.',
+    'Fica só neste aparelho e nunca é enviado: quando, em qual tela e a primeira linha do erro. Você pode copiar para quem te ajuda.',
+  ],
+  'Clear this list': ['Effacer cette liste', 'Borrar esta lista', 'Apagar esta lista'],
   Done: ['Terminé', 'Listo', 'Pronto'],
   Language: ['Langue', 'Idioma', 'Idioma'],
   Children: ['Enfants', 'Niños', 'Crianças'],

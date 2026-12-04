@@ -54,3 +54,18 @@ describe('encrypted on-device storage', () => {
     expect(disk.data.size).toBe(0);
   });
 });
+
+describe('local error log (D-054)', () => {
+  it('keeps the last 20 problems, first line only, and is erased with everything else', async () => {
+    const disk = new MemoryMap();
+    const store = new MemoryStore(new EncryptedStorage(disk, keyOf(random(32)), random));
+    await store.createLearner({ displayName: 'Awa', ageBand: '4-5', locale: 'fr-FR' });
+    for (let i = 0; i < 25; i++) await store.logError('/lesson', `boom ${i}\n    at secret stack line`);
+    const list = await store.loadErrors();
+    expect(list).toHaveLength(20);
+    expect(list[0]!.message).toBe('boom 5');
+    expect(list.every((e) => !e.message.includes('stack'))).toBe(true);
+    await store.deleteEverything();
+    expect(disk.data.size).toBe(0);
+  });
+});

@@ -32,6 +32,8 @@ The “We read together” shelf holds openly licensed picture books (African St
 
 Book pictures are downloaded from those libraries’ public servers (some of them on GitHub) when a book is opened. Like any web request, this shows the device’s IP address to those servers; no name or data about the child is sent. A parent can turn book pictures off in the parent space.
 
+On phones, the pictures of the last 30 books opened are kept in LEON’s own storage so they can be read again offline. Erasing all LEON data removes them too.
+
 ## Connected mode (off by default)
 
 A parent can turn on connected mode in the parent space. LEON then sends the current skill, the age band and the teaching context of the exercise to the LEON gateway, which asks an AI service to choose among LEON’s built-in explanations and to write one short line.
@@ -65,6 +67,8 @@ No advertising, no tracking, no analytics SDKs, no selling or sharing of data, n
 ## Parent controls
 
 Behind the parental gate, a parent can see progress, export a child’s data, delete one child’s data or erase everything LEON stored on the device.
+
+If something goes wrong on a screen, LEON notes the time, the screen and the first line of the technical error on this device, so a parent can see it in the parent space. It is never sent and is erased with everything else.
 
 LEON counts a few usage numbers on this device only (when an activity starts, ends or stops early, which day, which kind of activity) so a parent can see the learning rhythm. They contain no name, answer, audio or text, are never sent, and can be deleted from the parent space.
 

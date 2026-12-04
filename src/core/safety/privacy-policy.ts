@@ -46,6 +46,7 @@ const EN: PolicySection[] = [
     body: [
       'The “We read together” shelf holds openly licensed picture books (African Storybook, Pratham Books StoryWeaver, Global Digital Library, Global Storybooks, Book Dash) whose text ships inside the app. Their credits are shown on each book’s last page.',
       'Book pictures are downloaded from those libraries’ public servers (some of them on GitHub) when a book is opened. Like any web request, this shows the device’s IP address to those servers; no name or data about the child is sent. A parent can turn book pictures off in the parent space.',
+      'On phones, the pictures of the last 30 books opened are kept in LEON’s own storage so they can be read again offline. Erasing all LEON data removes them too.',
     ],
   },
   {
@@ -83,6 +84,7 @@ const EN: PolicySection[] = [
     title: 'Parent controls',
     body: [
       'Behind the parental gate, a parent can see progress, export a child’s data, delete one child’s data or erase everything LEON stored on the device.',
+      'If something goes wrong on a screen, LEON notes the time, the screen and the first line of the technical error on this device, so a parent can see it in the parent space. It is never sent and is erased with everything else.',
       'LEON counts a few usage numbers on this device only (when an activity starts, ends or stops early, which day, which kind of activity) so a parent can see the learning rhythm. They contain no name, answer, audio or text, are never sent, and can be deleted from the parent space.',
       'A daily reminder exists only if a parent turns it on. It is scheduled on the phone itself (no push server, no device token) and contains no child data.',
       'Data stays until you delete it or uninstall the app.',
@@ -131,6 +133,7 @@ const FR: PolicySection[] = [
     body: [
       'L’étagère « On lit ensemble » contient des albums sous licence libre (African Storybook, Pratham Books StoryWeaver, Global Digital Library, Global Storybooks, Book Dash) dont le texte est fourni dans l’application. Les crédits figurent à la dernière page de chaque livre.',
       'Les illustrations sont téléchargées depuis les serveurs publics de ces bibliothèques (certains sur GitHub) à l’ouverture d’un livre. Comme toute requête web, cela montre l’adresse IP de l’appareil à ces serveurs ; aucun nom ni donnée sur l’enfant n’est envoyé. Un parent peut désactiver les illustrations dans l’espace parent.',
+      'Sur téléphone, les illustrations des 30 derniers livres ouverts sont gardées dans l’espace de LEON pour être relues sans connexion. Effacer toutes les données LEON les supprime aussi.',
     ],
   },
   {
@@ -168,6 +171,7 @@ const FR: PolicySection[] = [
     title: 'Contrôles parentaux',
     body: [
       'Derrière la barrière parentale, un parent peut voir les progrès, exporter les données d’un enfant, supprimer les données d’un enfant ou effacer tout ce que LEON a enregistré sur l’appareil.',
+      'Si un écran rencontre un problème, LEON note sur l’appareil l’heure, l’écran et la première ligne de l’erreur technique, visibles dans l’espace parent. Rien n’est envoyé, et c’est effacé avec le reste.',
       'LEON compte quelques chiffres d’utilisation sur cet appareil seulement (début, fin ou arrêt d’une activité, le jour, le type d’activité) pour montrer le rythme d’apprentissage au parent. Ils ne contiennent ni nom, ni réponse, ni son, ni texte, ne sont jamais envoyés et peuvent être effacés depuis l’espace parent.',
       'Un rappel quotidien n’existe que si un parent l’active. Il est programmé sur le téléphone lui-même (pas de serveur de notifications, pas d’identifiant d’appareil) et ne contient aucune donnée sur l’enfant.',
       'Les données restent jusqu’à ce que vous les supprimiez ou désinstalliez l’application.',

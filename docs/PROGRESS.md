@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-04 — phase 13: robustness (v0.9.1)
+**Done**
+- Friendly error page instead of a blank screen, with an on-device problem log in the parent space (D-054); checked by forcing a crash in a throw-away route.
+- First results no longer say “0 out of 0” when the child stopped before answering.
+- Library books keep their pictures on the phone (last 30 books) and work offline after the first reading (D-055).
+- Privacy policy updated for both.
+
 ## 2026-12-04 — phase 12: content where the others get it, encryption, receipts (v0.9.0)
 **Done**
 - **Books** (D-051): Storybooks Canada human translations (es/fr/pt), Book Dash (30 English, 2 French originals, every page illustrated, picture descriptions read by screen readers), LEON adaptations of Book Dash books into Spanish (22), Portuguese (22) and French (20). Shared-reading shelf ≈ 780 books: en 483, fr 137, es 76 (was 47), pt 86 (was 64).

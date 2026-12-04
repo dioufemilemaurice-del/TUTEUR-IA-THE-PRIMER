@@ -31,6 +31,16 @@ export function toBase64(bytes: Uint8Array): string {
   return out;
 }
 
+/** Where pictures are kept on the phone (D-055); set by the UI so this module stays testable. */
+export interface PictureStore {
+  cached(bookId: string, page: number): string | null;
+  keep(bookId: string, page: number, from: { url: string } | { bytes: Uint8Array }): void;
+}
+let kept: PictureStore | null = null;
+export function setPictureStore(s: PictureStore | null) {
+  kept = s;
+}
+
 const epubs = new Map<string, Promise<Record<string, Uint8Array> | null>>();
 function loadEpub(url: string) {
   let p = epubs.get(url);
@@ -50,10 +60,17 @@ function loadEpub(url: string) {
 export async function pictureUri(book: OpenBook, page: number): Promise<string | null> {
   const src = pictureFor(book, page);
   if (!src) return null;
-  if (src.kind === 'url') return src.url;
+  // A copy kept on the phone (D-055) works without a connection.
+  const local = kept?.cached(book.id, page);
+  if (local) return local;
+  if (src.kind === 'url') {
+    kept?.keep(book.id, page, { url: src.url });
+    return src.url;
+  }
   const files = await loadEpub(src.epub);
   const key = files && Object.keys(files).find((k) => k.endsWith('/' + src.file) || k === src.file);
   if (!files || !key) return null;
+  kept?.keep(book.id, page, { bytes: files[key]! });
   const mime = /\.png$/i.test(key) ? 'image/png' : 'image/jpeg';
   return `data:${mime};base64,${toBase64(files[key]!)}`;
 }

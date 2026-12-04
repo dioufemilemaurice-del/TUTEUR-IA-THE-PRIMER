@@ -8,6 +8,7 @@ import { allows } from '@/core/commerce/plans';
 import type { Household, LearnerMemory, LearnerProfile, TeacherIdentity } from '@/core/memory/schema';
 import { EncryptedStorage } from '@/core/memory/encrypted';
 import { MemoryStore, defaultHousehold, type KeyValueStorage } from '@/core/memory/store';
+import { clearBookCache } from '@/services/bookCache';
 import { deviceKey, deviceRandom } from '@/services/deviceKey';
 import { setSfxMuted } from '@/services/sound';
 import { setMuted, setVoiceGateway } from '@/services/voice';
@@ -148,6 +149,7 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
 
   const deleteEverything = useCallback(async () => {
     await store.deleteEverything();
+    clearBookCache();
     await reload();
   }, [reload]);
 

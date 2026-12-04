@@ -33,6 +33,17 @@ export class MemoryMap implements KeyValueStorage {
 }
 
 const HOUSEHOLD_KEY = 'leon/household';
+const ERRORS_KEY = 'leon/errors';
+
+/** A technical problem the app recovered from (kept on the device, never sent; D-054). */
+export interface ErrorRecord {
+  at: string;
+  /** The screen, e.g. "/lesson". */
+  where: string;
+  /** First line of the error message, cut to 160 characters. */
+  message: string;
+}
+const MAX_ERRORS = 20;
 const learnerKey = (id: string) => `leon/learner/${id}`;
 
 let idCounter = 0;
@@ -232,6 +243,26 @@ export class MemoryStore {
     const h = await this.loadHousehold();
     for (const id of h.learnerIds) await this.storage.removeItem(learnerKey(id));
     await this.storage.removeItem(HOUSEHOLD_KEY);
+    await this.storage.removeItem(ERRORS_KEY);
+  }
+
+  async loadErrors(): Promise<ErrorRecord[]> {
+    try {
+      const list = JSON.parse((await this.storage.getItem(ERRORS_KEY)) ?? '[]') as ErrorRecord[];
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /** Keeps the last 20 problems: time, screen and the first line of the message only. */
+  async logError(where: string, message: string): Promise<void> {
+    const rec: ErrorRecord = { at: this.iso(), where: where.slice(0, 60), message: (message.split('\n')[0] ?? '').slice(0, 160) };
+    await this.storage.setItem(ERRORS_KEY, JSON.stringify([...(await this.loadErrors()), rec].slice(-MAX_ERRORS)));
+  }
+
+  async clearErrors(): Promise<void> {
+    await this.storage.removeItem(ERRORS_KEY);
   }
 }
 

@@ -30,6 +30,8 @@ L’étagère « On lit ensemble » contient des albums sous licence libre (Afri
 
 Les illustrations sont téléchargées depuis les serveurs publics de ces bibliothèques (certains sur GitHub) à l’ouverture d’un livre. Comme toute requête web, cela montre l’adresse IP de l’appareil à ces serveurs ; aucun nom ni donnée sur l’enfant n’est envoyé. Un parent peut désactiver les illustrations dans l’espace parent.
 
+Sur téléphone, les illustrations des 30 derniers livres ouverts sont gardées dans l’espace de LEON pour être relues sans connexion. Effacer toutes les données LEON les supprime aussi.
+
 ## Mode connecté (désactivé par défaut)
 
 Un parent peut activer le mode connecté dans l’espace parent. LEON envoie alors la compétence en cours, la tranche d’âge et le contexte pédagogique de l’exercice à la passerelle LEON, qui demande à un service d’IA de choisir parmi les explications prévues par LEON et d’écrire une courte phrase.
@@ -63,6 +65,8 @@ Pas de publicité, pas de pistage, pas de SDK d’analyse, pas de vente ni de pa
 ## Contrôles parentaux
 
 Derrière la barrière parentale, un parent peut voir les progrès, exporter les données d’un enfant, supprimer les données d’un enfant ou effacer tout ce que LEON a enregistré sur l’appareil.
+
+Si un écran rencontre un problème, LEON note sur l’appareil l’heure, l’écran et la première ligne de l’erreur technique, visibles dans l’espace parent. Rien n’est envoyé, et c’est effacé avec le reste.
 
 LEON compte quelques chiffres d’utilisation sur cet appareil seulement (début, fin ou arrêt d’une activité, le jour, le type d’activité) pour montrer le rythme d’apprentissage au parent. Ils ne contiennent ni nom, ni réponse, ni son, ni texte, ne sont jamais envoyés et peuvent être effacés depuis l’espace parent.
 

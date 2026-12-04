@@ -10,7 +10,7 @@ Legend: [x] done in this repo, [ ] still to do. The app has **not been released*
 - [ ] First EAS build on real devices (needs an `EXPO_TOKEN`; see DELIVERY.md)
 - [x] Native speech recognition (on-device module, D-046); [ ] re-check the uncertainty rules on real devices
 - [x] Encrypted storage for on-device memory (phones; D-052). Web build stays plain, disclosed.
-- [ ] Crash reporting chosen with a privacy review (none is included today)
+- [x] No crash-reporting SDK: a friendly error page and an on-device problem log visible to the parent (D-054). [ ] Decide after privacy review whether a store-provided crash report (Play Console vitals, App Store Connect) is enough.
 - [ ] Accessibility audit with VoiceOver/TalkBack
 
 ## Content and pedagogy

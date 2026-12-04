@@ -91,7 +91,9 @@ export default function FirstSteps() {
         </Text>
         <Card testID="first-steps-facts">
           <Text style={styles.line}>
-            {T({ en: `${facts.ok} correct answers out of ${facts.tries} tries.`, fr: `${facts.ok} bonnes réponses sur ${facts.tries} essais.`, es: `${facts.ok} respuestas correctas de ${facts.tries} intentos.`, pt: `${facts.ok} respostas certas em ${facts.tries} tentativas.` })}
+            {facts.tries
+              ? T({ en: `${facts.ok} correct answers out of ${facts.tries} tries.`, fr: `${facts.ok} bonne${facts.ok > 1 ? 's' : ''} réponse${facts.ok > 1 ? 's' : ''} sur ${facts.tries} essai${facts.tries > 1 ? 's' : ''}.`, es: `${facts.ok} respuestas correctas de ${facts.tries} intentos.`, pt: `${facts.ok} respostas certas em ${facts.tries} tentativas.` })
+              : T({ en: `${name} stopped before answering, and that is fine. Nothing was counted; Leon will start from the same place next time.`, fr: `La leçon s’est arrêtée avant la première réponse, et ce n’est pas grave. Rien n’a été compté ; Léon reprendra au même endroit la prochaine fois.`, es: `La lección terminó antes de la primera respuesta, y no pasa nada. No se contó nada; Leon empezará en el mismo punto la próxima vez.`, pt: `A lição parou antes da primeira resposta, e tudo bem. Nada foi contado; o Leon começa do mesmo ponto da próxima vez.` })}
           </Text>
           <Text style={styles.line}>
             {T({ en: 'Next in reading: ', fr: 'Prochaine étape en lecture : ', es: 'Siguiente en lectura: ', pt: 'Próximo em leitura: ' })}

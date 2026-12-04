@@ -5,13 +5,16 @@ import { canOpenBookLevel, FREE_OPEN_LEVELS } from '@/core/commerce/plans';
 import { dailyPlan } from '@/core/daily/ritual';
 import { attribution, coReadingPrompt, levelName, LEVELS, openBooks, sourceName, suggestedLevel, type OpenBook } from '@/core/library/open-books';
 import { tr, type Locale } from '@/core/types';
-import { pictureUri } from '@/services/openBooks';
+import { cachedPicture, keepPicture } from '@/services/bookCache';
+import { pictureUri, setPictureStore } from '@/services/openBooks';
 import { speak, stopSpeaking } from '@/services/voice';
 import { t } from '@/state/i18n';
 import { useLeon } from '@/state/LeonContext';
 import { Button, Squish } from './components';
 import { StepIcon } from './TodayPath';
 import { colors, fonts, radius, shadow, space } from './theme';
+
+setPictureStore({ cached: cachedPicture, keep: keepPicture });
 
 const PAGE = 12;
 const SPINE = [colors.coral, colors.marigold, colors.meadowDeep, colors.consonant, '#8A63D2'];

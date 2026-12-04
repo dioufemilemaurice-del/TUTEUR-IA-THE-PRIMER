@@ -4,12 +4,13 @@ import { allows, hasPlus, maxProfiles, planById, planName } from '@/core/commerc
 import { markGrownUp } from '@/services/grownUp';
 import { printHtml } from '@/services/print';
 import { manageSubscriptions, restore } from '@/services/purchases';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Constants from 'expo-constants';
 
 import { getSkill, hasSkill, skillTitle } from '@/core/curriculum/skills';
 import type { Household, LearnerMemory } from '@/core/memory/schema';
+import type { ErrorRecord } from '@/core/memory/store';
 import { DAILY_CHOICES, minutesToday } from '@/core/parent/time';
 import { classSummary, isValidAlias, type ClassSummary } from '@/core/parent/school';
 import { weeklyReport } from '@/core/parent/weekly';
@@ -299,6 +300,7 @@ export default function Parent() {
           <Card>
             <Text style={styles.p}>{x('Support is not yet staffed for this test build. Please send feedback to the person who shared it with you. In demo mode LEON is a scripted teacher, not AI. In connected mode an AI model picks among LEON’s explanations and can make mistakes. LEON supports parents and teachers; it does not replace them.')}</Text>
           </Card>
+          <ProblemsCard />
         </Section>
       </ScrollView>
     </Screen>
@@ -563,6 +565,40 @@ function SchoolBlock({ base, fam, setMsg, run }: { base: string; fam: NonNullabl
 }
 
 /** Teacher space: create a class and see aliases + counts. No child data is readable here. */
+/** Problems the app recovered from (D-054): on this device only, never sent. */
+function ProblemsCard() {
+  const x = useX();
+  const [list, setList] = useState<ErrorRecord[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void store.loadErrors().then((l) => live && setList(l));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!list) return null;
+  return (
+    <Card style={{ gap: space.s }} testID="problems">
+      <Text style={styles.h2}>{x('Recent technical problems')}</Text>
+      {list.length === 0 ? (
+        <Text style={styles.p}>{x('None recorded on this device.')}</Text>
+      ) : (
+        <>
+          <Text style={styles.small}>{x('Kept on this device only and never sent: when, which screen, and the first line of the error. You can copy it for whoever supports you.')}</Text>
+          <Text selectable style={styles.mono} testID="problems-list">
+            {list
+              .slice()
+              .reverse()
+              .map((e) => `${e.at.slice(0, 16).replace('T', ' ')}  ${e.where}  ${e.message}`)
+              .join('\n')}
+          </Text>
+          <Button title={x('Clear this list')} kind="quiet" onPress={async () => { await store.clearErrors(); setList([]); }} testID="problems-clear" />
+        </>
+      )}
+    </Card>
+  );
+}
+
 function TeacherSection() {
   const x = useX();
   const { household, saveHousehold } = useLeon();
