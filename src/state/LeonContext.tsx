@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { DeterministicProvider, RemoteProvider, type ReasoningProvider } from '@/core/agent/providers';
 import type { Household, LearnerMemory, LearnerProfile, TeacherIdentity } from '@/core/memory/schema';
 import { MemoryStore, defaultHousehold, type KeyValueStorage } from '@/core/memory/store';
+import { setSfxMuted } from '@/services/sound';
 import { setMuted } from '@/services/voice';
 
 const storage: KeyValueStorage = {
@@ -52,6 +53,7 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
       setLearners(all);
       setLearner(all.find((m) => m.profile.id === h.activeLearnerId) ?? all[0] ?? null);
       setMuted(!h.settings.soundOn);
+      setSfxMuted(!h.settings.soundOn);
       setMemoryError(null);
     } catch (e) {
       setMemoryError((e as Error).message);
@@ -70,6 +72,7 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
   const saveHousehold = useCallback(async (h: Household) => {
     setHousehold(h);
     setMuted(!h.settings.soundOn);
+    setSfxMuted(!h.settings.soundOn);
     await store.saveHousehold(h);
   }, []);
 

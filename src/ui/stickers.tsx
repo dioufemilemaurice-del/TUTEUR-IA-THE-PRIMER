@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { PictureId } from '@/core/curriculum/content';
+import { playSfx } from '@/services/sound';
 import { Picture } from './illustrations';
 import { Rise, SparkleBurst } from './motion';
 import { colors, fonts, radius, shadow } from './theme';
@@ -17,6 +18,11 @@ export function Sticker({ id, size = 72, tilt = 0 }: { id: PictureId; size?: num
 
 /** End-of-lesson gift: Leon hands over this lesson's sticker. */
 export function StickerGift({ id, line }: { id: PictureId; line: string }) {
+  // The sparkle lands just after the end-of-lesson fanfare.
+  useEffect(() => {
+    const t = setTimeout(() => playSfx('sparkle'), 900);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <Rise style={styles.gift}>
       <View>

@@ -5,6 +5,7 @@ import type { LearnerResponse, LessonSession, Turn } from '@/core/agent/session'
 import { validateModelActions, type CanvasAction } from '@/core/canvas/actions';
 import { EN_GRAPHEMES, FR_GRAPHEMES } from '@/core/curriculum/content';
 import type { Locale } from '@/core/types';
+import { playSfx } from '@/services/sound';
 import { speak, stopSpeaking } from '@/services/voice';
 import type { Pose } from '../avatar/parts';
 import { EMPTY_SCENE, reduceScene, type Scene } from './scene';
@@ -66,6 +67,9 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
       if (cancelled.current) return;
       switch (a.type) {
         case 'say': {
+          // Correct → a bright chime; a first miss → two soft notes (never a buzzer).
+          if (a.pose === 'celebrate') playSfx('chime');
+          else if (a.pose === 'oops') playSfx('tryAgain');
           setState((st) => ({ ...st, subtitle: a.text, pose: (a.pose as Pose) ?? 'talk', speaking: true }));
           await speak(a.text, { locale: optsRef.current.locale, voice: optsRef.current.voice });
           if (cancelled.current) return;
@@ -75,7 +79,10 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
         }
         case 'set_teacher_pose':
           setState((st) => ({ ...st, pose: a.pose as Pose }));
-          if (a.pose === 'celebrate') await sleep(500 * quick);
+          if (a.pose === 'celebrate') {
+            playSfx('chime');
+            await sleep(500 * quick);
+          }
           break;
         case 'blend_phonemes': {
           const word = sceneRef.current.elements.find((e) => e.id === a.wordId);
@@ -123,6 +130,10 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
           setScene(reduceScene(sceneRef.current, a));
           const el = sceneRef.current.elements.find((e) => e.id === a.id);
           const n = el?.kind === 'objects' ? el.count : 1;
+          if (a.animation === 'count') {
+            // One soft tick per object, in time with the counting animation.
+            for (let i = 0; i < n; i++) setTimeout(() => !cancelled.current && playSfx('count'), (300 + 520 * i) * quick);
+          }
           await sleep((a.animation === 'count' ? 520 * n + 300 : 700) * quick);
           break;
         }
@@ -131,6 +142,7 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
           await sleep(900 * quick);
           break;
         case 'show_objects':
+          playSfx('pop');
           setScene(reduceScene(sceneRef.current, a));
           await sleep((350 + a.count * 90) * quick);
           break;
@@ -140,6 +152,7 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
         case 'show_letter':
         case 'show_word':
         case 'display_story':
+          if (a.type === 'display_story') playSfx('page');
           setScene(reduceScene(sceneRef.current, a));
           await sleep(450 * quick);
           break;
@@ -150,6 +163,7 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
           break;
       }
     }
+    if (turn.done && !cancelled.current) playSfx('fanfare');
     setState((st) => ({ ...st, exercise: turn.exercise, done: turn.done, awaiting: !turn.done && st.awaiting }));
   }, []);
 

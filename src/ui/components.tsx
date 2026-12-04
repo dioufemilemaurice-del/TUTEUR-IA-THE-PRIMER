@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import type { PictureId } from '@/core/curriculum/content';
+import { playSfx } from '@/services/sound';
 import { Picture } from './illustrations';
 import { DURATION, EASE_OUT } from './motion';
 import { colors, fonts, radius, shadow, space, TOUCH } from './theme';
@@ -47,6 +48,7 @@ export function Squish({ onPress, children, style, disabled, label, testID, pres
         s.set(withTiming(pressScale, { duration: DURATION.press, easing: EASE_OUT }));
         if (haptic === 'tap') tap();
         else if (haptic === 'select') select();
+        if (haptic !== 'none') playSfx('tap');
       }}
       onPressOut={() => s.set(withTiming(1, { duration: DURATION.release, easing: EASE_OUT }))}
       onPress={() => onPress?.()}

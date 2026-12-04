@@ -1,5 +1,17 @@
 # Progress
 
+## 2026-12-04 — phase 1 of the product bible: sounds
+**Done**
+- **The product bible** ("LEON — Bible produit v1", a Claude Doc) covers the world, characters, rewards, music, learning modes, AI, content, languages, parents, accounts and schools, the business model, simplicity and the build plan.
+- **Original sound kit** (D-019): 10 synthesised sounds (tap, pop, chime, try-again, sparkle, spark, fanfare, page, whoosh, count), 256 KB in total. They are wired in:
+  - every button gives a tap;
+  - lessons give a chime when the child is right, two soft notes on a first miss, a tick per counted object, a pop when objects appear and a page turn for stories;
+  - a fanfare plays at the end, then a sparkle with the sticker.
+  - The parent's sound switch mutes everything.
+- Checks: 46/46 unit tests (3 new), 2/2 E2E, typecheck and lint clean.
+- Not yet heard on a real phone (no device here).
+
+
 ## 2026-12-04 — store readiness (version 0.2.0, build 2)
 **Done**
 - **Original LEON icons and splash**, drawn from the real Leon SVG: iOS icon, Android adaptive foreground, background and monochrome layers, favicon. The Expo template images were removed.
