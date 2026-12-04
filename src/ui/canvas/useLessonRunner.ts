@@ -1,4 +1,6 @@
+import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 
 import type { ExerciseItem } from '@/core/agent/lesson-types';
 import type { LearnerResponse, LessonSession, Turn } from '@/core/agent/session';
@@ -31,6 +33,16 @@ export interface RunnerState {
   done: boolean;
   progress: { index: number; total: number };
   error: string | null;
+  /** The last answer's outcome, shown as a banner until the next question waits. */
+  feedback: Turn['feedback'] | null;
+}
+
+function feel(f: Turn['feedback']) {
+  if (!f || Platform.OS === 'web') return;
+  const kind = f.outcome === 'correct' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning;
+  // Misses get only a soft tap, never an error buzz.
+  if (f.outcome === 'correct') void Haptics.notificationAsync(kind).catch(() => {});
+  else void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
 }
 
 export function useLessonRunner(session: LessonSession | null, opts: { locale: Locale; voice: string; reduceMotion: boolean }) {
@@ -44,6 +56,7 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
     done: false,
     progress: { index: 0, total: session?.plan.items.length ?? 0 },
     error: null,
+    feedback: null,
   });
   const cancelled = useRef(false);
   const sceneRef = useRef<Scene>(EMPTY_SCENE);
@@ -60,7 +73,8 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
     const check = validateModelActions({ v: '1', actions: turn.actions.length ? turn.actions : [{ type: 'clear_scene' }] }, { source: 'app', knownIds });
     const actions: CanvasAction[] = check.ok;
     if (check.rejected.length) console.warn('[LEON canvas] rejected actions', check.rejected);
-    setState((st) => ({ ...st, awaiting: false, progress: turn.progress }));
+    setState((st) => ({ ...st, awaiting: false, progress: turn.progress, feedback: turn.feedback ?? null }));
+    feel(turn.feedback);
     const gmap = graphemesFor(optsRef.current.locale);
     const quick = optsRef.current.reduceMotion ? 0.5 : 1;
 
@@ -158,7 +172,7 @@ export function useLessonRunner(session: LessonSession | null, opts: { locale: L
           await sleep(450 * quick);
           break;
         case 'wait_for_user_action':
-          setState((st) => ({ ...st, awaiting: true, pose: 'listen' }));
+          setState((st) => ({ ...st, awaiting: true, pose: 'listen', feedback: null }));
           break;
         default:
           break;

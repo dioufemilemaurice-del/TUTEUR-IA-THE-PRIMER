@@ -1,5 +1,18 @@
 # Progress
 
+## 2026-12-04 — phase 8: daily engagement (v0.5.0)
+**Done**
+- "Today with Leon" on the home screen: warm-up (spaced review) → reading → numbers, + book of the day; one button starts the next step; the lesson end chains to the next step (D-032).
+- Garden instead of a streak: a flower per learning day, never lost; parent-set weekly aim (D-033). Welcome back after a break without guilt; Leon's poke lines (facts, jokes) never repeat back to back.
+- Answer banner + "N in a row" + success haptics; lesson end with "what you can do now", on-your-own count, sparks and today's path; day-complete sparkle (off with reduced motion) (D-034).
+- Journey in chapters with "You are here", a status legend and tap-to-practise (D-035).
+- Parent space: what the child can do, what needs practice, next goals, rhythm, on-device usage numbers with delete (D-036).
+- On-device analytics events (open, onboarding, activity start/done/abandon, daily complete, story read).
+- Tests: engagement core (ritual, review plan, garden, can-do, Leon states, metrics, journey); e2e daily-ritual scenario with screenshots 30–35; before/after screenshots in `docs/screenshots/before/`.
+- See `docs/ENGAGEMENT.md` for the audit, sources, architecture, limits and backlog.
+
+**Not done (see ENGAGEMENT.md backlog)**: reminders/notifications, a Rive character state machine, games/songs/tracing in the activity metrics, real retention data (needs a consented pilot).
+
 ## 2026-12-04 — phase 7: parity with the reference apps
 **Done**
 - Grown-up listening mode for read-aloud words (parent setting).

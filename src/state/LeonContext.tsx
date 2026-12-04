@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { DeterministicProvider, RemoteProvider, type ReasoningProvider } from '@/core/agent/providers';
+import { logEvent, type AppEvent } from '@/core/analytics/events';
 import type { Household, LearnerMemory, LearnerProfile, TeacherIdentity } from '@/core/memory/schema';
 import { MemoryStore, defaultHousehold, type KeyValueStorage } from '@/core/memory/store';
 import { setSfxMuted } from '@/services/sound';
@@ -30,7 +31,11 @@ interface LeonState {
   deleteLearner: (id: string) => Promise<void>;
   deleteEverything: () => Promise<void>;
   reload: () => Promise<void>;
+  /** Records an on-device analytics event (no names, no answers; never sent anywhere). */
+  track: (ev: Omit<AppEvent, 'at' | 'l'>) => void;
 }
+
+let openedThisLaunch = false;
 
 const Ctx = createContext<LeonState | null>(null);
 
@@ -40,6 +45,8 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
   const [household, setHousehold] = useState<Household>(defaultHousehold());
   const [learner, setLearner] = useState<LearnerMemory | null>(null);
   const [learners, setLearners] = useState<LearnerMemory[]>([]);
+  const hRef = useRef<Household>(household);
+  const lRef = useRef<string | undefined>(undefined);
 
   const reload = useCallback(async () => {
     try {
@@ -49,9 +56,17 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
         const m = await store.loadLearner(id);
         if (m) all.push(m);
       }
+      const active = all.find((m) => m.profile.id === h.activeLearnerId) ?? all[0] ?? null;
+      if (active && !openedThisLaunch) {
+        openedThisLaunch = true;
+        h.events = logEvent(h.events, { e: 'app_open', at: new Date().toISOString(), l: active.profile.id });
+        await store.saveHousehold(h);
+      }
+      hRef.current = h;
+      lRef.current = active?.profile.id;
       setHousehold(h);
       setLearners(all);
-      setLearner(all.find((m) => m.profile.id === h.activeLearnerId) ?? all[0] ?? null);
+      setLearner(active);
       setMuted(!h.settings.soundOn);
       setSfxMuted(!h.settings.soundOn);
       setMemoryError(null);
@@ -70,10 +85,22 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
   }, [reload]);
 
   const saveHousehold = useCallback(async (h: Household) => {
+    // Events may have been logged since the caller read the household: keep them.
+    const events = h.events?.length === 0 ? [] : (hRef.current.events?.length ?? 0) > (h.events?.length ?? 0) ? hRef.current.events : h.events;
+    // (An explicit empty list clears them: the parent's “delete usage data”.)
+    h = { ...h, events };
+    hRef.current = h;
     setHousehold(h);
     setMuted(!h.settings.soundOn);
     setSfxMuted(!h.settings.soundOn);
     await store.saveHousehold(h);
+  }, []);
+
+  const track = useCallback((ev: Omit<AppEvent, 'at' | 'l'>) => {
+    const h = { ...hRef.current, events: logEvent(hRef.current.events, { ...ev, at: new Date().toISOString(), l: lRef.current }) };
+    hRef.current = h;
+    setHousehold(h);
+    void store.saveHousehold(h).catch(() => {});
   }, []);
 
   const saveLearner = useCallback(async (m: LearnerMemory) => {
@@ -119,8 +146,8 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
   }, [household]);
 
   const value = useMemo(
-    () => ({ ready, memoryError, household, learner, learners, provider, saveHousehold, saveLearner, createLearner, switchLearner, deleteLearner, deleteEverything, reload }),
-    [ready, memoryError, household, learner, learners, provider, saveHousehold, saveLearner, createLearner, switchLearner, deleteLearner, deleteEverything, reload],
+    () => ({ ready, memoryError, household, learner, learners, provider, saveHousehold, saveLearner, createLearner, switchLearner, deleteLearner, deleteEverything, reload, track }),
+    [ready, memoryError, household, learner, learners, provider, saveHousehold, saveLearner, createLearner, switchLearner, deleteLearner, deleteEverything, reload, track],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

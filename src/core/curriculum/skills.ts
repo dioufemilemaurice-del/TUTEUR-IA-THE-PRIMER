@@ -1,5 +1,5 @@
-import type { BktParams, SkillDefinition } from '../types';
-import { MATH_SKILLS } from './math';
+import type { BktParams, Locale, SkillDefinition } from '../types';
+import { MATH_SKILLS, mathTitle } from './math';
 import { PROGRAMMES, programmeSkills } from './programme';
 
 /**
@@ -304,6 +304,12 @@ export function comprehensionSkillFor(locale: string): string {
 }
 
 const BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
+
+/** The skill's title in the given language (maths skills are shared across languages). */
+export function skillTitle(id: string, locale: Locale): string {
+  const s = getSkill(id);
+  return s.subject === 'math' ? mathTitle(id, locale) : s.title;
+}
 
 export function getSkill(id: string): SkillDefinition {
   const skill = BY_ID.get(id);

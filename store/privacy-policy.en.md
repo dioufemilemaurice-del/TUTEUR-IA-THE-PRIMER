@@ -46,6 +46,8 @@ No advertising, no tracking, no analytics SDKs, no selling or sharing of data, n
 
 Behind the parental gate, a parent can see progress, export a child’s data, delete one child’s data or erase everything LEON stored on the device.
 
+LEON counts a few usage numbers on this device only (when an activity starts, ends or stops early, which day, which kind of activity) so a parent can see the learning rhythm. They contain no name, answer, audio or text, are never sent, and can be deleted from the parent space.
+
 Data stays until you delete it or uninstall the app.
 
 ## Children’s privacy

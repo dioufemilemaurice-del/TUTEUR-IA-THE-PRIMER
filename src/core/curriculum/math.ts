@@ -48,9 +48,16 @@ export const MATH_SKILLS: SkillDefinition[] = DEFS.map((d) => ({
   bkt: BKT,
 }));
 
+const BASE_TITLES: Record<string, { en: string; fr: string; es: string; pt: string }> = {
+  'math.count.to5': { en: 'Count up to 5 objects', fr: 'Compter jusqu’à 5 objets', es: 'Contar hasta 5 objetos', pt: 'Contar até 5 objetos' },
+  'math.add.within5': { en: 'Add within 5 (putting together)', fr: 'Additionner jusqu’à 5 (réunir)', es: 'Sumar hasta 5 (juntar)', pt: 'Somar até 5 (juntar)' },
+  'math.add.within10': { en: 'Add within 10 by counting on', fr: 'Additionner jusqu’à 10 en comptant à partir d’un nombre', es: 'Sumar hasta 10 contando desde un número', pt: 'Somar até 10 contando a partir de um número' },
+};
+
 export function mathTitle(id: string, locale: Locale): string {
   const d = DEFS.find((x) => x.id === id);
   if (d) return tr(locale, d.title);
+  if (BASE_TITLES[id]) return tr(locale, BASE_TITLES[id]);
   return tr(locale, { en: 'numbers', fr: 'les nombres', es: 'los números', pt: 'os números' });
 }
 

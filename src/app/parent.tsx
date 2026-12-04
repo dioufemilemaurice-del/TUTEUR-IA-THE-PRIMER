@@ -2,11 +2,15 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { getSkill, hasSkill } from '@/core/curriculum/skills';
+import { getSkill, hasSkill, skillTitle } from '@/core/curriculum/skills';
 import type { Household, LearnerMemory } from '@/core/memory/schema';
 import { DAILY_CHOICES, minutesToday } from '@/core/parent/time';
 import { classSummary, isValidAlias, type ClassSummary } from '@/core/parent/school';
 import { weeklyReport } from '@/core/parent/weekly';
+import { metrics } from '@/core/analytics/events';
+import { chooseNextSkill } from '@/core/curriculum/engine';
+import { garden } from '@/core/daily/ritual';
+import { canDo } from '@/core/progress/cando';
 import { PLANS } from '@/core/plans';
 import { LOCALES, tr } from '@/core/types';
 import * as sync from '@/services/sync';
@@ -96,6 +100,7 @@ export default function Parent() {
         </Section>
 
         {learner && <WeeklyCard learner={learner} />}
+        {learner && <ProgressCard learner={learner} />}
 
         {learner && (
           <Section title={x('What {name} is learning', { name: learner.profile.displayName })}>
@@ -301,6 +306,75 @@ const styles = StyleSheet.create({
   exportBox: { maxHeight: 220, backgroundColor: colors.paperShade, borderRadius: radius.s, padding: space.s },
   mono: { fontFamily: 'monospace', fontSize: 11, color: colors.ink },
 });
+
+const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
+
+/**
+ * What the child can do (stated concretely), what is fragile, what comes next,
+ * the learning rhythm and on-device usage numbers. All derived from recorded
+ * answers and events on this device; nothing is estimated beyond the BKT figures.
+ */
+function ProgressCard({ learner }: { learner: LearnerMemory }) {
+  const { household, saveHousehold } = useLeon();
+  const L = household.settings.parentLocale ?? learner.profile.locale;
+  const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(L, l);
+  const now = new Date();
+  const states = Object.values(learner.skills).filter((st) => hasSkill(st.skillId));
+  const mastered = states.filter((st) => st.status === 'mastered' || st.status === 'review-due');
+  const fragile = states.filter((st) => st.status === 'learning' && (st.incorrect > 0 || st.pKnown < 0.6));
+  const due = states.filter((st) => st.status === 'review-due');
+  const aim = household.settings.weeklyAim ?? 3;
+  const g = garden(learner, now, aim);
+  const m = metrics(household.events ?? [], learner, now);
+  const nexts = (['reading', 'math'] as const).map((sub) => chooseNextSkill(learner, sub)).filter((n) => n.reason !== 'all-mastered');
+  const yes = (b: boolean | null) => (b === null ? T({ en: 'not yet known', fr: 'pas encore connu', es: 'aún no se sabe', pt: 'ainda não se sabe' }) : b ? '✓' : '—');
+  return (
+    <Section title={T({ en: 'Progress', fr: 'Progrès', es: 'Progreso', pt: 'Progresso' })}>
+      <Card style={{ gap: 8 }} testID="progress-card">
+        <Text style={styles.skill}>{T({ en: `What ${learner.profile.displayName} can do`, fr: `Ce que ${learner.profile.displayName} sait faire`, es: `Lo que ${learner.profile.displayName} sabe hacer`, pt: `O que ${learner.profile.displayName} sabe fazer` })}</Text>
+        {mastered.length === 0 ? (
+          <Text style={styles.small}>{T({ en: 'Nothing mastered yet. A skill counts as mastered only after several correct answers given without help.', fr: 'Rien de maîtrisé pour l’instant. Une compétence n’est maîtrisée qu’après plusieurs bonnes réponses données sans aide.', es: 'Nada dominado todavía. Una habilidad cuenta como dominada solo tras varias respuestas correctas sin ayuda.', pt: 'Nada dominado ainda. Uma habilidade só conta como dominada após várias respostas certas sem ajuda.' })}</Text>
+        ) : (
+          mastered.slice(-8).map((st) => <Text key={st.skillId} style={styles.p} testID="parent-can-do">• {canDo(st.skillId, L)}</Text>)
+        )}
+        {mastered.length > 8 && <Text style={styles.small}>+{mastered.length - 8}</Text>}
+        {(fragile.length > 0 || due.length > 0) && (
+          <>
+            <Text style={styles.skill}>{T({ en: 'Needs a little more practice', fr: 'À consolider', es: 'Necesita un poco más de práctica', pt: 'Precisa de um pouco mais de prática' })}</Text>
+            {fragile.slice(0, 4).map((st) => <Text key={st.skillId} style={styles.small}>• {skillTitle(st.skillId, L)}</Text>)}
+            {due.slice(0, 4).map((st) => <Text key={st.skillId} style={styles.small}>• {skillTitle(st.skillId, L)} — {T({ en: 'due for review (it comes back in the warm-up)', fr: 'à revoir (revient dans l’échauffement)', es: 'toca repasar (vuelve en el calentamiento)', pt: 'hora de revisar (volta no aquecimento)' })}</Text>)}
+          </>
+        )}
+        {nexts.length > 0 && (
+          <>
+            <Text style={styles.skill}>{T({ en: 'Next goals', fr: 'Prochains objectifs', es: 'Próximos objetivos', pt: 'Próximos objetivos' })}</Text>
+            {nexts.map((n) => <Text key={n.skillId} style={styles.small}>• {skillTitle(n.skillId, L)}</Text>)}
+          </>
+        )}
+        <Text style={styles.skill}>{T({ en: 'Learning rhythm', fr: 'Rythme', es: 'Ritmo', pt: 'Ritmo' })}</Text>
+        <Text style={styles.small} testID="garden-summary">{T({ en: `${g.thisWeek} learning days this week (family aim: ${aim}) · ${g.total} in total. A missed day is never lost or punished.`, fr: `${g.thisWeek} jours d’apprentissage cette semaine (objectif de la famille : ${aim}) · ${g.total} au total. Un jour sans n’est jamais perdu ni puni.`, es: `${g.thisWeek} días de aprendizaje esta semana (meta familiar: ${aim}) · ${g.total} en total. Un día sin aprender nunca se pierde ni se castiga.`, pt: `${g.thisWeek} dias de aprendizado nesta semana (meta da família: ${aim}) · ${g.total} no total. Um dia sem aprender nunca é perdido nem punido.` })}</Text>
+        <View style={styles.row}>
+          {[2, 3, 4, 5].map((n) => (
+            <Squish key={n} onPress={() => saveHousehold({ ...household, settings: { ...household.settings, weeklyAim: n } })} label={`${n}`} style={[styles.pill, aim === n && styles.pillOn]} testID={`aim-${n}`}>
+              <Text style={[styles.pillText, aim === n && { color: '#FFFFFF' }]}>{T({ en: `${n} days/week`, fr: `${n} j/sem.`, es: `${n} días/sem.`, pt: `${n} dias/sem.` })}</Text>
+            </Squish>
+          ))}
+        </View>
+        <Text style={styles.skill}>{T({ en: 'Usage on this device', fr: 'Utilisation sur cet appareil', es: 'Uso en este dispositivo', pt: 'Uso neste aparelho' })}</Text>
+        <Text style={styles.small} testID="usage-metrics">
+          {T({ en: 'Days with real learning (last 28 days)', fr: 'Jours d’apprentissage réel (28 derniers jours)', es: 'Días de aprendizaje real (últimos 28 días)', pt: 'Dias de aprendizado real (últimos 28 dias)' })}: {m.realLearningDays28}
+          {'\n'}{T({ en: 'Active days (last 7)', fr: 'Jours actifs (7 derniers)', es: 'Días activos (últimos 7)', pt: 'Dias ativos (últimos 7)' })}: {m.activeDaysLast7}
+          {'\n'}{T({ en: 'Activities finished', fr: 'Activités terminées', es: 'Actividades terminadas', pt: 'Atividades concluídas' })}: {pct(m.completionRate)}
+          {'\n'}{T({ en: 'Extra activities chosen after the daily path', fr: 'Activités en plus choisies après le parcours du jour', es: 'Actividades extra elegidas tras el camino del día', pt: 'Atividades extras escolhidas após o caminho do dia' })}: {m.voluntaryExtras}
+          {'\n'}{T({ en: 'Mastered skills still remembered', fr: 'Compétences maîtrisées toujours retenues', es: 'Habilidades dominadas aún recordadas', pt: 'Habilidades dominadas ainda lembradas' })}: {m.stillRemembered.kept}/{m.stillRemembered.ofMastered}
+          {'\n'}{T({ en: 'Came back on day 1 / 7 / 30', fr: 'Revenu au jour 1 / 7 / 30', es: 'Volvió el día 1 / 7 / 30', pt: 'Voltou no dia 1 / 7 / 30' })}: {yes(m.retention.d1)} · {yes(m.retention.d7)} · {yes(m.retention.d30)}
+        </Text>
+        <Text style={styles.small}>{T({ en: 'These numbers are counted on this device only. They contain no names, answers or recordings, and are never sent anywhere.', fr: 'Ces chiffres sont comptés sur cet appareil uniquement. Ils ne contiennent ni nom, ni réponse, ni enregistrement, et ne sont jamais envoyés.', es: 'Estas cifras se cuentan solo en este dispositivo. No contienen nombres, respuestas ni grabaciones y nunca se envían.', pt: 'Estes números são contados só neste aparelho. Não contêm nomes, respostas nem gravações e nunca são enviados.' })}</Text>
+        <Button title={T({ en: 'Delete usage numbers', fr: 'Effacer ces chiffres', es: 'Borrar estas cifras', pt: 'Apagar estes números' })} kind="quiet" onPress={() => saveHousehold({ ...household, events: [] })} testID="delete-usage" />
+      </Card>
+    </Section>
+  );
+}
 
 function WeeklyCard({ learner }: { learner: LearnerMemory }) {
   const { household } = useLeon();

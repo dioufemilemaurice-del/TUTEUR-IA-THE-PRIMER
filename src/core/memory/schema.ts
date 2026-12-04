@@ -94,6 +94,10 @@ export interface LearnerMemory {
   /** 11.5 Prospective memory */
   goals: MemoryFact[];
   plan: PlanItem[];
+  /** Stories finished (question answered), with when. Recorded facts only; used for the daily story and the garden. */
+  storyLog?: { storyId: string; at: string }[];
+  /** Ids of stories finished at least once (derived from storyLog, kept for quick lookup). */
+  storiesRead?: string[];
   /** Decorations the child chose for Leon's house with sparks (optional: older memories have none). */
   house?: { owned: string[] };
   /** Audit log of memory changes (no raw audio, no raw transcripts). */
@@ -122,6 +126,8 @@ export interface Household {
     reduceMotion: boolean;
     /** Daily lesson time in minutes chosen by a grown-up; 0 or unset = no limit. */
     dailyMinutes?: number;
+    /** The family's gentle weekly aim in learning days (garden), default 3. Not a streak. */
+    weeklyAim?: number;
     /** Extra minutes a grown-up gave for one day. */
     extraToday?: { date: string; minutes: number };
     /** A grown-up sits with the child and judges read-aloud words (no microphone needed). */
@@ -138,6 +144,8 @@ export interface Household {
     /** Classes a child was added to, with the alias the parent chose (D-025). */
     classes?: { classCode: string; memberId: string; learnerId: string; alias: string }[];
   };
+  /** On-device product events (no names, answers or audio; never sent). See core/analytics/events.ts. */
+  events?: import('../analytics/events').AppEvent[];
   /** Classes this device teaches (teacher space). The token only opens the class view. */
   teaching?: { classId: string; classCode: string; teacherToken: string }[];
 }

@@ -42,6 +42,8 @@ export interface Turn {
   /** Which part of the current item the learner is on (for the UI). */
   attempt: number;
   progress: { index: number; total: number };
+  /** How the last answer went, for the answer banner (data only; the line is still spoken by the engine). */
+  feedback?: { outcome: 'correct' | 'incorrect' | 'uncertain'; streak: number; finalMiss?: boolean };
 }
 
 export interface SessionOptions {
@@ -96,8 +98,9 @@ export class LessonSession {
     this.events.push({ phase, detail, at: this.now().toISOString() });
   }
 
-  private turn(actions: CanvasAction[]): Turn {
+  private turn(actions: CanvasAction[], feedback?: Turn['feedback']): Turn {
     return {
+      feedback,
       actions,
       exercise: this.finished ? null : this.current,
       done: this.finished,
@@ -232,7 +235,7 @@ export class LessonSession {
       return this.turn([
         { type: 'say', pose: 'listen', text: didntHear(locale, this.seed) },
         { type: 'wait_for_user_action', exerciseId: 'exercise', timeoutMs: 60000 },
-      ]);
+      ], { outcome: 'uncertain', streak: this.streak });
     }
 
     if (outcome === 'correct') {
@@ -242,7 +245,7 @@ export class LessonSession {
       const actions: CanvasAction[] = [{ type: 'set_teacher_pose', pose: 'celebrate' }];
       if (praise) actions.push({ type: 'say', pose: 'celebrate', text: praise });
       this.advance();
-      return this.turn([...actions, ...this.present(this.plan.items[this.index])]);
+      return this.turn([...actions, ...this.present(this.plan.items[this.index])], { outcome: 'correct', streak: this.streak });
     }
 
     // Incorrect
@@ -255,7 +258,7 @@ export class LessonSession {
         { type: 'say', pose: 'oops', text: firstMiss(locale, this.seed) },
         ...explanation,
         ...this.present(item, { reteach: true }),
-      ]);
+      ], { outcome: 'incorrect', streak: 0 });
     }
     if (this.attempt === 2) {
       // Worked example: show the answer together, then the learner does it (assisted).
@@ -271,7 +274,7 @@ export class LessonSession {
         },
         { type: 'create_interactive_exercise', id: 'exercise', kind: item.kind === 'say-word' ? 'choice' : item.kind, skillId: item.skillId, prompt: item.prompt, choices: item.choices, answer: item.answer },
         { type: 'wait_for_user_action', exerciseId: 'exercise', timeoutMs: 60000 },
-      ]);
+      ], { outcome: 'incorrect', streak: 0 });
     }
     // Third miss: stop drilling, plan remediation, move on without frustration.
     this.log('adapt', `${item.skillId} flagged for remediation next session`);
@@ -279,7 +282,7 @@ export class LessonSession {
     return this.turn([
       { type: 'say', pose: 'encourage', text: tr(locale, { en: 'We’ll come back to this one another day. Let’s move on.', fr: 'On reviendra sur celui-là une autre fois. Passons à la suite.', es: 'Volveremos a este otro día. Sigamos.', pt: 'A gente volta nesse outro dia. Vamos em frente.' }) },
       ...this.present(this.plan.items[this.index]),
-    ]);
+    ], { outcome: 'incorrect', streak: 0, finalMiss: true });
   }
 
   private advance() {

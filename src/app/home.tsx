@@ -3,7 +3,9 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
+import { dailyPlan, daysAway, garden } from '@/core/daily/ritual';
 import { addTenMinutes, dailyTime } from '@/core/parent/time';
+import { leonReact } from '@/core/personality/states';
 import { buildRecall } from '@/core/personality/voice';
 import { tr } from '@/core/types';
 import { speak } from '@/services/voice';
@@ -16,6 +18,7 @@ import { ParentGate } from '@/ui/ParentGate';
 import { Picture } from '@/ui/illustrations';
 import { NavBar } from '@/ui/NavBar';
 import { Scenery } from '@/ui/Scenery';
+import { GardenRow, openStep, stepLabel, StepIcon, TodayPath } from '@/ui/TodayPath';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
 function LockIcon() {
@@ -35,6 +38,10 @@ export default function Home() {
   const { height } = useWindowDimensions();
   const ai = household.settings.mode === 'connected' && !!household.settings.serverUrl;
   const recall = useMemo(() => (learner ? buildRecall(learner, new Date(), { ai }) : null), [learner, ai]);
+  const today = useMemo(() => (learner ? dailyPlan(learner, new Date()) : null), [learner]);
+  const g = useMemo(() => (learner ? garden(learner, new Date(), household.settings.weeklyAim ?? 3) : null), [learner, household.settings.weeklyAim]);
+  const away = useMemo(() => (learner ? daysAway(learner, new Date()) : null), [learner]);
+  const [poke, setPoke] = useState<{ n: number; line?: string }>({ n: 0 });
 
   if (!learner || !household.consent) return <Redirect href="/welcome" />;
   const locale = learner.profile.locale;
@@ -42,14 +49,33 @@ export default function Home() {
   const hour = new Date().getHours();
   const night = hour >= 20 || hour < 6;
 
+  // What Leon says first: a warm welcome back after a break (never "you missed"), a celebration
+  // when today's path is done, otherwise the memory-based recall of the last lesson.
+  const name = learner.profile.displayName;
+  const opening =
+    today?.complete ? leonReact({ type: 'day-complete' }, locale).line!
+    : away !== null && away >= 3 ? `${leonReact({ type: 'welcome-back', days: away, name }, locale).line!} ${today?.next ? leonReact({ type: 'next-step', step: today.next.kind }, locale).line! : ''}`.trim()
+    : recall?.text ?? '';
+  const bubble = poke.line ?? opening;
+
   const talk = async () => {
-    if (!recall) return;
-    setPose('talk');
+    // First tap: Leon says the opening line. Further taps: a small surprise (a fact or a joke), never repeated twice in a row.
+    let line = opening;
+    let p: Pose = 'talk';
+    if (speaking) return;
+    if (poke.n > 0) {
+      const r = leonReact({ type: 'poke' }, locale, poke.n + Math.floor(Date.now() / 1000), poke.line);
+      line = r.line!;
+      p = r.pose;
+    }
+    setPoke({ n: poke.n + 1, line: poke.n > 0 ? line : undefined });
+    setPose(p);
     setSpeaking(true);
-    await speak(recall.text, { locale, voice: learner.identity.voice });
+    await speak(line, { locale, voice: learner.identity.voice });
     setSpeaking(false);
     setPose('encourage');
   };
+  const next = today?.next;
 
   return (
     <Screen tint={colors.skyHigh}>
@@ -66,10 +92,10 @@ export default function Home() {
       {memoryError && <Badge text={tr(locale, { en: 'Saving is paused for a moment. Lessons still work; progress will be saved again soon.', fr: 'L’enregistrement est en pause. Les leçons marchent ; les progrès seront enregistrés bientôt.', es: 'El guardado está en pausa. Las lecciones funcionan; el progreso se guardará pronto.', pt: 'O salvamento está em pausa. As lições funcionam; o progresso será salvo em breve.' })} tone="warn" />}
 
       <View style={styles.stage}>
-        {recall && <Bubble text={recall.text} testID="recall" compact={recall.text.length > 110} />}
         <Squish onPress={talk} label={`Talk to ${learner.identity.name}`} testID="teacher">
-          <Teacher identity={learner.identity} pose={pose} speaking={speaking} size={height < 760 ? 130 : 180} reduceMotion={household.settings.reduceMotion} />
+          <Teacher identity={learner.identity} pose={today?.complete && pose === 'idle' ? 'celebrate' : pose} speaking={speaking} size={height < 760 ? 120 : 160} reduceMotion={household.settings.reduceMotion} />
         </Squish>
+        <View style={styles.bubbleCol}>{!!bubble && <Bubble text={bubble} testID="recall" compact={bubble.length > 90} />}</View>
       </View>
 
       {gate && (
@@ -91,15 +117,34 @@ export default function Home() {
           <Button title={t(locale, 'restMore')} kind="quiet" onPress={() => setGate(true)} testID="rest-more" />
         </View>
       ) : !gate && (
-      <View style={styles.actions}>
-        <Squish onPress={() => router.push({ pathname: '/lesson', params: { plan: 'reading' } })} label={t(locale, 'letsRead')} testID="start-reading" style={[styles.big, { backgroundColor: colors.marigold }]}>
-          <Picture id="apple" size={52} />
-          <Text style={styles.bigText}>{t(locale, 'letsRead')}</Text>
-        </Squish>
-        <Squish onPress={() => router.push({ pathname: '/lesson', params: { plan: 'math' } })} label={t(locale, 'letsCount')} testID="start-math" style={[styles.big, { backgroundColor: colors.paper }]}>
-          <Picture id="block" size={52} />
-          <Text style={styles.bigText}>{t(locale, 'letsCount')}</Text>
-        </Squish>
+      <View style={styles.today} testID="today">
+        <View style={styles.todayHead}>
+          <Text style={styles.todayTitle}>{tr(locale, { en: `Today with ${learner.identity.name}`, fr: `Aujourd’hui avec ${learner.identity.name}`, es: `Hoy con ${learner.identity.name}`, pt: `Hoje com ${learner.identity.name}` })}</Text>
+          {g && <GardenRow g={g} locale={locale} />}
+        </View>
+        {today && <TodayPath steps={today.steps} next={next} locale={locale} size={height < 700 ? 's' : 'm'} />}
+        {next ? (
+          <Squish onPress={() => openStep(next)} label={stepLabel(next.kind, locale)} testID="today-start" style={styles.go}>
+            <StepIcon kind={next.kind} size={34} />
+            <Text style={styles.goText}>
+              {today!.steps.some((x) => x.done) ? tr(locale, { en: 'Continue', fr: 'Continuer', es: 'Seguir', pt: 'Continuar' }) : tr(locale, { en: 'Start', fr: 'C’est parti', es: 'Empezar', pt: 'Começar' })}
+              {' · '}
+              {stepLabel(next.kind, locale)}
+            </Text>
+          </Squish>
+        ) : (
+          <Text style={styles.allDone} testID="today-complete">{tr(locale, { en: 'All done for today. Want to play more?', fr: 'Tout est fini pour aujourd’hui. Encore un peu ?', es: 'Todo listo por hoy. ¿Quieres jugar más?', pt: 'Tudo pronto por hoje. Quer brincar mais?' })}</Text>
+        )}
+        <View style={styles.actions}>
+          <Squish onPress={() => router.push({ pathname: '/lesson', params: { plan: 'reading' } })} label={t(locale, 'letsRead')} testID="start-reading" style={[styles.small, { backgroundColor: '#FFF3D6' }]}>
+            <Picture id="apple" size={32} />
+            <Text style={styles.smallText}>{t(locale, 'letsRead')}</Text>
+          </Squish>
+          <Squish onPress={() => router.push({ pathname: '/lesson', params: { plan: 'math' } })} label={t(locale, 'letsCount')} testID="start-math" style={[styles.small, { backgroundColor: colors.paperShade }]}>
+            <Picture id="block" size={32} />
+            <Text style={styles.smallText}>{t(locale, 'letsCount')}</Text>
+          </Squish>
+        </View>
       </View>
       )}
       <NavBar locale={locale} />
@@ -111,12 +156,19 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: space.l },
   hello: { fontFamily: fonts.displayBold, fontSize: 30, color: colors.ink, marginBottom: 4 },
   lock: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', ...shadow.lift },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: space.xl, gap: space.s, overflow: 'hidden' },
-  actions: { flexDirection: 'row', gap: space.m, paddingHorizontal: space.l, paddingTop: space.m },
-  big: { flex: 1, minHeight: 92, borderRadius: radius.l, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 10, ...shadow.card },
+  stage: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: space.m, gap: space.xs },
+  bubbleCol: { flex: 1, alignSelf: 'center' },
+  today: { marginHorizontal: space.m, marginTop: space.s, padding: space.m, borderRadius: radius.l, backgroundColor: colors.paper, gap: space.s, ...shadow.card },
+  todayHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.xs },
+  todayTitle: { fontFamily: fonts.displayBold, fontSize: 20, color: colors.ink },
+  go: { minHeight: 64, borderRadius: radius.l, backgroundColor: colors.marigold, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, borderBottomWidth: 5, borderBottomColor: colors.marigoldDeep },
+  goText: { fontFamily: fonts.displayBold, fontSize: 22, color: colors.ink },
+  allDone: { fontFamily: fonts.display, fontSize: 18, color: colors.ink, textAlign: 'center' },
+  actions: { flexDirection: 'row', gap: space.s },
+  small: { flex: 1, minHeight: 56, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingHorizontal: 8 },
+  smallText: { fontFamily: fonts.display, fontSize: 16, color: colors.ink, flexShrink: 1 },
   rest: { marginHorizontal: space.l, marginTop: space.m, padding: space.l, borderRadius: radius.l, backgroundColor: colors.paper, gap: space.s, alignItems: 'center', ...shadow.card },
   restTitle: { fontFamily: fonts.displayBold, fontSize: 22, color: colors.ink, textAlign: 'center' },
   restText: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.inkSoft, textAlign: 'center' },
   gate: { marginHorizontal: space.l, marginTop: space.m },
-  bigText: { fontFamily: fonts.display, fontSize: 20, color: colors.ink, flexShrink: 1 },
 });

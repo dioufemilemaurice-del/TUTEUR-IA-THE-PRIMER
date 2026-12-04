@@ -118,7 +118,7 @@ export const secondMiss = (locale: Locale, seed: number) => pick(SECOND_MISS[loc
 export const didntHear = (locale: Locale, seed: number) => pick(DIDNT_HEAR[locale], seed);
 
 /** Human-friendly name for what a skill is about, built from the curriculum. */
-function skillPhrase(skillId: string, locale: Locale): string {
+export function skillPhrase(skillId: string, locale: Locale): string {
   if (!hasSkill(skillId)) return skillId;
   const s = getSkill(skillId);
   const letter = /\.ls\.(\w+)$/.exec(skillId)?.[1];
@@ -190,7 +190,7 @@ export function buildRecall(memory: LearnerMemory, now: Date, opts: { ai?: boole
         ? L({ en: 'Yesterday', fr: 'Hier', es: 'Ayer', pt: 'Ontem' })
         : L({ en: `${gap} days ago`, fr: `Il y a ${gap} jours`, es: `Hace ${gap} días`, pt: `Há ${gap} dias` });
   const parts: string[] = [];
-  parts.push(L({ en: `Welcome back! ${when}, we worked on ${worked}.`, fr: `Re-bonjour ! ${when}, on a travaillé ${worked}.`, es: `¡Hola otra vez! ${when} practicamos ${worked}.`, pt: `Que bom te ver! ${when} a gente praticou ${worked}.` }));
+  parts.push(L({ en: `Welcome back! ${when}, we worked on ${worked}.`, fr: `Re-bonjour ! ${when}, on a travaillé ensemble : ${worked}.`, es: `¡Hola otra vez! ${when} practicamos ${worked}.`, pt: `Que bom te ver! ${when} a gente praticou ${worked}.` }));
   if (good.length) {
     const same = good.length === worked.split(/, | and | et | y | e /).length && hard.length === 0;
     const list = joinList(good, locale);

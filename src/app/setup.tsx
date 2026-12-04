@@ -69,7 +69,7 @@ const T = {
 } as const;
 
 export default function Setup() {
-  const { household, saveHousehold, createLearner } = useLeon();
+  const { household, saveHousehold, createLearner, track } = useLeon();
   const [step, setStep] = useState<Step>(household.consent ? 'child' : 'intro');
   const [slide, setSlide] = useState(0);
   const [uiFr, setUiFr] = useState(false);
@@ -106,6 +106,7 @@ export default function Setup() {
     if (busy) return;
     setBusy(true);
     await createLearner({ displayName: childName || tr(locale, { en: 'My child', fr: 'Mon enfant', es: 'Mi peque', pt: 'Minha criança' }), ageBand: age, locale }, { ...DEFAULT_IDENTITY, name: locale === 'fr-FR' ? 'Léon' : 'Leon' });
+    track({ e: 'onboarding_done' });
     router.replace({ pathname: '/studio', params: { next: 'placement', goal } });
   };
 

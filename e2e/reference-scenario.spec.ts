@@ -287,7 +287,7 @@ test('Spanish learner gets the Spanish programme', async ({ page }) => {
   // The parent space follows the family's language and can be switched.
   await page.goto('/parent');
   await passGate(page);
-  await expect(page.getByText('Lo que ayudó').or(page.getByText('Esta semana'))).toBeVisible();
+  await expect(page.getByText('Lo que ayudó').or(page.getByText('Esta semana', { exact: true }))).toBeVisible();
   await expect(page.getByText('Privacidad y datos')).toBeVisible();
   await page.getByTestId('parent-lang-pt-BR').click();
   await expect(page.getByText('Privacidade e dados')).toBeVisible();
@@ -390,4 +390,111 @@ test('connected mode: a new AI story is shown only if LEON’s own check passes 
   await page.getByTestId('theme-animals').click();
   await expect(page.getByText(/No new story this time/)).toBeVisible();
   await expect(page.getByTestId('ai-story-badge')).toHaveCount(0);
+});
+
+test('daily ritual: Today with Leon → warm-up → answer feedback → what I can do → next step, garden, journey, parent', async ({ page }) => {
+  test.setTimeout(600_000);
+  await stubSpeech(page);
+  await page.goto('/setup');
+  await page.getByTestId('intro-skip').click();
+  await passGate(page);
+  await page.getByTestId('consent-continue').click();
+  await page.getByTestId('lang-fr').click();
+  await page.getByTestId('child-continue').click();
+  await page.getByTestId('goal-start').click();
+  await page.getByTestId('handoff-go').click();
+  await page.getByTestId('studio-surprise').click();
+  await page.getByTestId('studio-done').click();
+  await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
+  await page.getByTestId('lesson-close').click();
+  await expect(page.getByTestId('today')).toBeVisible();
+  await page.waitForTimeout(500); // let the interrupted placement finish saving
+
+  // Recorded history: counting to 5 was mastered 12 days ago and is due for review.
+  await page.evaluate(() => {
+    const h = JSON.parse(localStorage.getItem('leon/household')!);
+    const key = `leon/learner/${h.learnerIds[0]}`;
+    const m = JSON.parse(localStorage.getItem(key)!);
+    const old = new Date(Date.now() - 12 * 86_400_000).toISOString();
+    m.skills['math.count.to5'] = { skillId: 'math.count.to5', pKnown: 0.97, attempts: 6, independentCorrect: 6, assistedCorrect: 0, incorrect: 0, hintsUsed: 0, status: 'review-due', reviewStreak: 0, errorPatterns: {}, explanationsThatWorked: [], lastPracticedAt: old, nextReviewAt: old };
+    localStorage.setItem(key, JSON.stringify(m));
+  });
+  await page.goto('/home');
+  await expect(page.getByTestId('today')).toBeVisible();
+  await expect(page.getByTestId('today-warmup')).toBeVisible();
+  await expect(page.getByTestId('garden')).toBeVisible();
+  await expect(page.getByTestId('today-start')).toContainText('Échauffement');
+  await page.screenshot({ path: `${SHOTS}/30-today-with-leon.png` });
+
+  // One tap goes straight into the warm-up (retrieval practice of what is due).
+  await page.getByTestId('today-start').click();
+  let tries = 0;
+  let bannerShot = false;
+  for (let i = 0; i < 40; i++) {
+    await page.locator('[data-testid="answers-ready"], [data-testid="lesson-summary"]').first().waitFor({ timeout: 60_000 });
+    if (await page.getByTestId('lesson-summary').isVisible()) break;
+    const choices = page.locator('[data-testid^="choice-"]');
+    const n = await choices.count();
+    if (n === 0) {
+      await page.getByTestId('cant-talk').click();
+      continue;
+    }
+    await choices.nth(tries++ % n).click();
+    if (!bannerShot) {
+      const banner = page.locator('[data-testid="feedback-right"], [data-testid="feedback-again"]').first();
+      await banner.waitFor({ timeout: 10_000 });
+      await page.screenshot({ path: `${SHOTS}/31-answer-feedback.png` });
+      bannerShot = true;
+    }
+  }
+  await expect(page.getByTestId('lesson-summary')).toBeVisible();
+  await expect(page.getByTestId('first-try')).toContainText(/sur \d+ tout seul/);
+  await expect(page.getByTestId('lesson-recap').getByTestId('today-warmup-done')).toBeVisible();
+  await expect(page.getByTestId('lesson-next')).toContainText('Lecture');
+  await page.screenshot({ path: `${SHOTS}/32-lesson-complete-next.png` });
+
+  // "Next" chains to the next step of the day without a menu in between.
+  await page.getByTestId('lesson-next').click();
+  await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
+  await page.getByTestId('lesson-close').click();
+  await expect(page.getByTestId('today-warmup-done')).toBeVisible();
+  await expect(page.getByTestId('today-start')).toContainText('Continuer');
+  await page.screenshot({ path: `${SHOTS}/33-home-after-warmup.png` });
+
+  // A flower grew today (a finished lesson), and Leon's poke line changes on each tap.
+  await expect(page.getByTestId('garden')).toHaveAttribute('aria-label', /^1 fleurs? cette semaine/);
+  const opening = await page.getByTestId('recall').textContent();
+  await page.getByTestId('teacher').click(); // Leon says the opening line
+  await page.waitForTimeout(3000);
+  await page.getByTestId('teacher').click(); // then a surprise
+  await expect(page.getByTestId('recall')).not.toHaveText(opening!);
+  const poke1 = await page.getByTestId('recall').textContent();
+  await page.waitForTimeout(3000);
+  await page.getByTestId('teacher').click();
+  await expect(page.getByTestId('recall')).not.toHaveText(poke1!);
+
+  // Journey: short chapters, "you are here", any open stone can be practised.
+  await page.goto('/journey');
+  await expect(page.getByTestId('you-are-here').first()).toBeVisible();
+  await expect(page.getByTestId('journey-legend')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/34-journey-chapters.png` });
+  await page.locator('[data-testid^="practise-math"]').first().click();
+  await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
+  await page.getByTestId('lesson-close').click();
+  await expect(page.getByTestId('today')).toBeVisible();
+
+  // Parent: what the child can do, the rhythm, and on-device usage numbers (no invented data).
+  await page.goto('/parent');
+  await passGate(page);
+  await expect(page.getByTestId('progress-card')).toBeVisible();
+  // The test answered at random, so whether counting to 5 is still mastered depends on those answers:
+  // the card shows it as a can-do, or under "À consolider" — never both, never invented.
+  await expect(page.getByTestId('progress-card')).toContainText(/Ce que .* sait faire/);
+  await expect(page.getByTestId('progress-card')).toContainText(/Compter|compter/);
+  await expect(page.getByTestId('usage-metrics')).toContainText('Activités terminées');
+  await page.getByTestId('progress-card').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SHOTS}/35-parent-progress.png` });
+  await page.getByTestId('delete-usage').click();
+  const events = await page.evaluate(() => JSON.parse(localStorage.getItem('leon/household')!).events);
+  expect(events).toEqual([]);
 });

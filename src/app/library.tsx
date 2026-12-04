@@ -1,7 +1,8 @@
-import { Redirect } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { Redirect, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { dailyPlan } from '@/core/daily/ritual';
 import { STORIES, type PictureId, type Story } from '@/core/curriculum/content';
 import { comprehensionSkillFor, SKILLS } from '@/core/curriculum/skills';
 import { matchPageReading, type PageReading } from '@/core/agent/assessment';
@@ -15,6 +16,7 @@ import { store, useLeon } from '@/state/LeonContext';
 import { Button, ChoiceCard, Screen, Squish } from '@/ui/components';
 import { ILLUSTRATED, Picture } from '@/ui/illustrations';
 import { NavBar } from '@/ui/NavBar';
+import { goHome } from '@/ui/navigation';
 import { Sticker, tiltFor } from '@/ui/stickers';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
@@ -30,7 +32,7 @@ function lookBack(story: Story): string {
 }
 
 function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
-  const { learner, saveLearner, household } = useLeon();
+  const { learner, saveLearner, household, track } = useLeon();
   // Same rule as lessons: the microphone is used only with the grown-up's consent.
   const canListen = !!household.consent?.voiceProcessing && speechInputAvailable();
   const [page, setPage] = useState(0);
@@ -44,7 +46,33 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
   const words = story.pages[page]!.text.split(' ');
   const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(locale, l);
 
-  useEffect(() => () => stopSpeaking(), []);
+  // A story counts as read (garden flower, ritual step) once the child reaches its end:
+  // the question answered, or the last page for a book without one.
+  const finished = useRef(false);
+  const latest = useRef(learner!);
+  useEffect(() => {
+    latest.current = learner!;
+  });
+  useEffect(() => {
+    track({ e: 'activity_start', k: 'story', x: dailyPlan(latest.current, new Date()).complete });
+    return () => {
+      stopSpeaking();
+      if (!finished.current) track({ e: 'activity_abandon', k: 'story' });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [story.id]);
+  const markRead = async (m = latest.current) => {
+    if (finished.current) return;
+    finished.current = true;
+    const at = new Date().toISOString();
+    await saveLearner({ ...m, storyLog: [...(m.storyLog ?? []), { storyId: story.id, at }].slice(-300), storiesRead: [...new Set([...(m.storiesRead ?? []), story.id])] });
+    track({ e: 'activity_done', k: 'story' });
+    track({ e: 'story_read', k: 'story' });
+  };
+  useEffect(() => {
+    if (!story.question && page === story.pages.length - 1) void markRead();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
 
   /** The child reads the page aloud; Leon shows the words it heard. Feedback only, never a mark. */
   const iRead = async () => {
@@ -92,6 +120,7 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
       at: new Date().toISOString(),
     });
     await saveLearner(next);
+    await markRead(next);
     const msg = correct
       ? T({ en: 'Yes! You found it in the story.', fr: 'Oui ! Tu l’as trouvé dans l’histoire.', es: '¡Sí! Lo encontraste en el cuento.', pt: 'Sim! Você encontrou na história.' })
       : T({ en: 'Let’s look back in the story together.', fr: 'On regarde encore l’histoire ensemble.', es: 'Volvamos a mirar el cuento juntos.', pt: 'Vamos olhar a história de novo juntos.' }) + ' ' + lookBack(story);
@@ -180,7 +209,9 @@ function NewStory({ onStory }: { onStory: (s: Story) => void }) {
 
 export default function Library() {
   const { learner } = useLeon();
-  const [open, setOpen] = useState<Story | null>(null);
+  const params = useLocalSearchParams<{ story?: string }>();
+  // Opened from "Today with Leon": go straight to the book of the day.
+  const [open, setOpen] = useState<Story | null>(() => STORIES.find((s) => s.id === params.story) ?? null);
   if (!learner) return <Redirect href="/welcome" />;
   const locale = learner.profile.locale;
   const isUnlocked = (s: Story) => {
@@ -198,7 +229,7 @@ export default function Library() {
   if (open) {
     return (
       <Screen tint={colors.skyHigh}>
-        <Reader story={open} onClose={() => setOpen(null)} />
+        <Reader story={open} onClose={() => (params.story ? goHome() : setOpen(null))} />
       </Screen>
     );
   }

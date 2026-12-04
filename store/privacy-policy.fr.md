@@ -44,6 +44,8 @@ Pas de publicité, pas de pistage, pas de SDK d’analyse, pas de vente ni de pa
 
 Derrière la barrière parentale, un parent peut voir les progrès, exporter les données d’un enfant, supprimer les données d’un enfant ou effacer tout ce que LEON a enregistré sur l’appareil.
 
+LEON compte quelques chiffres d’utilisation sur cet appareil seulement (début, fin ou arrêt d’une activité, le jour, le type d’activité) pour montrer le rythme d’apprentissage au parent. Ils ne contiennent ni nom, ni réponse, ni son, ni texte, ne sont jamais envoyés et peuvent être effacés depuis l’espace parent.
+
 Les données restent jusqu’à ce que vous les supprimiez ou désinstalliez l’application.
 
 ## Vie privée des enfants

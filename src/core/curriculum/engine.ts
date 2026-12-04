@@ -312,3 +312,72 @@ export function generateItem(skill: SkillDefinition, locale: Locale, rnd: () => 
   // taught through the library's read-along stories instead.
   return null;
 }
+
+/**
+ * Skills worth a warm-up today, most useful first: due reviews (spaced
+ * repetition), then fragile skills (being learned, with recent misses), then
+ * mastered skills not seen for the longest time. Across reading and numbers.
+ */
+export function reviewCandidates(memory: LearnerMemory, now: Date): string[] {
+  const all = [...skillsFor(memory.profile.locale, 'reading'), ...skillsFor(memory.profile.locale, 'math')];
+  const st = (id: string) => memory.skills[id];
+  const due = all.filter((s) => {
+    const x = st(s.id);
+    return x && (x.status === 'review-due' || (x.status === 'mastered' && x.nextReviewAt && Date.parse(x.nextReviewAt) <= now.getTime()));
+  });
+  const fragile = all
+    .filter((s) => st(s.id)?.status === 'learning' && (st(s.id)!.incorrect > 0 || st(s.id)!.pKnown < 0.6))
+    .sort((a, b) => st(a.id)!.pKnown - st(b.id)!.pKnown);
+  const old = all
+    .filter((s) => isMastered(memory, s.id))
+    .sort((a, b) => Date.parse(st(a.id)!.lastPracticedAt ?? '1970') - Date.parse(st(b.id)!.lastPracticedAt ?? '1970'));
+  return [...new Set([...due, ...fragile, ...old].map((s) => s.id))];
+}
+
+/** A short warm-up of retrieval practice: up to 3 skills, 5 items. Null when nothing has been learned yet. */
+export function planReview(memory: LearnerMemory, now: Date, seed = Date.now()): LessonPlan | null {
+  const rnd = mulberry32(seed);
+  const items: ExerciseItem[] = [];
+  for (const id of reviewCandidates(memory, now)) {
+    if (items.length >= 5) break;
+    for (let k = 0; k < 2 && items.length < 5; k++) {
+      const it = generateItem(getSkill(id), memory.profile.locale, rnd, items.length);
+      if (it) items.push(it);
+    }
+  }
+  if (items.length === 0) return null;
+  return {
+    id: `review-${seed}`,
+    title: 'Warm-up',
+    subject: getSkill(items[0]!.skillId).subject,
+    locale: memory.profile.locale,
+    skillIds: [...new Set(items.map((i) => i.skillId))],
+    intro: [
+      { type: 'clear_scene' },
+      { type: 'say', pose: 'talk', text: tr(memory.profile.locale, { en: 'Warm-up time! Let’s wake up what you already know.', fr: 'L’échauffement ! On réveille ce que tu sais déjà.', es: '¡A calentar! Despertemos lo que ya sabes.', pt: 'Aquecimento! Vamos acordar o que você já sabe.' }) },
+    ],
+    items: shuffle(items, rnd),
+  };
+}
+
+/** Practice one chosen skill (from the journey). Only skills that are unlocked or already seen. */
+export function planForSkill(memory: LearnerMemory, skillId: string, seed = Date.now()): LessonPlan | null {
+  const skill = SKILLS.find((s) => s.id === skillId);
+  if (!skill || (!memory.skills[skillId] && !isUnlocked(memory, skill))) return null;
+  const rnd = mulberry32(seed);
+  const items: ExerciseItem[] = [];
+  for (let i = 0; i < 4; i++) {
+    const it = generateItem(skill, memory.profile.locale, rnd, i);
+    if (it) items.push(it);
+  }
+  if (!items.length) return null;
+  return {
+    id: `practice-${skill.id}-${seed}`,
+    title: skill.title,
+    subject: skill.subject,
+    locale: memory.profile.locale,
+    skillIds: [skill.id],
+    intro: [{ type: 'clear_scene' }, { type: 'say', pose: 'talk', text: tr(memory.profile.locale, { en: 'You picked this one. Let’s go!', fr: 'Tu as choisi celle-ci. C’est parti !', es: 'Elegiste esta. ¡Vamos!', pt: 'Você escolheu esta. Vamos lá!' }) }],
+    items,
+  };
+}
