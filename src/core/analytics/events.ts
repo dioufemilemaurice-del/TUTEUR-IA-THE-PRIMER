@@ -10,7 +10,7 @@ import type { LearnerMemory } from '../memory/schema';
  * from real families who agree to share them (none are fabricated here).
  */
 
-export type EventName = 'app_open' | 'onboarding_done' | 'activity_start' | 'activity_done' | 'activity_abandon' | 'daily_complete' | 'story_read';
+export type EventName = 'app_open' | 'onboarding_done' | 'activity_start' | 'activity_done' | 'activity_abandon' | 'daily_complete' | 'story_read' | 'onboarding_step' | 'paywall_view' | 'plus_started';
 export type ActivityKind = 'warmup' | 'reading' | 'numbers' | 'story' | 'practice' | 'game' | 'trace' | 'song' | 'placement';
 export interface AppEvent {
   e: EventName;

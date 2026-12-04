@@ -212,6 +212,21 @@ export const PARENT_STRINGS: Record<string, [fr: string, es: string, pt: string]
   'Share progress with a class (alias only)': ['Partager la progression avec une classe (pseudonyme seulement)', 'Compartir el progreso con una clase (solo alias)', 'Compartilhar o progresso com uma turma (só apelido)'],
   'Class codes': ['Codes de classe', 'Códigos de clase', 'Códigos de turma'],
   'Progress counts per child alias — no names, no answers, no audio': ['Chiffres de progression par pseudonyme — sans prénom, sans réponses, sans audio', 'Cifras de progreso por alias: sin nombres, sin respuestas, sin audio', 'Números de progresso por apelido — sem nomes, sem respostas, sem áudio'],
+  'Demo unlock (no payment) until {d}.': ['Déblocage de démo (sans paiement) jusqu’au {d}.', 'Desbloqueo de demo (sin pago) hasta el {d}.', 'Liberação de demo (sem pagamento) até {d}.'],
+  '{plan} — active{until}.': ['{plan} — actif{until}.', '{plan} — activo{until}.', '{plan} — ativo{until}.'],
+  ' until {d}': [' jusqu’au {d}', ' hasta el {d}', ' até {d}'],
+  'Free: every lesson, the daily path and the practice books. Plus adds the whole picture-book library, printables, more profiles and connected extras.': [
+    'Gratuit : toutes les leçons, le parcours du jour et les livres d’entraînement. Plus ajoute toute la bibliothèque d’albums, les fiches à imprimer, d’autres profils et les bonus connectés.',
+    'Gratis: todas las lecciones, el camino del día y los libros de práctica. Plus añade toda la biblioteca de álbumes, las fichas para imprimir, más perfiles y los extras conectados.',
+    'Grátis: todas as lições, a trilha do dia e os livros de prática. O Plus acrescenta toda a biblioteca de livros ilustrados, folhas para imprimir, mais perfis e extras conectados.',
+  ],
+  'See LEON Plus': ['Voir LEON Plus', 'Ver LEON Plus', 'Ver o LEON Plus'],
+  'Manage subscription': ['Gérer l’abonnement', 'Gestionar la suscripción', 'Gerenciar assinatura'],
+  'Open your App Store or Google Play account to manage it.': ['Ouvrez votre compte App Store ou Google Play pour le gérer.', 'Abra su cuenta de App Store o Google Play para gestionarla.', 'Abra sua conta App Store ou Google Play para gerenciá-la.'],
+  'Purchases are made in the phone app, not in the browser demo.': ['Les achats se font dans l’application du téléphone, pas dans la démo du navigateur.', 'Las compras se hacen en la app del teléfono, no en la demo del navegador.', 'As compras são feitas no app do telefone, não na demo do navegador.'],
+  'No subscription found for this store account.': ['Aucun abonnement trouvé pour ce compte.', 'No se encontró ninguna suscripción para esta cuenta.', 'Nenhuma assinatura encontrada para esta conta.'],
+  'End the demo unlock': ['Arrêter le déblocage de démo', 'Terminar el desbloqueo de demo', 'Encerrar a liberação de demo'],
+  'Part of LEON Plus — see what it includes': ['Inclus dans LEON Plus — voir ce qu’il comprend', 'Incluido en LEON Plus: ver qué incluye', 'Incluído no LEON Plus — ver o que inclui'],
 };
 
 /** Translate a parent-space string; English is the key and the fallback. */

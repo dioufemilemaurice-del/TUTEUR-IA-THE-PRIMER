@@ -46,9 +46,17 @@ Un parent peut créer une famille pour utiliser LEON sur plusieurs appareils. La
 
 Si un parent rejoint la classe d’un enseignant, seuls un pseudonyme choisi par le parent et quatre nombres (leçons terminées, compétences maîtrisées, domaine en cours, langue) sont partagés, et seulement quand le parent touche « Partager ». Les prénoms, réponses et enregistrements ne sont jamais partagés. Supprimer la famille la retire de toutes les classes.
 
+## Abonnement (LEON Plus, facultatif)
+
+Apprendre est gratuit. Un adulte peut souscrire LEON Plus depuis l’espace parent, derrière la barrière parentale. Le paiement est entièrement géré par Apple (App Store) ou Google (Google Play), selon leurs propres politiques ; LEON ne voit jamais les données de carte.
+
+L’application garde sur l’appareil le plan actif et sa date de fin, pour ouvrir les fonctions Plus. Aucune donnée d’achat n’est envoyée à l’éditeur. Avant la publication, le serveur de l’éditeur pourra vérifier un reçu du store pour confirmer l’abonnement ; ce reçu ne contient aucune donnée d’enfant.
+
+Résiliez ou modifiez l’abonnement à tout moment dans les réglages de votre compte App Store ou Google Play.
+
 ## Ce que nous ne faisons jamais
 
-Pas de publicité, pas de pistage, pas de SDK d’analyse, pas de vente ni de partage de données, pas de discussion avec d’autres personnes, pas de lien vers l’extérieur sans barrière parentale, et aucun achat proposé aux enfants.
+Pas de publicité, pas de pistage, pas de SDK d’analyse, pas de vente ni de partage de données, pas de discussion avec d’autres personnes, pas de lien vers l’extérieur sans barrière parentale, et aucun achat proposé aux enfants (l’abonnement n’est montré qu’à un adulte, derrière la barrière parentale).
 
 ## Contrôles parentaux
 
@@ -68,4 +76,4 @@ Questions ou demandes : [e-mail de contact vie privée].
 
 ## Modifications
 
-Version 2026-12-draft-3. Toute nouvelle notice sera présentée dans l’espace parent avant de s’appliquer.
+Version 2026-12-draft-4. Toute nouvelle notice sera présentée dans l’espace parent avant de s’appliquer.

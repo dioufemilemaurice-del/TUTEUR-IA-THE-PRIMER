@@ -29,3 +29,11 @@ Legend: [x] done in this repo, [ ] still to do. The app has **not been released*
 - [ ] App Store Kids Category / Google Play Families requirements checked
 - [ ] Subscription: implement only after the above, behind the parent gate, with no dark patterns
 - [ ] Explicit go/no-go from the product owner before any public release
+
+## LEON Plus (v0.8.0)
+- [ ] 👤 Create the subscription group and the products `app.leon.teacher.plus.monthly`, `.annual`, `.family` in App Store Connect and Play Console, with prices and an optional 7-day free trial.
+- [ ] Verify receipts on the gateway (App Store Server API / Play Developer API) before trusting a purchase in production.
+- [ ] 👤 Publish the subscription terms; check the auto-renew disclosure on the paywall against the current Apple 3.1.2 wording.
+- [ ] Test buy, cancel, restore and expiry with sandbox / licence-test accounts on both stores.
+- [ ] Check that the APK declares `com.android.vending.BILLING` and that the Play listing mentions in-app purchases.
+

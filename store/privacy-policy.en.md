@@ -48,9 +48,17 @@ A parent can create a family to use LEON on several devices. Progress is encrypt
 
 If a parent joins a teacher’s class, only an alias chosen by the parent and four counts (lessons finished, skills mastered, current focus, language) are shared, and only when the parent taps “Share counts”. Names, answers and audio are never shared. Deleting the family removes it from every class.
 
+## Subscription (LEON Plus, optional)
+
+Learning is free. A grown-up may subscribe to LEON Plus from the parent space, behind the parental gate. Payment is handled entirely by Apple (App Store) or Google (Google Play) under their own privacy policies; LEON never sees card details.
+
+The app keeps on the device which plan is active and until when, so it can open the Plus features. No purchase data is sent to the publisher. Before release, the publisher’s server may check a store receipt to confirm a subscription; the receipt contains no child data.
+
+Cancel or change the subscription in your App Store or Google Play account settings at any time.
+
 ## What we never do
 
-No advertising, no tracking, no analytics SDKs, no selling or sharing of data, no chat with other people, no links out of the app without a parental gate, and no purchases offered to children.
+No advertising, no tracking, no analytics SDKs, no selling or sharing of data, no chat with other people, no links out of the app without a parental gate, and no purchases offered to children (subscriptions are only shown to a grown-up behind the parental gate).
 
 ## Parent controls
 
@@ -70,4 +78,4 @@ Questions or requests: [privacy contact email].
 
 ## Changes
 
-Version 2026-12-draft-3. We will show a new notice in the parent space before any change takes effect.
+Version 2026-12-draft-4. We will show a new notice in the parent space before any change takes effect.

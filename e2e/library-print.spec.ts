@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+import { onboard, passGate, stubSpeech, toToday } from './helpers';
 
 /**
  * The open library (“We read together”), the generated practice books and the
@@ -6,44 +8,18 @@ import { expect, test, type Page } from '@playwright/test';
  * the run does not depend on the open libraries' servers.
  */
 
-const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const SHOTS = 'docs/screenshots';
-
-async function stubSpeech(page: Page) {
-  await page.addInitScript(() => {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    synth.speak = (u: SpeechSynthesisUtterance) => {
-      setTimeout(() => u.onstart?.(new Event('start') as SpeechSynthesisEvent), 5);
-      setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 120);
-    };
-    synth.cancel = () => {};
-  });
-}
-
-async function passGate(page: Page) {
-  const q = await page.getByText(/(What is \w+ times \w+\?|Combien font \d+ fois \d+)/).textContent();
-  const [, a, b] = /(?:What is|Combien font) (\w+) (?:times|fois) (\w+)/.exec(q ?? '')!;
-  const num = (w: string) => (/^\d+$/.test(w) ? Number(w) : WORDS.indexOf(w));
-  for (const d of String(num(a!) * num(b!))) await page.getByTestId(`key-${d}`).click();
-}
 
 test('library: read-together shelf with levels and credits, practice books, printable sheets', async ({ page }) => {
   test.setTimeout(300_000);
   await stubSpeech(page);
   await page.goto('/setup');
-  await page.getByTestId('intro-skip').click();
-  await passGate(page);
-  await page.getByTestId('consent-continue').click();
-  await page.getByTestId('lang-fr').click();
-  await page.getByTestId('child-continue').click();
-  await page.getByTestId('goal-start').click();
-  await page.getByTestId('handoff-go').click();
+  await onboard(page, { lang: 'fr', level: 'letters' });
   await page.getByTestId('studio-surprise').click();
   await page.getByTestId('studio-done').click();
   await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
   await page.getByTestId('lesson-close').click();
-  await expect(page.getByTestId('today')).toBeVisible();
+  await toToday(page);
   await page.waitForTimeout(500);
 
   // Offline-friendly run: no picture downloads.
@@ -73,6 +49,17 @@ test('library: read-together shelf with levels and credits, practice books, prin
   await page.goto('/parent');
   await passGate(page);
   await expect(page.getByTestId('print-section')).toBeVisible({ timeout: 20_000 });
+  // Printables are part of LEON Plus: the free plan shows what it is, without a price, and leads to the paywall.
+  await expect(page.getByTestId('print-plus')).toBeVisible();
+  await page.getByTestId('print-plus').click();
+  await expect(page.getByTestId('paywall-features')).toBeVisible();
+  // The web demo cannot sell anything: the store button is off and says why; the demo unlock is labelled.
+  await expect(page.getByTestId('paywall-start')).toBeDisabled();
+  await page.screenshot({ path: `${SHOTS}/42-paywall-web.png`, fullPage: true });
+  await page.getByTestId('paywall-demo-unlock').click();
+  await page.goto('/parent');
+  await passGate(page);
+  await expect(page.getByTestId('plus-status')).toContainText(/Demo unlock|Déblocage de démo|démo/i);
   await page.getByTestId('print-letters').click();
   // On the web the sheet is printed from its own frame, not the app page.
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('iframe')].some((f) => (f.srcdoc ?? '').includes('Mes lettres')))).toBe(true);

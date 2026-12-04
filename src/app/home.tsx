@@ -44,6 +44,8 @@ export default function Home() {
   const [poke, setPoke] = useState<{ n: number; line?: string }>({ n: 0 });
 
   if (!learner || !household.consent) return <Redirect href="/welcome" />;
+  // First lesson done during onboarding: hand back to the grown-up (D-050).
+  if (household.onboarding && !household.onboarding.completedAt && learner.episodes.length) return <Redirect href="/first-steps" />;
   const locale = learner.profile.locale;
   const rest = dailyTime(learner, household.settings, new Date()).restNow;
   const hour = new Date().getHours();

@@ -1,33 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+import { finishFirstSteps, onboard, passGate, stubSpeech } from './helpers';
+
 /**
  * Automated accessibility audit (axe-core, WCAG 2.1 A/AA rules) of the main
  * screens of the web export: welcome, setup, Today, library (both shelves and
  * an open book), parent space. Automated checks catch roughly a third of
  * accessibility problems; the manual checklist is docs/ACCESSIBILITY.md.
  */
-
-const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
-
-async function stubSpeech(page: Page) {
-  await page.addInitScript(() => {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    synth.speak = (u: SpeechSynthesisUtterance) => {
-      setTimeout(() => u.onstart?.(new Event('start') as SpeechSynthesisEvent), 5);
-      setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 120);
-    };
-    synth.cancel = () => {};
-  });
-}
-
-async function passGate(page: Page) {
-  const q = await page.getByText(/(What is \w+ times \w+\?|Combien font \d+ fois \d+)/).textContent();
-  const [, a, b] = /(?:What is|Combien font) (\w+) (?:times|fois) (\w+)/.exec(q ?? '')!;
-  const num = (w: string) => (/^\d+$/.test(w) ? Number(w) : WORDS.indexOf(w));
-  for (const d of String(num(a!) * num(b!))) await page.getByTestId(`key-${d}`).click();
-}
 
 async function audit(page: Page, name: string) {
   await page.waitForTimeout(400);
@@ -44,23 +25,19 @@ test('accessibility: no serious or critical axe violations on the main screens',
   await expect(page.getByTestId('say-hi')).toBeVisible();
   await audit(page, 'welcome');
 
-  await page.goto('/setup');
-  await page.getByTestId('intro-skip').click();
-  await audit(page, 'parental gate');
-  await passGate(page);
-  await audit(page, 'consent');
-  await page.getByTestId('consent-continue').click();
-  await page.getByTestId('lang-en').click();
-  await page.getByTestId('child-continue').click();
-  await page.getByTestId('goal-start').click();
-  await page.getByTestId('handoff-go').click();
+  await page.getByTestId('get-started').click();
+  // Every onboarding question, the gate and the privacy step.
+  await onboard(page, { lang: 'en', level: 'letters', at: (st) => audit(page, `setup: ${st}`) });
+  await audit(page, 'studio');
   await page.getByTestId('studio-surprise').click();
   await page.getByTestId('studio-done').click();
   await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
   await audit(page, 'lesson');
   await page.getByTestId('lesson-close').click();
-  await expect(page.getByTestId('today')).toBeVisible();
+  // After the first lesson: hand back, results, and the Plus paywall (shown once).
+  await finishFirstSteps(page, (st) => audit(page, `first steps: ${st}`));
   await audit(page, 'today');
+
 
   await page.goto('/library');
   await expect(page.getByTestId('tab-decodable')).toBeVisible();

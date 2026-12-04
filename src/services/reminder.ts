@@ -30,3 +30,27 @@ export async function setReminder(time: { hour: number; minute: number } | null,
   });
   return 'on';
 }
+
+const TRIAL_ID = 'leon-trial-reminder';
+
+/** One local notification two days before a free trial turns into a paid subscription (D-049). */
+export async function scheduleTrialReminder(at: Date, locale: Locale): Promise<boolean> {
+  if (!remindersAvailable()) return false;
+  try {
+    const N = await import('expo-notifications');
+    await N.cancelScheduledNotificationAsync(TRIAL_ID).catch(() => {});
+    const perm = await N.requestPermissionsAsync();
+    if (!perm.granted || at.getTime() <= Date.now()) return false;
+    if (Platform.OS === 'android') await N.setNotificationChannelAsync('reminders', { name: 'Leon', importance: N.AndroidImportance.DEFAULT });
+    const { trialReminderText } = await import('@/core/parent/reminder');
+    const text = trialReminderText(locale);
+    await N.scheduleNotificationAsync({
+      identifier: TRIAL_ID,
+      content: { title: text.title, body: text.body, sound: false },
+      trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: at, channelId: 'reminders' },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -1,15 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { PLANS } from '../../src/core/plans';
 import { PARENT_STRINGS, parentT } from '../../src/state/parent-i18n';
 
 describe('parent space translations', () => {
   it('has French, Spanish and Portuguese for every string the parent space uses', () => {
     const src = readFileSync('src/app/parent.tsx', 'utf8');
     const used = [...src.matchAll(/\bx\('((?:[^'\\]|\\.)+)'/g)].map((m) => m[1]!);
-    const plans = PLANS.flatMap((p) => [p.name, p.price, ...p.includes]);
-    const missing = [...new Set([...used, ...plans])].filter((k) => !PARENT_STRINGS[k]);
+    const missing = [...new Set(used)].filter((k) => !PARENT_STRINGS[k]);
     expect(missing).toEqual([]);
     expect(used.length).toBeGreaterThan(60);
     for (const [k, v] of Object.entries(PARENT_STRINGS)) {

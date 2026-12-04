@@ -137,7 +137,7 @@ function VoiceWave({ id }: { id: string }) {
 /* -------------------------------- screen -------------------------------- */
 
 export default function Studio() {
-  const params = useLocalSearchParams<{ next?: string; goal?: string }>();
+  const params = useLocalSearchParams<{ next?: string; goal?: string; level?: string }>();
   const { learner, saveLearner } = useLeon();
   const reduceMotion = useReducedMotion();
   const { width, height } = useWindowDimensions();
@@ -215,7 +215,11 @@ export default function Studio() {
     await saveLearner({ ...learner, identity, audit: [...learner.audit, { at: new Date().toISOString(), action: 'identity', detail: 'teacher appearance chosen in studio' }] });
     setTimeout(() => {
       stopSpeaking();
-      if (onboarding) router.replace({ pathname: '/lesson', params: { plan: 'placement', then: params.goal === 'math' ? 'math' : 'reading' } });
+      if (onboarding) {
+        const subject = params.goal === 'math' ? 'math' : 'reading';
+        // A child who is just starting skips the placement check (Duolingo's "I'm new" path).
+        router.replace({ pathname: '/lesson', params: params.level === 'new' ? { plan: subject } : { plan: 'placement', then: subject } });
+      }
       else if (router.canGoBack()) router.back();
       else router.replace('/home');
     }, reduceMotion ? 300 : 1100);

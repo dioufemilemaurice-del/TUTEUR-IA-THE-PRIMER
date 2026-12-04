@@ -2,6 +2,7 @@ import { AudioModule, RecordingPresets, useAudioRecorder } from 'expo-audio';
 import { useCallback } from 'react';
 
 import type { ScoredWord } from '@/core/agent/pronunciation';
+import { allows } from '@/core/commerce/plans';
 import type { Household } from '@/core/memory/schema';
 import type { Locale } from '@/core/types';
 
@@ -13,7 +14,7 @@ import type { Locale } from '@/core/types';
  * and is never stored. Otherwise LEON uses the on-device recogniser.
  */
 export function cloudSpeechOn(h: Household): boolean {
-  return !!h.settings.cloudSpeech && h.settings.mode === 'connected' && !!h.settings.serverUrl && !!h.consent?.voiceProcessing && !!h.consent?.cloudAI;
+  return !!h.settings.cloudSpeech && allows('cloud-speech', h.entitlement, new Date()) && h.settings.mode === 'connected' && !!h.settings.serverUrl && !!h.consent?.voiceProcessing && !!h.consent?.cloudAI;
 }
 
 export type CloudRead = { kind: 'scored'; words: ScoredWord[]; confidence: number } | { kind: 'failed' } | { kind: 'denied' };

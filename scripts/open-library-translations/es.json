@@ -290,6 +290,306 @@
     "Cuando pasa, se oye: «¡Señora Teléfono! ¡Señora Teléfono!»",
     "Entonces se siente feliz y dice: «Soy la señora Teléfono. ¡Miren mis teléfonos!» Así es la señora Teléfono con sus cinco teléfonos."
    ]
+  },
+  "0127": {
+   "t": "Juegos distintos",
+   "p": [
+    "Saltar a la comba",
+    "Correr",
+    "Patear la pelota",
+    "Saltar"
+   ]
+  },
+  "0049": {
+   "t": "El arcoíris",
+   "p": [
+    "Tiene muchos colores.",
+    "Aparecen juntos.",
+    "Ves el naranja.",
+    "Ves el azul.",
+    "Ves el rojo.",
+    "¡Qué bonitos son los colores!"
+   ]
+  },
+  "0302": {
+   "t": "El fuego",
+   "p": [
+    "¡Mira, fuego!",
+    "El fuego quema.",
+    "El fuego cocina.",
+    "El fuego da calor.",
+    "El fuego da luz.",
+    "¡Mira, fuego!",
+    "El fuego es maravilloso.",
+    "Y es muy fuerte."
+   ]
+  },
+  "0126": {
+   "t": "Las nubes",
+   "p": [
+    "Las nubes traen lluvia. Me gustan las nubes.",
+    "Las nubes traen nieve. Me gustan las nubes.",
+    "Las nubes tapan el sol. Me gustan las nubes.",
+    "Las nubes tapan las estrellas. Me gustan las nubes."
+   ]
+  },
+  "0156": {
+   "t": "El cocodrilo hambriento",
+   "p": [
+    "Había una vez un cocodrilo con mucha hambre.",
+    "Buscó comida despacio y en silencio. Y entonces…",
+    "¡ZAS! ¡El cocodrilo ataca!",
+    "Después ya no tiene hambre y está contento.",
+    "Hasta que vuelve a tener hambre."
+   ]
+  },
+  "0212": {
+   "t": "Mi cabrita",
+   "p": [
+    "¿Adónde vas, mi cabrita?",
+    "Voy al mercado a comprar un abrigo nuevo.",
+    "¿Un abrigo para una cabra?",
+    "¿Puede una cabra tener abrigo?",
+    "¡La gente se reirá de una cabra con abrigo!"
+   ]
+  },
+  "0087": {
+   "t": "¡Me gusta leer!",
+   "p": [
+    "Me gusta leer.",
+    "¿A quién le puedo leer?",
+    "Mi hermana está dormida.",
+    "¿A quién le puedo leer?",
+    "Mi mamá y mi abuela están ocupadas.",
+    "¿A quién le puedo leer?",
+    "Mi papá y mi abuelo están ocupados.",
+    "¿A quién le puedo leer? ¡Puedo leerme a mí misma!"
+   ]
+  },
+  "0331": {
+   "t": "La lluvia",
+   "p": [
+    "Me encanta el agua.",
+    "Me gusta jugar con agua.",
+    "Está lloviendo.",
+    "La lluvia nos da agua.",
+    "Me gusta jugar afuera.",
+    "Pero está lloviendo.",
+    "Me gusta jugar bajo la lluvia.",
+    "Tengo el pelo mojado de jugar bajo la lluvia. Mi papá me arregla el pelo."
+   ]
+  },
+  "0172": {
+   "t": "Las frutas",
+   "p": [
+    "Frutas, frutas, frutas.",
+    "La fruta es dulce.",
+    "La gente come muchas frutas distintas.",
+    "Unos comen mangos, otros comen piñas.",
+    "También nos gustan las naranjas.",
+    "A los niños les gustan las manzanas.",
+    "A los pájaros les gusta el maíz.",
+    "¡Las frutas son buenas para la salud! A la gente, a los animales y a los pájaros les encantan."
+   ]
+  },
+  "0086": {
+   "t": "Lo que hago en la escuela",
+   "p": [
+    "Leo con mis amigos.",
+    "Aprendo a escribir números.",
+    "Aprendo a escribir letras.",
+    "Juego con mis amigos.",
+    "Canto en la escuela.",
+    "¡También sé bailar!",
+    "Voy al huerto con la maestra y mis amigos.",
+    "La maestra nos canta una nana.",
+    "¿Qué haces tú en tu escuela?"
+   ]
+  },
+  "0248": {
+   "t": "Mi visita al zoo",
+   "p": [
+    "Hoy fui al zoo.",
+    "Vi muchas cosas. Vi un león.",
+    "Vi un elefante.",
+    "Vi un cocodrilo.",
+    "Vi una jirafa.",
+    "Vi muchas cebras.",
+    "¡Y hasta vi una vaca!",
+    "Fue muy divertido. Luego papá nos llevó a casa."
+   ]
+  },
+  "0240": {
+   "t": "Pendo, nuestra vaca",
+   "p": [
+    "Este es Ndalo.",
+    "A Ndalo le gusta leer libros.",
+    "Esta es Pendo.",
+    "A Pendo le gusta comer zanahorias.",
+    "Ndalo lleva a Pendo a pastar después de la escuela.",
+    "Le da agua fresca a Pendo.",
+    "Papá le da grano a Pendo.",
+    "Papá ordeña a Pendo todos los días.",
+    "Pendo da mucha leche.",
+    "Papá vende la leche de Pendo.",
+    "Ndalo bebe leche fresca todos los días.",
+    "Y dice: «¡Gracias, Pendo!»"
+   ]
+  },
+  "0284": {
+   "t": "¡Vuelve, gato!",
+   "p": [
+    "¡Vuelve, gato! Juega conmigo.",
+    "Siéntate en tu cesta. ¡Quédate aquí!",
+    "¡Vuelve, gato! Eso está demasiado alto.",
+    "¡Vuelve, gato! No salgas.",
+    "¡Vuelve, gato! Eso no es tuyo.",
+    "¡Vuelve, gato! ¿Qué tienes ahí?",
+    "¡Vuelve, gato! ¡Ese no es tu amigo!",
+    "¡Hola, gato! ¿Ya volviste?",
+    "Quédate en tu cesta. Es hora de la siesta.",
+    "¿Gato?"
+   ]
+  },
+  "0043": {
+   "t": "La historia del fuego",
+   "p": [
+    "Te cuento mi historia. Empiezo como una chispa pequeña.",
+    "Corro sin control cuando me lleva el viento.",
+    "Tú y yo somos buenos amigos.",
+    "Cocino tu comida.",
+    "Ilumino tu noche.",
+    "Sé muchos trucos.",
+    "Soy parte de tu familia.",
+    "Pero ten cuidado cuando me invites a tu casa. No me gusta que me dejen solo."
+   ]
+  },
+  "0050": {
+   "t": "¿Qué dientes tiene?",
+   "p": [
+    "El cocodrilo tiene dientes afilados.",
+    "El león también tiene dientes afilados.",
+    "¡El tiburón tiene dientes muy afilados! ¿Por qué algunos animales tienen dientes afilados?",
+    "La vaca tiene dientes fuertes para masticar.",
+    "El pájaro no tiene dientes. ¿Cómo come un pájaro?",
+    "Las ratas tienen grandes dientes delanteros.",
+    "Yo tenía dientes delanteros.",
+    "¡Se me cayeron los dientes delanteros! ¿Cuántos dientes tienes tú?"
+   ]
+  },
+  "0109": {
+   "t": "Lekishon y las vacas",
+   "p": [
+    "Este es Lekishon. Lekishon llama a su perro.",
+    "Lekishon y su perro van a llevar los animales a pastar. Hace mucho calor.",
+    "Lekishon y su perro tienen sed y hambre.",
+    "Van a buscar agua.",
+    "Lekishon pierde de vista sus vacas.",
+    "Lekishon se pone a llorar.",
+    "Decide volver a casa con su perro.",
+    "¡Las vacas encontraron el camino a casa! Lekishon y su perro están muy contentos."
+   ]
+  },
+  "0293": {
+   "t": "Me gusta",
+   "p": [
+    "Me gusta saltar a la comba.",
+    "Me gusta saltar a la comba yo sola.",
+    "Me gusta saltar a la comba con mi amiga.",
+    "Me gusta leer cuentos interesantes.",
+    "Me gusta caminar por el campo con mis amigos.",
+    "Me gusta lavar los platos para ayudar en casa.",
+    "Me gusta escribir letras grandes que leo fácilmente.",
+    "Me gusta comer frutas distintas.",
+    "Me gusta dormir en una cama grande.",
+    "Me gusta escuchar los cuentos de mi mamá.",
+    "¡Me gusta hacer todas estas cosas!"
+   ]
+  },
+  "0360": {
+   "t": "Contamos gatos",
+   "p": [
+    "¿Cuántos gatos? 0. Cero gatos.",
+    "¿Cuántos gatos? 1. Un gato.",
+    "¿Cuántos gatos? 2. Dos gatos.",
+    "¿Cuántos gatos? 3. Tres gatos.",
+    "¿Cuántos gatos? 4. Cuatro gatos.",
+    "¿Cuántos gatos? 5. Cinco gatos.",
+    "¿Cuántos gatos? 6. Seis gatos.",
+    "¿Cuántos gatos? 7. Siete gatos.",
+    "¿Cuántos gatos? 8. Ocho gatos.",
+    "¿Qué vemos aquí? ¡Un gatito atrapado en un árbol! «¡Yo te rescato!»",
+    "«Mamá, ¿nos lo quedamos? Solo uno más.» ¿Cuántos gatos? 9. Nueve gatos."
+   ]
+  },
+  "0117": {
+   "t": "La amistad de la hiena y la liebre",
+   "p": [
+    "La liebre y la hiena eran amigas. Decidieron plantar papas juntas.",
+    "Trabajaron mucho en el campo.",
+    "Después del trabajo, la liebre y la hiena jugaban juntas.",
+    "Pero a veces la hiena perseguía a la liebre. La liebre salía corriendo.",
+    "Un día la liebre preguntó: «Si eres mi amiga, ¿por qué me persigues?»",
+    "Luego la liebre preguntó: «Y si no eres mi amiga, ¿por qué trabajamos y jugamos juntas?»",
+    "Una amiga es alguien que siempre es amiga."
+   ]
+  },
+  "0217": {
+   "t": "Mi maestra",
+   "p": [
+    "Quiero mucho a mi maestra.",
+    "Es guapa. Es una buena maestra. Es amable y paciente.",
+    "Hoy se ha trenzado el pelo muy bonito.",
+    "Se ha adornado el pelo con cuentas de colores.",
+    "Sus cuentas son verdes, blancas, rojas y amarillas.",
+    "Mamá, ¿me trenzas el pelo como a mi maestra?",
+    "Cuando sea mayor, yo también me pondré cuentas en el pelo.",
+    "¡De mayor seré igual que mi maestra!"
+   ]
+  },
+  "0356": {
+   "t": "¿Dónde está mi bate?",
+   "p": [
+    "He perdido mi bate y no lo encuentro.",
+    "Miré detrás de la puerta. No estaba.",
+    "Lo busqué en la estantería. No lo encontré.",
+    "Lo busqué debajo de la cama. Tampoco estaba.",
+    "Busqué dentro de la caja. Ni rastro.",
+    "Busqué en el desván. No estaba.",
+    "Busqué aquí, allá y por todas partes. No lo encontré en ningún sitio."
+   ]
+  },
+  "0327": {
+   "t": "Contamos animales",
+   "p": [
+    "Un elefante va a beber agua.",
+    "Dos jirafas van a beber agua.",
+    "Tres búfalos y cuatro pájaros también van a beber agua.",
+    "Cinco impalas y seis jabalíes caminan hacia el agua.",
+    "Siete cebras corren hacia el agua.",
+    "Ocho ranas y nueve peces nadan en el agua.",
+    "Un león ruge. Él también quiere beber. ¿Quién tiene miedo del león?",
+    "Un elefante bebe agua con el león."
+   ]
+  },
+  "0130": {
+   "t": "Mi abuela",
+   "p": [
+    "La abuela me saluda.",
+    "Corrimos a ver la vaca de la abuela.",
+    "La alcancé.",
+    "Me escapé de ella.",
+    "La abuela se cansó mucho."
+   ]
+  },
+  "0007": {
+   "t": "Buscando agua",
+   "p": [
+    "¿Dónde encuentro agua?",
+    "Hay agua en la olla.",
+    "Está demasiado caliente.",
+    "¿Se puede enfriar esta agua?"
+   ]
   }
  }
 }

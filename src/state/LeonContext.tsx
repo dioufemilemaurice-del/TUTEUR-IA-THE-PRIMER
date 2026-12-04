@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 
 import { DeterministicProvider, RemoteProvider, type ReasoningProvider } from '@/core/agent/providers';
 import { logEvent, type AppEvent } from '@/core/analytics/events';
+import { allows } from '@/core/commerce/plans';
 import type { Household, LearnerMemory, LearnerProfile, TeacherIdentity } from '@/core/memory/schema';
 import { MemoryStore, defaultHousehold, type KeyValueStorage } from '@/core/memory/store';
 import { setSfxMuted } from '@/services/sound';
@@ -17,7 +18,7 @@ const storage: KeyValueStorage = {
 
 /** Book pages may be voiced by the family's gateway only in connected mode, with the grown-up's consent. */
 function voiceGatewayFor(h: Household): string | null {
-  return h.settings.mode === 'connected' && h.settings.serverUrl && h.consent?.cloudAI ? h.settings.serverUrl : null;
+  return h.settings.mode === 'connected' && h.settings.serverUrl && h.consent?.cloudAI && allows('natural-voice', h.entitlement, new Date()) ? h.settings.serverUrl : null;
 }
 export const store = new MemoryStore(storage);
 

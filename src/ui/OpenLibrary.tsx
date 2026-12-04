@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { canOpenBookLevel, FREE_OPEN_LEVELS } from '@/core/commerce/plans';
 import { dailyPlan } from '@/core/daily/ritual';
 import { attribution, coReadingPrompt, levelName, LEVELS, openBooks, sourceName, suggestedLevel, type OpenBook } from '@/core/library/open-books';
 import { tr, type Locale } from '@/core/types';
@@ -131,7 +132,8 @@ export function OpenReader({ book, onClose }: { book: OpenBook; onClose: () => v
 export function OpenShelf({ locale, onOpen, mastered }: { locale: Locale; onOpen: (b: OpenBook) => void; mastered: number }) {
   const { household } = useLeon();
   const all = useMemo(() => openBooks(locale), [locale]);
-  const [lv, setLv] = useState<number>(() => suggestedLevel(mastered));
+  const open = (l: number) => canOpenBookLevel(l, household.entitlement, new Date());
+  const [lv, setLv] = useState<number>(() => (open(suggestedLevel(mastered)) ? suggestedLevel(mastered) : FREE_OPEN_LEVELS[0]!));
   const [shown, setShown] = useState(PAGE);
   const books = all.filter((b) => b.lv === lv);
   const allowed = household.settings.bookPictures !== false;
@@ -149,10 +151,21 @@ export function OpenShelf({ locale, onOpen, mastered }: { locale: Locale; onOpen
         {LEVELS.map((l) => (
           <Squish key={l} onPress={() => { setLv(l); setShown(PAGE); }} role="tab" selected={l === lv} testID={`level-${l}`} style={[styles.level, l === lv && styles.levelOn]}>
             <Text style={[styles.levelText, l === lv && { color: '#FFFFFF' }]}>{levelName(l, locale)}</Text>
-            <Text style={[styles.levelCount, l === lv && { color: '#FFFFFF' }]}>{all.filter((b) => b.lv === l).length}</Text>
+            <Text style={[styles.levelCount, l === lv && { color: '#FFFFFF' }]}>{open(l) ? all.filter((b) => b.lv === l).length : '🔒'}</Text>
           </Squish>
         ))}
       </View>
+      {!open(lv) ? (
+        // Child-facing: no price, no button, no purchase — just where a grown-up can look (App Store 1.3).
+        <View style={[styles.locked, shadow.card]} testID="shelf-locked">
+          <Text style={styles.bookTitle}>
+            {tr(locale, { en: `${books.length} more books are waiting here`, fr: `${books.length} autres livres attendent ici`, es: `${books.length} libros más esperan aquí`, pt: `${books.length} livros a mais esperam aqui` })}
+          </Text>
+          <Text style={styles.sub}>
+            {tr(locale, { en: 'They are part of LEON Plus. A grown-up can look at it in the Parents space.', fr: 'Ils font partie de LEON Plus. Un adulte peut regarder dans l’espace Parents.', es: 'Forman parte de LEON Plus. Un adulto puede mirarlo en el espacio de Familias.', pt: 'Eles fazem parte do LEON Plus. Um adulto pode ver no espaço dos Responsáveis.' })}
+          </Text>
+        </View>
+      ) : (
       <View style={styles.shelf}>
         {books.slice(0, shown).map((b, i) => (
           <Squish key={b.id} onPress={() => onOpen(b)} testID={`open-book-${b.id}`} style={[styles.book, shadow.card, { borderLeftColor: SPINE[i % SPINE.length] }]}>
@@ -162,12 +175,14 @@ export function OpenShelf({ locale, onOpen, mastered }: { locale: Locale; onOpen
           </Squish>
         ))}
       </View>
-      {books.length > shown && <Button title={tr(locale, { en: 'More books', fr: 'Plus de livres', es: 'Más libros', pt: 'Mais livros' }) + ` (${books.length - shown})`} kind="secondary" onPress={() => setShown(shown + PAGE)} testID="more-open-books" />}
+      )}
+      {open(lv) && books.length > shown && <Button title={tr(locale, { en: 'More books', fr: 'Plus de livres', es: 'Más libros', pt: 'Mais livros' }) + ` (${books.length - shown})`} kind="secondary" onPress={() => setShown(shown + PAGE)} testID="more-open-books" />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  locked: { backgroundColor: colors.paper, borderRadius: radius.l, padding: space.l, gap: space.s, alignItems: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   pageNo: { fontFamily: fonts.bodyMedium, color: colors.inkSoft },
   together: { alignSelf: 'center', fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.inkSoft, backgroundColor: '#F1EAFF', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },

@@ -5,7 +5,7 @@ Sources read on 2026-12-03: Apple App Review Guidelines 1.3, 2.3.8, 5.1.1, 5.1.4
 ## Apple — Kids Category (guideline 1.3)
 | Requirement | LEON |
 |---|---|
-| No links out of the app, purchases or other distractions, unless behind a parental gate | ✅ No external links. Settings, data export/deletion and the future subscription are in the parent space behind `ParentGate`. |
+| No links out of the app, purchases or other distractions, unless behind a parental gate | ✅ No external links. Settings, data export/deletion and the LEON Plus paywall are behind `ParentGate` (the paywall also accepts a gate passed in the last 10 minutes). Child screens show locked Plus books without price or button (D-049). |
 | No third-party analytics or advertising | ✅ None in `package.json`. Unused template packages were removed (expo-web-browser, expo-image, expo-device, expo-symbols, expo-glass-effect, @expo/ui, expo-dev-client). |
 | No personal or device information sent to third parties | ✅ Speech recognition is on-device by default. Connected mode sends no name or identifiers. ⚠️ The optional cloud read-aloud scoring (connected mode, separate parent switch, off by default) sends short audio to the publisher's gateway and Azure: keep it off in a Kids-category release until a DPA and legal review cover it (docs/SPEECH.md). |
 | Parental gate that children can't pass by chance; consider a voice prompt for pre-readers | ✅ A multiplication question spelled out in words, answered on a keypad. A speaker button reads what the gate is for, and in the parent space it is spoken on arrival. |
@@ -23,7 +23,7 @@ Sources read on 2026-12-03: Apple App Review Guidelines 1.3, 2.3.8, 5.1.1, 5.1.4
 | No location for apps that solely target children | ✅ Location permissions are blocked. |
 | Only SDKs approved for child-directed services | ✅ Expo/React Native modules only. No ad, analytics or login SDKs. |
 | No ads (if ads: certified SDKs only, no interest-based ads) | ✅ No ads at all. |
-| No manipulative monetisation; virtual and real money kept distinct | ✅ No purchases in 0.2.0. Stickers are free, never lost, with no streaks. |
+| No manipulative monetisation; virtual and real money kept distinct | ✅ One optional subscription (LEON Plus, 0.8.0), sold only to the grown-up behind the gate, prices and trial from the store, no countdown or fake discount, “Not now” as visible as “Start”, restore/manage on the same screen. Learning is never paywalled. Sparks and stickers are free and never sold. |
 | COPPA / GDPR compliance | 👤 Legal review of the draft policy before any real child data. |
 | Target API level: new apps target Android 16 (API 36) | ✅ targetSdk 36 (verified in the built APK). |
 | Closed test: 12 testers for 14 days (personal accounts created after 13 Nov 2023) | 👤 Recruit testers before applying for production. |
@@ -33,4 +33,5 @@ Sources read on 2026-12-03: Apple App Review Guidelines 1.3, 2.3.8, 5.1.1, 5.1.4
 - 👤 Legal review; publisher name and contact in the policy.
 - Encrypted on-device storage for the household record (see docs/SAFETY_AND_PRIVACY.md).
 - Real device testing on iPhone and Android. The APK has not run on a device yet: there is no emulator in the build environment.
-- In-app purchases (if any) via StoreKit / Play Billing, only in the parent space.
+- 👤 Create the LEON Plus subscription products (D-049, NEEDS_PEOPLE_OR_MONEY #14) and add receipt verification on the gateway. Apple: the Kids Category allows IAP behind a parental gate; include the auto-renew disclosure (done on the paywall) and a terms link.
+- Check the `com.android.vending.BILLING` permission in the APK (added by expo-iap) is declared in the Play listing.

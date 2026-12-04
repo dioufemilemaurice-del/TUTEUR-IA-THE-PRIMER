@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { finishFirstSteps, onboard, passGate, stubSpeech, toToday } from './helpers';
+
 /**
  * Mandatory reference scenario (spec §29), run against the real web export:
  * open → set up → personalise teacher → placement → lesson with a correct
@@ -11,30 +13,6 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 const SHOTS = 'docs/screenshots';
-const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
-
-async function stubSpeech(page: Page) {
-  await page.addInitScript(() => {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    (window as unknown as { __spoken: string[] }).__spoken = [];
-    synth.speak = (u: SpeechSynthesisUtterance) => {
-      (window as unknown as { __spoken: string[] }).__spoken.push(u.text);
-      setTimeout(() => u.onstart?.(new Event('start') as SpeechSynthesisEvent), 5);
-      setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), Math.max(120, u.text.length * 12));
-    };
-    synth.cancel = () => {};
-  });
-}
-
-async function passGate(page: Page) {
-  const q = await page.getByText(/(What is \w+ times \w+\?|Combien font \d+ fois \d+|Cuánto es \d+ por \d+|Quanto é \d+ vezes \d+)/).textContent();
-  const [, a, b] = /(?:What is|Combien font|Cuánto es|Quanto é) (\w+) (?:times|fois|por|vezes) (\w+)/.exec(q ?? '')!;
-  const num = (w: string) => (/^\d+$/.test(w) ? Number(w) : WORDS.indexOf(w));
-  const answer = String(num(a!) * num(b!));
-  for (const d of answer) await page.getByTestId(`key-${d}`).click();
-}
-
 async function answer(page: Page, choiceId: string) {
   await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
   await page.getByTestId(`choice-${choiceId}`).click();
@@ -51,32 +29,13 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
   await page.getByTestId('say-hi').click();
   await expect(page.getByTestId('welcome-bubble')).toContainText("I'm Leon");
   await page.screenshot({ path: `${SHOTS}/02-leon-greets.png` });
-  await page.getByTestId('grown-up').click();
+  await expect(page.getByTestId('have-account')).toBeVisible();
+  await page.getByTestId('get-started').click();
 
-  await expect(page.getByTestId('intro-next')).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}/03-onboarding-intro.png` });
-  await page.getByTestId('intro-next').click();
-  await page.getByTestId('intro-skip').click();
-
-  await expect(page.getByTestId('parent-gate')).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}/03b-parent-gate.png` });
-  await passGate(page);
-  await expect(page.getByTestId('consent-continue')).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}/04-consent.png`, fullPage: true });
-  await page.getByTestId('consent-continue').click();
-
-  await page.getByTestId('child-name').fill('Ada');
-  await page.getByTestId('age-4-5').click();
-  await page.getByTestId('lang-en').click();
-  await page.screenshot({ path: `${SHOTS}/04b-child.png` });
-  await page.getByTestId('child-continue').click();
-  await page.getByTestId('goal-reading').click();
-  await page.getByTestId('goal-start').click();
-  await expect(page.getByTestId('handoff-go')).toBeVisible();
-  await page.getByTestId('handoff-go').click();
+  const shots: Record<string, string> = { course: '03-onboarding-course', why: '03a-onboarding-why', gate: '03b-parent-gate', privacy: '04-consent', child: '04b-child', level: '04c-level', daily: '04d-daily-goal', plan: '04e-plan' };
+  await onboard(page, { lang: 'en', name: 'Ada', age: '4-5', level: 'letters', subject: 'reading', at: async (st) => { if (shots[st]) await page.screenshot({ path: `${SHOTS}/${shots[st]}.png`, fullPage: st === 'privacy' }); } });
 
   // The child builds their own Leon (picture-only studio)
-  await expect(page.getByTestId('studio-done')).toBeVisible();
   await page.getByTestId('opt-hairStyle-4').click();
   await page.getByTestId('tab-hat').click();
   await page.getByTestId('opt-hat-2').click();
@@ -115,6 +74,10 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
   await expect(page.getByTestId('sticker-gift')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/11-lesson-complete.png` });
   await page.getByTestId('lesson-done').click();
+
+  // Like Duolingo after the first lesson: hand back → grown-up → results → Plus offered once → "Not now"
+  const fs: Record<string, string> = { handback: '11a-hand-back', results: '11b-first-results', paywall: '11c-paywall' };
+  await finishFirstSteps(page, async (st) => { if (fs[st]) await page.screenshot({ path: `${SHOTS}/${fs[st]}.png`, fullPage: st === 'paywall' }); });
 
   // Home: recall built from real data
   await expect(page.getByTestId('recall')).toContainText('we worked on');
@@ -194,14 +157,7 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
 test('French learner gets the French programme', async ({ page }) => {
   await stubSpeech(page);
   await page.goto('/setup');
-  await page.getByTestId('ui-fr').click();
-  await expect(page.getByText('Voici Léon')).toBeVisible();
-  await page.getByTestId('intro-skip').click();
-  await passGate(page);
-  await page.getByTestId('consent-continue').click();
-  await page.getByTestId('child-continue').click();
-  await page.getByTestId('goal-start').click();
-  await page.getByTestId('handoff-go').click();
+  await onboard(page, { lang: 'fr', level: 'letters' });
   await page.getByTestId('studio-surprise').click();
   await page.getByTestId('studio-done').click();
   await answer(page, 'pineapple');
@@ -215,13 +171,7 @@ test('French learner gets the French programme', async ({ page }) => {
 test('Spanish learner gets the Spanish programme', async ({ page }) => {
   await stubSpeech(page);
   await page.goto('/setup');
-  await page.getByTestId('intro-skip').click();
-  await passGate(page);
-  await page.getByTestId('consent-continue').click();
-  await page.getByTestId('lang-es').click();
-  await page.getByTestId('child-continue').click();
-  await page.getByTestId('goal-start').click();
-  await page.getByTestId('handoff-go').click();
+  await onboard(page, { lang: 'es', level: 'new' });
   await page.getByTestId('studio-surprise').click();
   await page.getByTestId('studio-done').click();
   await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
@@ -230,6 +180,7 @@ test('Spanish learner gets the Spanish programme', async ({ page }) => {
 
   // The island: map, story chapter read aloud, Leon's house, a mini-game.
   await page.getByTestId('lesson-close').click();
+  await toToday(page);
   await page.getByTestId('nav-island').click();
   await expect(page.getByTestId('island-map')).toBeVisible();
   await page.getByTestId('chapter-1').click();
@@ -350,13 +301,7 @@ test('connected mode: a new AI story is shown only if LEON’s own check passes 
     await route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ story: { title: d.title, pages: d.pages.map((text) => ({ text, picture: 'star' })) }, provider: 'test', checked: true }) });
   });
   await page.goto('/setup');
-  await page.getByTestId('intro-skip').click();
-  await passGate(page);
-  await page.getByTestId('consent-continue').click();
-  await page.getByTestId('lang-en').click();
-  await page.getByTestId('child-continue').click();
-  await page.getByTestId('goal-start').click();
-  await page.getByTestId('handoff-go').click();
+  await onboard(page, { lang: 'en', level: 'letters' });
   await page.getByTestId('studio-surprise').click();
   await page.getByTestId('studio-done').click();
   await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
@@ -371,6 +316,16 @@ test('connected mode: a new AI story is shown only if LEON’s own check passes 
     const m = JSON.parse(localStorage.getItem(key)!);
     m.skills['en.dec.u1'] = { skillId: 'en.dec.u1', pKnown: 0.5, attempts: 2, independentCorrect: 1, assistedCorrect: 0, incorrect: 1, hintsUsed: 0, status: 'learning', reviewStreak: 0, errorPatterns: {}, explanationsThatWorked: [] };
     localStorage.setItem(key, JSON.stringify(m));
+  });
+  // AI stories are a LEON Plus extra (D-049): hidden on the free plan…
+  await page.goto('/library');
+  await expect(page.getByTestId('practice-books')).toBeVisible();
+  await expect(page.getByTestId('theme-sea')).toHaveCount(0);
+  // …and shown with the (labelled, no-payment) demo unlock.
+  await page.evaluate(() => {
+    const h = JSON.parse(localStorage.getItem('leon/household')!);
+    h.entitlement = { plan: 'plus-family', source: 'demo', startedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86_400_000).toISOString() };
+    localStorage.setItem('leon/household', JSON.stringify(h));
   });
   await page.goto('/library');
   await page.getByTestId('theme-sea').click();
@@ -396,18 +351,12 @@ test('daily ritual: Today with Leon → warm-up → answer feedback → what I c
   test.setTimeout(600_000);
   await stubSpeech(page);
   await page.goto('/setup');
-  await page.getByTestId('intro-skip').click();
-  await passGate(page);
-  await page.getByTestId('consent-continue').click();
-  await page.getByTestId('lang-fr').click();
-  await page.getByTestId('child-continue').click();
-  await page.getByTestId('goal-start').click();
-  await page.getByTestId('handoff-go').click();
+  await onboard(page, { lang: 'fr', level: 'letters' });
   await page.getByTestId('studio-surprise').click();
   await page.getByTestId('studio-done').click();
   await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
   await page.getByTestId('lesson-close').click();
-  await expect(page.getByTestId('today')).toBeVisible();
+  await toToday(page);
   await page.waitForTimeout(500); // let the interrupted placement finish saving
 
   // Recorded history: counting to 5 was mastered 12 days ago and is due for review.
@@ -481,7 +430,7 @@ test('daily ritual: Today with Leon → warm-up → answer feedback → what I c
   await page.locator('[data-testid^="practise-math"]').first().click();
   await page.getByTestId('answers-ready').waitFor({ timeout: 60_000 });
   await page.getByTestId('lesson-close').click();
-  await expect(page.getByTestId('today')).toBeVisible();
+  await toToday(page);
 
   // The optional play step: today's game opens directly; tracing deep-links to a letter.
   await page.goto('/home');

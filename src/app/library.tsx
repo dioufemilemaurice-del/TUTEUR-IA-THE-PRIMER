@@ -1,3 +1,4 @@
+import { allows } from '@/core/commerce/plans';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -199,7 +200,7 @@ function NewStory({ onStory }: { onStory: (s: Story) => void }) {
   const locale = learner!.profile.locale;
   const base = household.settings.serverUrl;
   const skillId = storySkillFor(learner!.skills, locale);
-  if (household.settings.mode !== 'connected' || !base || !skillId) return null;
+  if (household.settings.mode !== 'connected' || !base || !skillId || !allows('ai-stories', household.entitlement, new Date())) return null;
   const ask = async (theme: StoryTheme) => {
     setBusy(true);
     setMsg(tr(locale, { en: 'Leon is writing…', fr: 'Léon écrit…', es: 'Leon está escribiendo…', pt: 'Leon está escrevendo…' }));

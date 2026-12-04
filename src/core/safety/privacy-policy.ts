@@ -8,7 +8,7 @@
  */
 import type { Locale } from '../types';
 
-export const PRIVACY_POLICY_VERSION = '2026-12-draft-3';
+export const PRIVACY_POLICY_VERSION = '2026-12-draft-4';
 
 export interface PolicySection {
   title: string;
@@ -65,9 +65,17 @@ const EN: PolicySection[] = [
     ],
   },
   {
+    title: 'Subscription (LEON Plus, optional)',
+    body: [
+      'Learning is free. A grown-up may subscribe to LEON Plus from the parent space, behind the parental gate. Payment is handled entirely by Apple (App Store) or Google (Google Play) under their own privacy policies; LEON never sees card details.',
+      'The app keeps on the device which plan is active and until when, so it can open the Plus features. No purchase data is sent to the publisher. Before release, the publisher’s server may check a store receipt to confirm a subscription; the receipt contains no child data.',
+      'Cancel or change the subscription in your App Store or Google Play account settings at any time.',
+    ],
+  },
+  {
     title: 'What we never do',
     body: [
-      'No advertising, no tracking, no analytics SDKs, no selling or sharing of data, no chat with other people, no links out of the app without a parental gate, and no purchases offered to children.',
+      'No advertising, no tracking, no analytics SDKs, no selling or sharing of data, no chat with other people, no links out of the app without a parental gate, and no purchases offered to children (subscriptions are only shown to a grown-up behind the parental gate).',
     ],
   },
   {
@@ -141,9 +149,17 @@ const FR: PolicySection[] = [
     ],
   },
   {
+    title: 'Abonnement (LEON Plus, facultatif)',
+    body: [
+      'Apprendre est gratuit. Un adulte peut souscrire LEON Plus depuis l’espace parent, derrière la barrière parentale. Le paiement est entièrement géré par Apple (App Store) ou Google (Google Play), selon leurs propres politiques ; LEON ne voit jamais les données de carte.',
+      'L’application garde sur l’appareil le plan actif et sa date de fin, pour ouvrir les fonctions Plus. Aucune donnée d’achat n’est envoyée à l’éditeur. Avant la publication, le serveur de l’éditeur pourra vérifier un reçu du store pour confirmer l’abonnement ; ce reçu ne contient aucune donnée d’enfant.',
+      'Résiliez ou modifiez l’abonnement à tout moment dans les réglages de votre compte App Store ou Google Play.',
+    ],
+  },
+  {
     title: 'Ce que nous ne faisons jamais',
     body: [
-      'Pas de publicité, pas de pistage, pas de SDK d’analyse, pas de vente ni de partage de données, pas de discussion avec d’autres personnes, pas de lien vers l’extérieur sans barrière parentale, et aucun achat proposé aux enfants.',
+      'Pas de publicité, pas de pistage, pas de SDK d’analyse, pas de vente ni de partage de données, pas de discussion avec d’autres personnes, pas de lien vers l’extérieur sans barrière parentale, et aucun achat proposé aux enfants (l’abonnement n’est montré qu’à un adulte, derrière la barrière parentale).',
     ],
   },
   {

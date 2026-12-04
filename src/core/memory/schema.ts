@@ -142,6 +142,19 @@ export interface Household {
     cloudSpeech?: boolean;
     /** Language of the parent space (the child's language when unset). */
     parentLocale?: Locale;
+    /** The family's daily learning goal in minutes, chosen at setup (a target, not a limit; see dailyMinutes). */
+    dailyGoal?: number;
+  };
+  /** LEON Plus (D-049). Absent = free. Learning itself is never behind it. */
+  entitlement?: import('../commerce/plans').Entitlement;
+  /** When the grown-up last saw the paywall offered after the first lesson (it opens by itself only once). */
+  paywallSeenAt?: string;
+  /** Setup answers (stay on the device; used to tailor the plan and the first lesson, never sent). */
+  onboarding?: {
+    heardFrom?: 'family' | 'school' | 'store' | 'social' | 'search' | 'other';
+    why?: 'school' | 'confidence' | 'books' | 'language' | 'fun';
+    level?: 'new' | 'letters' | 'words' | 'sentences';
+    completedAt?: string;
   };
   /** Family sync (optional). The secret never leaves the family's devices (D-023). */
   family?: {

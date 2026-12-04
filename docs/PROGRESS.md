@@ -1,5 +1,16 @@
 # Progress
 
+## 2026-12-04 — phase 11: Duolingo-style start and LEON Plus (v0.8.0)
+**Done**
+- **New start** (D-050): welcome with "Get started" / "I already have a family account"; a 12-step setup where Leon asks one question per screen (language, how you heard, why, gate, privacy, child, level, first subject, daily goal, personalised path, reminder, hand-off); "just starting" skips placement; after the first lesson the child hands the phone back and the grown-up sees honest first results and where progress is kept.
+- **Join a family** from the welcome screen (6-digit code + family secret, encrypted progress pulled to the new phone).
+- **LEON Plus** (D-049): free vs Plus split (learning always free), store purchases through expo-iap (StoreKit 2 / Play Billing), paywall with store prices, trial timeline only when the store offers one, trial reminder, restore, manage, terms; parent-space subscription section; Plus features gated (library levels 2–4, printables, extra profiles, family sync, connected voice/scoring/AI stories) with price-free locks on child screens; labelled demo unlock on the web.
+- **Tests**: commerce core unit tests; e2e rewritten for the new onboarding (shared helpers), first-steps and paywall in the reference scenario, paywall + demo unlock in the library test, axe audit extended to every setup step, first steps and the paywall.
+- **Spanish picture books**: 24 more LEON adaptations of CC BY African Storybook titles (23 → 47 in Spanish), same pages and pictures, flagged “adaptation, review pending”.
+- Store documents updated for purchases (compliance checklist, data safety, privacy policy).
+
+**Still needs people or money**: store products and prices in App Store Connect / Play Console, receipt verification on the hosted gateway, legal review of the subscription terms (NEEDS_PEOPLE_OR_MONEY #14), plus the earlier list.
+
 ## 2026-12-04 — phase 10: content at scale, voice, children's speech, gaps (v0.7.0)
 **Done**
 - **Open library** (“We read together”): 649 openly licensed picture books (en 463, fr 107, es 23, pt 56) from African Storybook, Pratham Books / Global ASP and the Global Digital Library, CC BY only, deduplicated, safety-screened, 4 levels with a suggested level, credits page, sentence-highlighted read-to-me, co-reading prompts for the grown-up, pictures fetched on demand (parent switch) (D-041).

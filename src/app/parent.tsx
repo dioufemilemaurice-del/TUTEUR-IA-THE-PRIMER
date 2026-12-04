@@ -1,6 +1,9 @@
 import { router } from 'expo-router';
 import { metGraphemes, miniBook, practiceWords, tracingSheet, wordCards } from '@/core/parent/printables';
+import { allows, hasPlus, maxProfiles, planById, planName } from '@/core/commerce/plans';
+import { markGrownUp } from '@/services/grownUp';
 import { printHtml } from '@/services/print';
+import { manageSubscriptions, restore } from '@/services/purchases';
 import React, { useState } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Constants from 'expo-constants';
@@ -18,7 +21,6 @@ import { canDo } from '@/core/progress/cando';
 import { formatTime, REMINDER_TIMES } from '@/core/parent/reminder';
 import { setReminder } from '@/services/reminder';
 import { chapterMedals } from '@/core/progress/journey';
-import { PLANS } from '@/core/plans';
 import { LOCALES, tr } from '@/core/types';
 import * as sync from '@/services/sync';
 import { store, useLeon } from '@/state/LeonContext';
@@ -66,7 +68,7 @@ export default function Parent() {
   if (!open) {
     return (
       <Screen tint={colors.skyHigh}>
-        <ParentGate onPass={() => setOpen(true)} onCancel={() => router.back()} locale={learner?.profile.locale} announce />
+        <ParentGate onPass={() => { markGrownUp(); setOpen(true); }} onCancel={() => router.back()} locale={learner?.profile.locale} announce />
       </Screen>
     );
   }
@@ -101,11 +103,17 @@ export default function Parent() {
                 </Text>
               </Squish>
             ))}
-            <Button title={x('Add a child')} kind="secondary" onPress={() => router.push('/setup')} testID="add-child" />
+            <Button
+              title={x('Add a child')}
+              kind="secondary"
+              onPress={() => (learners.length < maxProfiles(household.entitlement, new Date()) ? router.push('/setup') : router.push({ pathname: '/plus', params: { from: 'profiles' } }))}
+              testID="add-child"
+            />
           </View>
           {learner && <Button title={x('Change {name}’s look & voice', { name: learner.identity.name })} kind="secondary" onPress={() => router.push('/studio')} />}
         </Section>
 
+        <PlusSection />
         {learner && <WeeklyCard learner={learner} />}
         {learner && <ProgressCard learner={learner} />}
         {learner && <ReminderCard />}
@@ -250,21 +258,6 @@ export default function Parent() {
         <PrintSection />
         <FamilySection />
           <TeacherSection />
-
-        <Section title={x('Plans')}>
-          <Card style={{ gap: space.s }}>
-            <Text style={styles.p}>{x('This is a private test build. Nothing can be bought and nothing is locked. When the stores are connected, purchases will only happen here, behind the grown-up check, with the price, renewal date and how to cancel shown first.')}</Text>
-            {PLANS.map((p) => (
-              <View key={p.id} style={{ gap: 2 }} testID={`plan-${p.id}`}>
-                <Text style={styles.skill}>{x(p.name)} · {x(p.price)}</Text>
-                {p.includes.map((it) => (
-                  <Text key={it} style={styles.small}>• {x(it)}</Text>
-                ))}
-              </View>
-            ))}
-            <Button title={x('Restore purchases')} kind="secondary" disabled onPress={() => {}} />
-          </Card>
-        </Section>
 
         <Section title={x('Privacy & data')}>
           <Card style={{ gap: space.s }}>
@@ -609,9 +602,49 @@ function TeacherSection() {
   );
 }
 
+function PlusSection() {
+  const x = useX();
+  const { household, learner, saveHousehold } = useLeon();
+  const [msg, setMsg] = useState<string | null>(null);
+  const e = household.entitlement;
+  const on = hasPlus(e, new Date());
+  const locale = household.settings.parentLocale ?? learner?.profile.locale ?? 'en-US';
+  const until = e?.expiresAt ? new Date(e.expiresAt).toLocaleDateString(locale) : null;
+  return (
+    <Section title="LEON Plus">
+      <Card style={{ gap: space.s }} testID="plus-section">
+        <Text style={styles.p} testID="plus-status">
+          {on
+            ? e!.source === 'demo'
+              ? x('Demo unlock (no payment) until {d}.', { d: until ?? '—' })
+              : x('{plan} — active{until}.', { plan: planName(e!.plan, locale), until: until ? x(' until {d}', { d: until }) : '' })
+            : x('Free: every lesson, the daily path and the practice books. Plus adds the whole picture-book library, printables, more profiles and connected extras.')}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+          {!on && <Button title={x('See LEON Plus')} onPress={() => router.push({ pathname: '/plus', params: { from: 'parent' } })} testID="plus-open" />}
+          {on && e!.source === 'store' && <Button title={x('Manage subscription')} kind="secondary" onPress={async () => setMsg((await manageSubscriptions(planById(e!.plan).productId)) ? null : x('Open your App Store or Google Play account to manage it.'))} />}
+          <Button
+            title={x('Restore purchases')}
+            kind="quiet"
+            onPress={async () => {
+              const r = await restore();
+              if (r === 'unavailable') return setMsg(x('Purchases are made in the phone app, not in the browser demo.'));
+              if (!r) return setMsg(x('No subscription found for this store account.'));
+              await saveHousehold({ ...household, entitlement: r });
+              setMsg(null);
+            }}
+          />
+          {on && e!.source === 'demo' && <Button title={x('End the demo unlock')} kind="quiet" onPress={() => saveHousehold({ ...household, entitlement: undefined })} testID="plus-demo-end" />}
+        </View>
+        {msg && <Text style={styles.small}>{msg}</Text>}
+      </Card>
+    </Section>
+  );
+}
+
 function PrintSection() {
   const x = useX();
-  const { learner } = useLeon();
+  const { learner, household } = useLeon();
   const [msg, setMsg] = useState<string | null>(null);
   if (!learner) return null;
   const locale = learner.profile.locale;
@@ -621,11 +654,15 @@ function PrintSection() {
     <Section title={x('Print and play')}>
       <Card style={{ gap: space.s }} testID="print-section">
         <Text style={styles.p}>{x('Paper practice from what your child has met: no screen needed.')}</Text>
+        {!allows('printables', household.entitlement, new Date()) ? (
+          <Button title={x('Part of LEON Plus — see what it includes')} kind="secondary" onPress={() => router.push({ pathname: '/plus', params: { from: 'printables' } })} testID="print-plus" />
+        ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           <Button title={x('Letters to trace')} kind="secondary" onPress={() => go(tracingSheet(locale, metGraphemes(learner)))} testID="print-letters" />
           <Button title={x('Word cards')} kind="secondary" onPress={() => go(wordCards(locale, practiceWords(learner)))} testID="print-words" />
           {book && <Button title={x('Mini-book to fold')} kind="secondary" onPress={() => go(miniBook(book))} testID="print-book" />}
         </View>
+        )}
         {msg && <Text style={styles.small}>{msg}</Text>}
       </Card>
     </Section>
@@ -655,7 +692,7 @@ function FamilySection() {
         ) : !fam ? (
           <>
             <Text style={styles.p}>{x('Create a family to use LEON on several devices. Progress is encrypted on this device with a family secret that the server never sees.')}</Text>
-            <Button title={x('Create a family')} onPress={() => run(async () => { const f = await sync.createFamily(base); await saveHousehold({ ...household, family: f }); setMsg(x('Family created. Keep the family secret below somewhere safe.')); })} />
+            {!allows('family-sync', household.entitlement, new Date()) ? <Button title={x('Part of LEON Plus — see what it includes')} kind="secondary" onPress={() => router.push({ pathname: '/plus', params: { from: 'family' } })} testID="family-plus" /> : <Button title={x('Create a family')} onPress={() => run(async () => { const f = await sync.createFamily(base); await saveHousehold({ ...household, family: f }); setMsg(x('Family created. Keep the family secret below somewhere safe.')); })} />}
             <Text style={styles.small}>{x('Or join one: enter the 6-digit code and the family secret shown on the other device.')}</Text>
             <TextInput value={code} onChangeText={setCode} placeholder={x('6-digit code')} keyboardType="number-pad" style={styles.input} />
             <TextInput value={secret} onChangeText={setSecret} placeholder={x('Family secret')} autoCapitalize="characters" style={styles.input} />

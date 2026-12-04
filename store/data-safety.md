@@ -1,6 +1,6 @@
 # Data safety (Google Play) and App Privacy (Apple) answers
 
-Based on the code in this repository (rows below updated for version 0.7.0). Re-check if connected mode, analytics, accounts or purchases are added.
+Based on the code in this repository (rows below updated for version 0.8.0). Re-check if connected mode, analytics, accounts or purchases are added.
 
 ## What the app does with data
 | Data | Where it lives | Sent off the device? |
@@ -17,7 +17,7 @@ Based on the code in this repository (rows below updated for version 0.7.0). Re-
 | Family sync (opt-in, needs the publisher's server) | server stores ciphertext + version | yes, **end-to-end encrypted**: the publisher cannot read it (key derived from a family secret kept on the family's devices). |
 | Class sharing (opt-in, parent taps "Share counts") | server | a parent-chosen alias + 4 counts (lessons, skills mastered, focus, language). Shared with that class's teacher. |
 
-No advertising ID (AD_ID permission blocked), no location, no contacts, no analytics or crash SDKs, no account, no purchases in 0.2.0.
+No advertising ID (AD_ID permission blocked), no location, no contacts, no analytics or crash SDKs, no account required. **Purchases (0.8.0)**: the LEON Plus subscription is paid through Apple / Google; the app stores only the active plan and its end date on the device and sends nothing to the publisher. Under Play's definition this is not collection by the developer; if receipt verification is added on the gateway, declare **Financial info › Purchase history**, collected, not shared, purpose App functionality. Apple: *Purchases*, App Functionality, not linked, not used for tracking — only once a receipt is sent to the publisher's server.
 
 ## Google Play — Data safety form
 - **Does your app collect or share any of the required user data types?**
