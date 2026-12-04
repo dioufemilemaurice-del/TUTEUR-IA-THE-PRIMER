@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-04 — phase 6: more maths, 24 more stories
+**Done**
+- Maths: 6 new skills (17 in v2): doubles to 10, make 10, share in two, count by twos, count by fives, take away within 20. Each has a generator (unlimited items), titles in 4 languages, existing explanation strategies only, and a parent tip for doubles/halves/make 10.
+- Stories v4 (`src/core/curriculum/stories-v4.ts`): 24 new decodable books (EN 5, FR 7, ES 6, PT 6), under the same strict grapheme and heart-word checks as v3. Library: 71 books (EN 25, FR 18, ES 14, PT 14).
+- Checks: tsc, lint, 90 unit + 17 gateway tests, 4/4 E2E.
+
+**Next**: reading specialists and native speakers review the new stories (👤 paid); illustrations per story (Higgsfield, 👤 paid).
+
 ## 2026-12-04 — phase 5: many more stories and words
 **Done**
 - **33 new decodable stories**: 13 EN, 8 FR, 6 ES, 6 PT. The library now has 47 (20 EN, 11 FR, 8 ES, 8 PT), each with a comprehension question.

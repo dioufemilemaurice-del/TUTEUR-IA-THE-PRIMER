@@ -39,7 +39,7 @@ describe('reading programmes v2', () => {
     expect(count('fr-FR')).toBeGreaterThanOrEqual(40);
     expect(count('es-ES')).toBeGreaterThanOrEqual(35);
     expect(count('pt-BR')).toBeGreaterThanOrEqual(35);
-    expect(MATH_SKILLS.length).toBeGreaterThanOrEqual(11);
+    expect(MATH_SKILLS.length).toBeGreaterThanOrEqual(17);
     const words = PROGRAMMES.reduce((n, p) => n + p.units.reduce((m, u) => m + u.words.split(/\s+/).filter(Boolean).length, 0), 0);
     expect(words).toBeGreaterThanOrEqual(750);
   });

@@ -24,6 +24,12 @@ const DEFS: Def[] = [
   { id: 'math.next.to100', stage: 18, pre: ['math.place.tens-ones'], title: { en: 'Before and after (to 100)', fr: 'Avant et après (jusqu’à 100)', es: 'Antes y después (hasta 100)', pt: 'Antes e depois (até 100)' }, strategies: ['number-path'] },
   { id: 'math.compare.to100', stage: 19, pre: ['math.next.to100'], title: { en: 'Which number is bigger (to 100)', fr: 'Quel nombre est le plus grand (jusqu’à 100)', es: '¿Qué número es mayor? (hasta 100)', pt: 'Qual número é maior (até 100)' }, strategies: ['number-path'] },
   { id: 'math.add.tens', stage: 20, pre: ['math.place.tens-ones'], title: { en: 'Add tens', fr: 'Ajouter des dizaines', es: 'Sumar decenas', pt: 'Somar dezenas' }, strategies: ['number-path'] },
+  { id: 'math.doubles.to10', stage: 21, pre: ['math.add.within10'], title: { en: 'Doubles to 10', fr: 'Les doubles jusqu’à 10', es: 'Los dobles hasta 10', pt: 'Os dobros até 10' }, strategies: ['count-on', 'number-line-hops'] },
+  { id: 'math.bonds.to10', stage: 22, pre: ['math.add.within10', 'math.sub.within10'], title: { en: 'Make 10', fr: 'Faire 10', es: 'Formar 10', pt: 'Formar 10' }, strategies: ['take-away', 'number-path'] },
+  { id: 'math.half.to10', stage: 23, pre: ['math.doubles.to10'], title: { en: 'Share in two', fr: 'Partager en deux', es: 'Repartir en dos', pt: 'Dividir em dois' }, strategies: ['take-away', 'number-path'] },
+  { id: 'math.skip.twos', stage: 24, pre: ['math.next.to20'], title: { en: 'Count by twos', fr: 'Compter de 2 en 2', es: 'Contar de 2 en 2', pt: 'Contar de 2 em 2' }, strategies: ['number-path'] },
+  { id: 'math.skip.fives', stage: 25, pre: ['math.skip.twos', 'math.skip.tens'], title: { en: 'Count by fives', fr: 'Compter de 5 en 5', es: 'Contar de 5 en 5', pt: 'Contar de 5 em 5' }, strategies: ['number-path'] },
+  { id: 'math.sub.within20', stage: 26, pre: ['math.sub.within10', 'math.add.within20'], title: { en: 'Take away within 20', fr: 'Enlever jusqu’à 20', es: 'Restar hasta 20', pt: 'Tirar até 20' }, strategies: ['number-path'] },
 ];
 
 export const MATH_SKILLS: SkillDefinition[] = DEFS.map((d) => ({
@@ -195,6 +201,73 @@ export function generateMathItem(skillId: string, locale: Locale, rnd: () => num
         choices: around(a + b, rnd, 10, 100, [10, -10, 1]),
         answer: `n${a + b}`,
         target: { kind: 'add', a, b },
+      };
+    }
+    case 'math.doubles.to10': {
+      const a = R(rnd, 1, 5);
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `Double ${a}: ${a} and ${a}. How many?`, fr: `Le double de ${a} : ${a} et ${a}. Combien en tout ?`, es: `El doble de ${a}: ${a} y ${a}. ¿Cuántos son?`, pt: `O dobro de ${a}: ${a} e ${a}. Quantos são?` }),
+        choices: around(a * 2, rnd, 1, 10, [1, -1, 2, -2]),
+        answer: `n${a * 2}`,
+        setup: [
+          { type: 'clear_scene' },
+          { type: 'show_objects', id: 'left-group', object: 'block', count: a, group: 'left', draggable: false },
+          { type: 'show_objects', id: 'right-group', object: 'block', count: a, group: 'right', draggable: false },
+        ],
+        target: { kind: 'add', a, b: a },
+      };
+    }
+    case 'math.bonds.to10': {
+      const k = R(rnd, 1, 9);
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `Here are ${k} stars. How many more make 10?`, fr: `Voici ${k} étoiles. Combien en faut-il encore pour faire 10 ?`, es: `Aquí hay ${k} estrellas. ¿Cuántas faltan para 10?`, pt: `Aqui tem ${k} estrelas. Quantas faltam para 10?` }),
+        choices: around(10 - k, rnd, 0, 10, [1, -1, 2]),
+        answer: `n${10 - k}`,
+        setup: [{ type: 'clear_scene' }, { type: 'show_objects', id: 'stars', object: 'star', count: k, group: 'center', draggable: false }],
+        target: { kind: 'sub', a: 10, b: k },
+      };
+    }
+    case 'math.half.to10': {
+      const k = R(rnd, 1, 5) * 2;
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${k} apples for 2 friends, the same for each. How many each?`, fr: `${k} pommes pour 2 amis, autant chacun. Combien chacun ?`, es: `${k} manzanas para 2 amigos, igual para cada uno. ¿Cuántas para cada uno?`, pt: `${k} maçãs para 2 amigos, o mesmo para cada um. Quantas para cada um?` }),
+        choices: around(k / 2, rnd, 0, 10, [1, -1, 2]),
+        answer: `n${k / 2}`,
+        setup: [{ type: 'clear_scene' }, { type: 'show_objects', id: 'apples', object: 'apple', count: k, group: 'center', draggable: false }],
+        target: { kind: 'sub', a: k, b: k / 2 },
+      };
+    }
+    case 'math.skip.twos':
+    case 'math.skip.fives': {
+      const step = skillId.endsWith('twos') ? 2 : 5;
+      const start = R(rnd, 0, step === 2 ? 6 : 8) * step;
+      const seq = [start, start + step, start + 2 * step];
+      const ans = start + 3 * step;
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${seq.join(', ')}… what comes next?`, fr: `${seq.join(', ')}… et ensuite ?`, es: `${seq.join(', ')}… ¿y después?`, pt: `${seq.join(', ')}… e depois?` }),
+        choices: around(ans, rnd, 0, 100, step === 2 ? [1, -1, 2, -2] : [1, -1, 5, -5]),
+        answer: `n${ans}`,
+        target: { kind: 'number', n: ans },
+      };
+    }
+    case 'math.sub.within20': {
+      const a = R(rnd, 11, 20);
+      const b = R(rnd, 1, 9);
+      return {
+        ...base,
+        kind: 'choice',
+        prompt: T({ en: `${a} take away ${b}. How many are left?`, fr: `${a}, j’en enlève ${b}. Combien en reste-t-il ?`, es: `${a} menos ${b}. ¿Cuántos quedan?`, pt: `${a} menos ${b}. Quantos sobram?` }),
+        choices: around(a - b, rnd, 0, 20, [1, -1, 2]),
+        answer: `n${a - b}`,
+        target: { kind: 'sub', a, b },
       };
     }
     default:

@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { STORIES } from '../../src/core/curriculum/content';
 import { allowedFor, inventory, PROGRAMMES, segment } from '../../src/core/curriculum/programme';
-import { STORIES_V3 } from '../../src/core/curriculum/stories-v3';
+import { STORIES_V3 as V3 } from '../../src/core/curriculum/stories-v3';
+import { STORIES_V4 } from '../../src/core/curriculum/stories-v4';
 import { SKILLS } from '../../src/core/curriculum/skills';
 import { LOCALES } from '../../src/core/types';
+
+/** v3 and v4 stories share the strict rules. */
+const STORIES_V3 = [...V3, ...STORIES_V4];
 
 /** Graphemes taught up to and including the unit a story requires. */
 function taughtFor(skillId: string) {
@@ -19,7 +23,7 @@ function taughtFor(skillId: string) {
 }
 
 /** Words that are not decodable at the story's unit, by graphemes (not just letters). */
-function strictProblems(s: (typeof STORIES_V3)[number]): string[] {
+function strictProblems(s: (typeof V3)[number]): string[] {
   const { p, taught } = taughtFor(s.requires);
   const all = inventory(p).map((x) => x.g);
   const heart = new Set(s.heartWords.map((w) => w.toLowerCase()));
@@ -44,7 +48,7 @@ describe('stories v3 (strict)', () => {
   });
 
   it('every word is made of graphemes already taught at that unit', () => {
-    for (const s of STORIES_V3) expect(strictProblems(s), s.id).toEqual([]);
+    expect(STORIES_V3.map((s) => [s.id, strictProblems(s)]).filter((x) => (x[1] as string[]).length)).toEqual([]);
   });
 
   it('heart words are only the ones the programme has introduced by then', () => {
@@ -68,8 +72,8 @@ describe('stories v3 (strict)', () => {
 
   it('the library now has many stories in every language', () => {
     const n = (l: string) => STORIES.filter((s) => s.locale === l).length;
-    for (const l of LOCALES) expect(n(l), l).toBeGreaterThanOrEqual(8);
-    expect(n('en-US')).toBeGreaterThanOrEqual(20);
-    expect(STORIES.length).toBeGreaterThanOrEqual(45);
+    for (const l of LOCALES) expect(n(l), l).toBeGreaterThanOrEqual(14);
+    expect(n('en-US')).toBeGreaterThanOrEqual(25);
+    expect(STORIES.length).toBeGreaterThanOrEqual(70);
   });
 });
