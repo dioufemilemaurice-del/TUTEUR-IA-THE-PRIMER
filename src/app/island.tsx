@@ -67,6 +67,8 @@ export default function Island() {
         return router.push('/songs');
       case 'harbour':
         return router.push('/games');
+      case 'beach':
+        return router.push('/trace');
       case 'lighthouse':
         return readChapter(chapters[chapters.length - 1]!);
     }

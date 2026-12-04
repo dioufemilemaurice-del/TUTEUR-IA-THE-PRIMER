@@ -252,6 +252,28 @@ test('Spanish learner gets the Spanish programme', async ({ page }) => {
   await page.getByTestId('game-stepping-stones').click();
   await expect(page.getByTestId('stones')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/24-stepping-stones.png` });
+  await page.getByTestId('games-back').click();
+  await page.getByTestId('game-what-comes-next').click();
+  await page.getByTestId('pattern-right').click();
+  await expect(page.getByText('2 / 5')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/28-patterns.png` });
+  await page.getByTestId('games-back').click();
+  await page.getByTestId('game-shape-hunt').click();
+  await page.getByTestId('shape-right').click();
+  await expect(page.getByText('2 / 6')).toBeVisible();
+
+  // The sand beach: trace a letter with a finger (here, the mouse).
+  await page.goto('/island');
+  await page.getByTestId('place-beach').click();
+  await page.getByTestId('trace-l').click();
+  const pad = (await page.getByTestId('trace-pad').boundingBox())!;
+  const at = (x: number, y: number) => [pad.x + (x / 100) * pad.width, pad.y + (y / 100) * pad.width] as const;
+  await page.mouse.move(...at(50, 10));
+  await page.mouse.down();
+  for (let y = 12; y <= 80; y += 4) await page.mouse.move(...at(50, y));
+  await page.mouse.up();
+  await expect(page.getByTestId('trace-pass')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/27-trace.png` });
 
   // The stage: a song in Spanish, line by line, over the backing tune.
   await page.goto('/songs');
@@ -274,6 +296,24 @@ test('Spanish learner gets the Spanish programme', async ({ page }) => {
 
 test('connected mode: a new AI story is shown only if LEON’s own check passes on the device', async ({ page }) => {
   await stubSpeech(page);
+  // A stand-in speech recogniser: it "hears" whatever the test puts in window.__heard.
+  await page.addInitScript(() => {
+    class FakeRecognition {
+      lang = '';
+      maxAlternatives = 1;
+      interimResults = false;
+      continuous = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        const heard = (window as unknown as { __heard?: string }).__heard ?? '';
+        setTimeout(() => this.onresult?.({ results: [[{ transcript: heard, confidence: 0.7 }]] }), 50);
+      }
+      abort() {}
+    }
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FakeRecognition;
+  });
   // A stand-in for the publisher's gateway. The first story is decodable at
   // en.dec.u1; the second one has words the child was not taught.
   const drafts = [
@@ -318,6 +358,10 @@ test('connected mode: a new AI story is shown only if LEON’s own check passes 
   await expect(page.getByText('Sam sat.', { exact: true })).toBeVisible();
   await page.getByTestId('story-next').click();
   await expect(page.getByText('Sam is a cat.', { exact: true })).toBeVisible();
+  // The child reads the page aloud; Leon shows the words it heard, and never marks a miss.
+  await page.evaluate(() => ((window as unknown as { __heard: string }).__heard = 'sam is a cat'));
+  await page.getByTestId('i-read').click();
+  await expect(page.getByTestId('read-note')).toContainText('You read the whole page');
   await page.screenshot({ path: `${SHOTS}/23-ai-story.png` });
   // Only the unit and the theme were sent.
   expect(sent[0]).toEqual({ skillId: 'en.dec.u1', theme: 'sea' });

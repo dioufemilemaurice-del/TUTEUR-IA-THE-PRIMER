@@ -270,6 +270,39 @@ export const SKILLS: SkillDefinition[] = [
 // v2: generated reading programmes (EN/FR continued, ES, PT) and maths to 100.
 SKILLS.push(...PROGRAMMES.flatMap(programmeSkills), ...MATH_SKILLS);
 
+/** Story comprehension for the other teaching languages (English has its own above). */
+const COMP_TITLES: Record<string, string> = {
+  fr: 'Répondre à « qui / quoi / où » sur une histoire',
+  es: 'Responder «quién / qué / dónde» sobre un cuento',
+  pt: 'Responder “quem / o quê / onde” sobre uma história',
+};
+for (const p of PROGRAMMES.filter((x) => x.prefix !== 'en')) {
+  const decode = SKILLS.filter((k) => k.id.startsWith(`${p.prefix}.dec.`));
+  const after = decode[Math.min(3, decode.length - 1)];
+  if (!after) continue;
+  SKILLS.push({
+    id: `${p.prefix}.comp.literal`,
+    subject: 'reading',
+    locale: p.locale,
+    title: COMP_TITLES[p.prefix] ?? 'Answer a literal question about a story',
+    objective: 'After reading a decodable story, the child answers a literal question using the text.',
+    prerequisites: [after.id],
+    stage: after.stage + 1,
+    activities: ['story-question'],
+    typicalErrors: ['answers-from-background-knowledge'],
+    alternativeExplanations: ['look-back-in-text'],
+    mastery: { pKnown: 0.85, minIndependentCorrect: 3 },
+    reviewIntervalDays: 4,
+    bkt: BKT_DECODE,
+  });
+}
+
+/** The comprehension skill a story question counts towards, in the story's language. */
+export function comprehensionSkillFor(locale: string): string {
+  const prefix = locale.slice(0, 2);
+  return SKILLS.some((k) => k.id === `${prefix}.comp.literal`) ? `${prefix}.comp.literal` : 'en.comp.literal';
+}
+
 const BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
 
 export function getSkill(id: string): SkillDefinition {

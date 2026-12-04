@@ -198,6 +198,11 @@ export default function Parent() {
               <Text style={[styles.p, { flex: 1 }]}>{x('Reduce motion')}</Text>
               <Switch value={s.reduceMotion} onValueChange={(v) => setSettings({ reduceMotion: v })} />
             </View>
+            <View style={styles.toggle}>
+              <Text style={[styles.p, { flex: 1 }]}>{x('A grown-up listens to read-aloud')}</Text>
+              <Switch value={!!s.grownUpListens} onValueChange={(v) => setSettings({ grownUpListens: v })} testID="grown-up-listens" />
+            </View>
+            <Text style={styles.small}>{x('When on, you tap “Read it right” or “Not yet” after each word. No microphone is used.')}</Text>
           </Card>
         </Section>
 

@@ -25,7 +25,9 @@ import { DeterministicProvider, type ExplainContext, type ReasoningProvider } fr
 export type LearnerResponse =
   | { kind: 'choice'; choiceId: string }
   | { kind: 'speech'; hypotheses: SpeechHypothesis[] }
-  | { kind: 'speech-unavailable' };
+  | { kind: 'speech-unavailable' }
+  /** A grown-up sitting with the child judged the read-aloud (Reading.com-style co-play). */
+  | { kind: 'grown-up'; readRight: boolean };
 
 export interface AgentEvent {
   phase: 'observe' | 'understand' | 'plan' | 'teach' | 'evaluate' | 'adapt' | 'memorize';
@@ -196,6 +198,9 @@ export class LessonSession {
       const res = assessSpokenWord(item.speech?.word ?? item.answer, clean);
       outcome = res.outcome;
       captureConfidence = Math.max(0, ...clean.map((h) => h.confidence));
+    } else if (response.kind === 'grown-up') {
+      modality = 'parent-report';
+      outcome = response.readRight ? 'correct' : 'incorrect';
     } else {
       outcome = 'uncertain';
     }

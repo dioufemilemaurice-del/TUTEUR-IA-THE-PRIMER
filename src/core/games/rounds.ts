@@ -10,8 +10,8 @@ import type { Locale } from '../types';
  * sparks. Rounds only use letters and words the child has already met.
  */
 
-export type GameId = 'pop-the-sound' | 'firefly-count' | 'build-the-word' | 'stepping-stones';
-export const GAMES: GameId[] = ['pop-the-sound', 'firefly-count', 'build-the-word', 'stepping-stones'];
+export type GameId = 'pop-the-sound' | 'firefly-count' | 'build-the-word' | 'stepping-stones' | 'what-comes-next' | 'shape-hunt';
+export const GAMES: GameId[] = ['pop-the-sound', 'firefly-count', 'build-the-word', 'stepping-stones', 'what-comes-next', 'shape-hunt'];
 
 function shuffle<T>(arr: T[], rnd: () => number): T[] {
   const a = [...arr];
@@ -116,6 +116,76 @@ export function stoneRounds(seed: number, n = 5): StoneRound[] {
       if (c >= 0 && c <= 30 && !stones.includes(c)) set.add(c);
     }
     return { stones, gap, choices: shuffle([...set], rnd) };
+  });
+}
+
+export type ShapeKind = 'circle' | 'square' | 'triangle' | 'star' | 'heart' | 'rectangle';
+export type ShapeColor = 'coral' | 'sky' | 'meadow' | 'marigold';
+export interface Token {
+  shape: ShapeKind;
+  color: ShapeColor;
+}
+export const SHAPE_NAMES: Record<ShapeKind, { en: string; fr: string; es: string; pt: string }> = {
+  circle: { en: 'circle', fr: 'rond', es: 'círculo', pt: 'círculo' },
+  square: { en: 'square', fr: 'carré', es: 'cuadrado', pt: 'quadrado' },
+  triangle: { en: 'triangle', fr: 'triangle', es: 'triángulo', pt: 'triângulo' },
+  star: { en: 'star', fr: 'étoile', es: 'estrella', pt: 'estrela' },
+  heart: { en: 'heart', fr: 'cœur', es: 'corazón', pt: 'coração' },
+  rectangle: { en: 'rectangle', fr: 'rectangle', es: 'rectángulo', pt: 'retângulo' },
+};
+const SHAPES: ShapeKind[] = ['circle', 'square', 'triangle', 'star', 'heart', 'rectangle'];
+const COLORS: ShapeColor[] = ['coral', 'sky', 'meadow', 'marigold'];
+const same = (a: Token, b: Token) => a.shape === b.shape && a.color === b.color;
+
+export interface PatternRound {
+  /** The visible part of the pattern. */
+  shown: Token[];
+  answer: Token;
+  choices: Token[];
+}
+
+/**
+ * What comes next: repeating patterns of shapes (AB, AAB, ABB, ABC), easiest
+ * first. The units repeat at least twice, so the rule can be seen.
+ */
+export function patternRounds(seed: number, n = 5): PatternRound[] {
+  const rnd = mulberry32(seed);
+  const units = ['AB', 'AB', 'AAB', 'ABB', 'ABC'];
+  return Array.from({ length: n }, (_, k) => {
+    const unit = units[Math.min(k, units.length - 1)]!;
+    const picks = shuffle(SHAPES, rnd).slice(0, 3);
+    const cols = shuffle(COLORS, rnd);
+    const tok: Record<string, Token> = {
+      A: { shape: picks[0]!, color: cols[0]! },
+      B: { shape: picks[1]!, color: cols[1]! },
+      C: { shape: picks[2]!, color: cols[2]! },
+    };
+    const seq = unit.repeat(3).split('').map((c) => tok[c]!);
+    const cut = unit.length * 2 + Math.floor(rnd() * unit.length);
+    const shown = seq.slice(0, cut);
+    const answer = seq[cut]!;
+    const distractors = [...new Set(unit.split(''))].map((c) => tok[c]!).filter((t) => !same(t, answer));
+    // Same shape in another colour: the child must look at both.
+    const extra: Token = { shape: answer.shape, color: cols[3]! };
+    const choices = [answer, ...distractors, extra].filter((t, i, a) => a.findIndex((u) => same(u, t)) === i).slice(0, 3);
+    return { shown, answer, choices: shuffle(choices, rnd) };
+  });
+}
+
+export interface ShapeRound {
+  ask: ShapeKind;
+  choices: Token[];
+}
+
+/** Shape hunt: Leon names a shape, the child finds it among four. */
+export function shapeRounds(seed: number, n = 6): ShapeRound[] {
+  const rnd = mulberry32(seed);
+  const order = shuffle(SHAPES, rnd);
+  return Array.from({ length: n }, (_, k) => {
+    const ask = order[k % order.length]!;
+    const others = shuffle(SHAPES.filter((s) => s !== ask), rnd).slice(0, 3);
+    const choices = shuffle([ask, ...others], rnd).map((shape) => ({ shape, color: COLORS[Math.floor(rnd() * COLORS.length)]! }));
+    return { ask, choices };
   });
 }
 

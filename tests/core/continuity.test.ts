@@ -134,6 +134,19 @@ describe('LEON continuity', () => {
     expect(t3.actions.filter((a) => a.type === 'say').some((a) => a.type === 'say' && /\bsat\b/.test(a.text))).toBe(false);
   });
 
+  it('a grown-up can judge read-aloud words, recorded as a parent report', async () => {
+    const store = new MemoryStore(new MemoryMap());
+    let memory = await store.createLearner({ displayName: 'G', ageBand: '4-5', locale: 'en-US' });
+    const plan = { ...GOLDEN_READING, items: [GOLDEN_READING.items[5]!, GOLDEN_READING.items[5]!] };
+    const s = new LessonSession({ plan, memory, store, speechAvailable: true, persist: (m) => { memory = m; } });
+    await s.start();
+    await s.respond({ kind: 'grown-up', readRight: true });
+    const skill = memory.skills['en.dec.blend-mast']!;
+    expect(skill.attempts).toBe(1);
+    expect(skill.incorrect).toBe(0);
+    expect(memory.episodes.at(-1)!.observations.at(-1)!.modality).toBe('parent-report');
+  });
+
   it('keeps profiles isolated and deletes data effectively', async () => {
     const disk = new MemoryMap();
     const store = new MemoryStore(disk);

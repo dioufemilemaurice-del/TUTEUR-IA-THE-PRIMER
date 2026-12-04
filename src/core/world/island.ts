@@ -17,7 +17,7 @@ import { tr, type Locale } from '../types';
 type L4 = { en: string; fr: string; es: string; pt: string };
 
 export interface Place {
-  id: 'village' | 'forest' | 'library' | 'workshop' | 'house' | 'lighthouse' | 'stage' | 'harbour';
+  id: 'village' | 'forest' | 'library' | 'workshop' | 'house' | 'lighthouse' | 'stage' | 'harbour' | 'beach';
   name: L4;
   /** Finished lessons needed to open this place. */
   opensAfter: number;
@@ -32,6 +32,7 @@ export const PLACES: Place[] = [
   { id: 'forest', name: { en: 'Number Forest', fr: 'La forêt des nombres', es: 'El bosque de los números', pt: 'A floresta dos números' }, opensAfter: 0, x: 270, y: 140 },
   { id: 'library', name: { en: 'Library Tree', fr: 'L’arbre-bibliothèque', es: 'El árbol biblioteca', pt: 'A árvore-biblioteca' }, opensAfter: 1, x: 150, y: 92 },
   { id: 'workshop', name: { en: 'The Workshop', fr: 'L’atelier', es: 'El taller', pt: 'A oficina' }, opensAfter: 0, x: 248, y: 228 },
+  { id: 'beach', name: { en: 'Sand Beach', fr: 'La plage', es: 'La playa', pt: 'A praia' }, opensAfter: 0, x: 44, y: 208 },
   { id: 'stage', name: { en: 'The Stage', fr: 'La scène', es: 'El escenario', pt: 'O palco' }, opensAfter: 3, x: 110, y: 232 },
   { id: 'harbour', name: { en: 'The Harbour', fr: 'Le port', es: 'El puerto', pt: 'O porto' }, opensAfter: 6, x: 300, y: 250 },
   { id: 'lighthouse', name: { en: 'Lighthouse of Words', fr: 'Le phare des mots', es: 'El faro de las palabras', pt: 'O farol das palavras' }, opensAfter: 10, x: 212, y: 52 },

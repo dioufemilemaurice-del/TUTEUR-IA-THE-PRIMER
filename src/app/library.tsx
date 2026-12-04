@@ -3,12 +3,13 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { STORIES, type PictureId, type Story } from '@/core/curriculum/content';
-import { SKILLS } from '@/core/curriculum/skills';
+import { comprehensionSkillFor, SKILLS } from '@/core/curriculum/skills';
+import { matchPageReading, type PageReading } from '@/core/agent/assessment';
 import { STORY_THEMES, storySkillFor, type StoryTheme } from '@/core/curriculum/story-check';
 import { tr } from '@/core/types';
 import { stickersFromEpisodes } from '@/core/rewards/stickers';
 import { requestStory } from '@/services/stories';
-import { speak, stopSpeaking } from '@/services/voice';
+import { listenOnce, speak, speechInputAvailable, stopSpeaking } from '@/services/voice';
 import { t } from '@/state/i18n';
 import { store, useLeon } from '@/state/LeonContext';
 import { Button, ChoiceCard, Screen, Squish } from '@/ui/components';
@@ -22,16 +23,51 @@ import { colors, fonts, radius, shadow, space } from '@/ui/theme';
  * taught. "Read to me" highlights each word as LEON reads (echo reading);
  * "I'll read" lets the child read, then answers a literal question.
  */
+/** The page that holds the answer (the first page sharing a word with it), read again on a miss. */
+function lookBack(story: Story): string {
+  const keys = story.question!.answer.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  return (story.pages.find((p) => keys.some((k) => p.text.toLowerCase().includes(k))) ?? story.pages[1] ?? story.pages[0]!).text;
+}
+
 function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
   const { learner, saveLearner } = useLeon();
   const [page, setPage] = useState(0);
   const [word, setWord] = useState(-1);
   const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [reading, setReading] = useState<PageReading | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const locale = learner!.profile.locale;
   const words = story.pages[page]!.text.split(' ');
+  const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(locale, l);
 
   useEffect(() => () => stopSpeaking(), []);
+
+  /** The child reads the page aloud; Leon shows the words it heard. Feedback only, never a mark. */
+  const iRead = async () => {
+    stopSpeaking();
+    setReading(null);
+    setNote(null);
+    setListening(true);
+    const res = await listenOnce(locale, 12000, words).promise;
+    setListening(false);
+    if (res.kind === 'unavailable' || res.kind === 'denied') {
+      const msg = T({ en: 'I can’t listen on this device. Read it to a grown-up!', fr: 'Je ne peux pas écouter sur cet appareil. Lis-la à un adulte !', es: 'No puedo escuchar en este aparato. ¡Léelo a un adulto!', pt: 'Não consigo ouvir neste aparelho. Leia para um adulto!' });
+      setNote(msg);
+      return speak(msg, { locale, voice: learner!.identity.voice });
+    }
+    const r = matchPageReading(story.pages[page]!.text, res.kind === 'heard' ? res.hypotheses : []);
+    setReading(r);
+    const msg =
+      r.outcome === 'read'
+        ? T({ en: 'You read the whole page! Great reading.', fr: 'Tu as lu toute la page ! Bravo.', es: '¡Leíste toda la página! Muy bien.', pt: 'Você leu a página toda! Muito bem.' })
+        : r.outcome === 'partly'
+          ? T({ en: 'Nice reading! The green words are the ones I heard. Want to hear the page?', fr: 'Belle lecture ! Les mots verts sont ceux que j’ai entendus. On l’écoute ensemble ?', es: '¡Buena lectura! Las palabras verdes son las que oí. ¿La escuchamos juntos?', pt: 'Boa leitura! As palavras verdes são as que eu ouvi. Vamos ouvir juntos?' })
+          : T({ en: 'I didn’t hear well. That’s okay — try again, or tap Read to me.', fr: 'Je n’ai pas bien entendu. Ce n’est pas grave : réessaie, ou touche Lis-moi.', es: 'No oí bien. No pasa nada: inténtalo otra vez o toca Léeme.', pt: 'Não ouvi bem. Tudo bem: tente de novo ou toque em Leia para mim.' });
+    setNote(msg);
+    await speak(msg, { locale, voice: learner!.identity.voice });
+  };
 
   const readToMe = async () => {
     for (let i = 0; i < words.length; i++) {
@@ -45,7 +81,7 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
     const q = story.question!;
     const correct = choice === q.answer;
     const next = store.recordObservation(learner!, {
-      skillId: 'en.comp.literal',
+      skillId: comprehensionSkillFor(locale),
       outcome: correct ? 'correct' : 'incorrect',
       assisted: false,
       hintsUsed: 0,
@@ -54,7 +90,9 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
       at: new Date().toISOString(),
     });
     await saveLearner(next);
-    const msg = correct ? 'Yes! You found it in the story.' : `Let's look back. Page 2 says: "${story.pages[1]!.text}"`;
+    const msg = correct
+      ? T({ en: 'Yes! You found it in the story.', fr: 'Oui ! Tu l’as trouvé dans l’histoire.', es: '¡Sí! Lo encontraste en el cuento.', pt: 'Sim! Você encontrou na história.' })
+      : T({ en: 'Let’s look back in the story together.', fr: 'On regarde encore l’histoire ensemble.', es: 'Volvamos a mirar el cuento juntos.', pt: 'Vamos olhar a história de novo juntos.' }) + ' ' + lookBack(story);
     setResult(msg);
     await speak(msg, { locale, voice: learner!.identity.voice });
   };
@@ -71,7 +109,7 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
           <Picture id={story.pages[page]!.picture} size={150} />
           <Text style={styles.storyText} accessibilityLabel={story.pages[page]!.text}>
             {words.map((w, i) => (
-              <Text key={i} style={i === word ? styles.wordOn : undefined}>
+              <Text key={i} style={i === word ? styles.wordOn : reading?.heard[i] ? styles.wordHeard : undefined}>
                 {w}{i < words.length - 1 ? ' ' : ''}
               </Text>
             ))}
@@ -88,9 +126,13 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
           {result && <Text style={styles.result}>{result}</Text>}
         </View>
       )}
+      {!asking && note && <Text style={styles.result} testID="read-note">{note}</Text>}
       <View style={styles.readerActions}>
         {!asking && <Button title={t(locale, 'readToMe')} kind="secondary" onPress={readToMe} />}
-        {!asking && page < story.pages.length - 1 && <Button title={t(locale, 'next')} onPress={() => { stopSpeaking(); setWord(-1); setPage(page + 1); }} testID="story-next" />}
+        {!asking && speechInputAvailable() && (
+          <Button title={listening ? t(locale, 'listening') : T({ en: 'I’ll read', fr: 'Je lis', es: 'Yo leo', pt: 'Eu leio' })} kind="secondary" onPress={iRead} disabled={listening} testID="i-read" />
+        )}
+        {!asking && page < story.pages.length - 1 && <Button title={t(locale, 'next')} onPress={() => { stopSpeaking(); setWord(-1); setReading(null); setNote(null); setPage(page + 1); }} testID="story-next" />}
         {!asking && page === story.pages.length - 1 && story.question && <Button title={t(locale, 'question')} onPress={() => setAsking(true)} testID="story-question" />}
       </View>
     </View>
@@ -216,6 +258,7 @@ const styles = StyleSheet.create({
   pageNo: { fontFamily: fonts.bodyMedium, color: colors.inkSoft },
   page: { flex: 1, backgroundColor: colors.paper, borderRadius: radius.l, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.l },
   storyText: { fontFamily: fonts.reading, fontSize: 36, lineHeight: 52, color: colors.ink, textAlign: 'center' },
+  wordHeard: { color: colors.success, textDecorationLine: 'underline' },
   wordOn: { backgroundColor: '#FFE7A8', color: colors.consonant },
   result: { fontFamily: fonts.bodyMedium, fontSize: 18, color: colors.ink, textAlign: 'center' },
   readerActions: { flexDirection: 'row', gap: space.m, justifyContent: 'center', flexWrap: 'wrap' },

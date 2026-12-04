@@ -1,11 +1,11 @@
 import { Redirect, router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import { EN_WORDS } from '@/core/curriculum/content';
 import { wordPool } from '@/core/curriculum/programme';
-import { buildRounds, countRounds, popRounds, stoneRounds, type GameId } from '@/core/games/rounds';
+import { buildRounds, countRounds, patternRounds, popRounds, SHAPE_NAMES, shapeRounds, stoneRounds, type GameId, type Token } from '@/core/games/rounds';
 import { tr } from '@/core/types';
 import { playSfx } from '@/services/sound';
 import { speak, stopSpeaking } from '@/services/voice';
@@ -21,7 +21,27 @@ const TITLES: Record<GameId, L4> = {
   'firefly-count': { en: 'Firefly count', fr: 'Compte les lucioles', es: 'Cuenta luciérnagas', pt: 'Conte os vaga-lumes' },
   'build-the-word': { en: 'Build the word', fr: 'Construis le mot', es: 'Arma la palabra', pt: 'Monte a palavra' },
   'stepping-stones': { en: 'Stepping stones', fr: 'Les pierres du ruisseau', es: 'Piedras del arroyo', pt: 'Pedras do riacho' },
+  'what-comes-next': { en: 'What comes next?', fr: 'Qu’est-ce qui vient après ?', es: '¿Qué sigue?', pt: 'O que vem depois?' },
+  'shape-hunt': { en: 'Shape hunt', fr: 'La chasse aux formes', es: 'Busca la forma', pt: 'Caça às formas' },
 };
+
+const FILL: Record<Token['color'], string> = { coral: colors.coral, sky: colors.skyDeep, meadow: colors.meadowDeep, marigold: colors.marigold };
+
+/** Original flat shapes for the logic games. */
+function ShapeArt({ t, size = 56 }: { t: Token; size?: number }) {
+  const f = FILL[t.color];
+  const st = { stroke: colors.ink, strokeWidth: 2.5, strokeLinejoin: 'round' as const };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 56 56">
+      {t.shape === 'circle' && <Circle cx={28} cy={28} r={21} fill={f} {...st} />}
+      {t.shape === 'square' && <Rect x={8} y={8} width={40} height={40} rx={3} fill={f} {...st} />}
+      {t.shape === 'rectangle' && <Rect x={4} y={15} width={48} height={26} rx={3} fill={f} {...st} />}
+      {t.shape === 'triangle' && <Path d="M28 6 51 48H5Z" fill={f} {...st} />}
+      {t.shape === 'star' && <Path d="M28 5l6.5 14.5 15.5 1.6-11.7 10.4 3.4 15.4L28 39l-13.7 8 3.4-15.4L6 21.1l15.5-1.6Z" fill={f} {...st} />}
+      {t.shape === 'heart' && <Path d="M28 48C12 37 5 28 5 19.5 5 12 11 7 17.5 7c4.6 0 8.3 2.7 10.5 6.3C30.2 9.7 33.9 7 38.5 7 45 7 51 12 51 19.5 51 28 44 37 28 48Z" fill={f} {...st} />}
+    </Svg>
+  );
+}
 
 function Firefly({ size = 34 }: { size?: number }) {
   return (
@@ -54,6 +74,8 @@ export default function Games() {
   const pop = useMemo(() => (learner ? popRounds(learner, seed) : []), [learner, seed]);
   const count = useMemo(() => countRounds(seed), [seed]);
   const stones = useMemo(() => stoneRounds(seed + 7), [seed]);
+  const patterns = useMemo(() => patternRounds(seed + 11), [seed]);
+  const shapes = useMemo(() => shapeRounds(seed + 13), [seed]);
   const build = useMemo(() => (learner ? buildRounds(learner, [...(locale === 'en-US' ? EN_WORDS.map((w) => w.word) : []), ...wordPool(locale)], seed) : []), [learner, locale, seed]);
 
   if (!learner) return <Redirect href="/welcome" />;
@@ -62,7 +84,14 @@ export default function Games() {
     stopSpeaking();
     void speak(text, { locale, voice });
   };
-  const total = game === 'pop-the-sound' ? pop.length : game === 'firefly-count' ? count.length : game === 'stepping-stones' ? stones.length : build.length;
+  const total =
+    game === 'pop-the-sound' ? pop.length : game === 'firefly-count' ? count.length : game === 'stepping-stones' ? stones.length : game === 'what-comes-next' ? patterns.length : game === 'shape-hunt' ? shapes.length : build.length;
+  const askShape = (r: number) => {
+    const k = shapes[r]?.ask;
+    if (!k) return;
+    const star = k === 'star';
+    say(T({ en: `Find the ${SHAPE_NAMES[k].en}.`, fr: `Trouve ${star ? 'l’' : 'le '}${SHAPE_NAMES[k].fr}.`, es: `Busca ${star ? 'la' : 'el'} ${SHAPE_NAMES[k].es}.`, pt: `Encontre ${star ? 'a' : 'o'} ${SHAPE_NAMES[k].pt}.` }));
+  };
   const finished = game !== null && round >= total;
 
   const start = (g: GameId) => {
@@ -73,6 +102,8 @@ export default function Games() {
     if (g === 'pop-the-sound' && pop[0]) say(T({ en: `Pop the bubble that says ${pop[0].say}.`, fr: `Éclate la bulle qui fait ${pop[0].say}.`, es: `Revienta la burbuja que suena ${pop[0].say}.`, pt: `Estoure a bolha que faz ${pop[0].say}.` }));
     if (g === 'firefly-count') say(T({ en: 'How many fireflies?', fr: 'Combien de lucioles ?', es: '¿Cuántas luciérnagas?', pt: 'Quantos vaga-lumes?' }));
     if (g === 'stepping-stones') say(T({ en: 'Which stone is missing? Count along the stream.', fr: 'Quelle pierre manque ? Compte le long du ruisseau.', es: '¿Qué piedra falta? Cuenta a lo largo del arroyo.', pt: 'Qual pedra está faltando? Conte ao longo do riacho.' }));
+    if (g === 'what-comes-next') say(T({ en: 'Look at the pattern. What comes next?', fr: 'Regarde la suite. Qu’est-ce qui vient après ?', es: 'Mira la serie. ¿Qué sigue?', pt: 'Olhe a sequência. O que vem depois?' }));
+    if (g === 'shape-hunt') askShape(0);
     if (g === 'build-the-word' && build[0]) say(T({ en: `Build the word ${build[0].word}.`, fr: `Construis le mot ${build[0].word}.`, es: `Arma la palabra ${build[0].word}.`, pt: `Monte a palavra ${build[0].word}.` }));
   };
 
@@ -89,6 +120,7 @@ export default function Games() {
     }
     if (game === 'pop-the-sound') say(pop[r]!.say);
     if (game === 'build-the-word') say(build[r]!.word);
+    if (game === 'shape-hunt') askShape(r);
   };
 
   const miss = () => playSfx('tryAgain');
@@ -179,6 +211,48 @@ export default function Games() {
           </View>
         )}
 
+        {game === 'what-comes-next' && !finished && patterns[round] && (
+          <View style={styles.center}>
+            <SparkleBurst trigger={burst} radius={60} />
+            <View style={styles.pattern} testID="pattern">
+              {patterns[round]!.shown.map((t, i) => (
+                <ShapeArt key={`${round}-${i}`} t={t} size={40} />
+              ))}
+              <View style={styles.patternGap}>
+                <Text style={[styles.stoneText, { color: '#FFFFFF' }]}>?</Text>
+              </View>
+            </View>
+            <View style={styles.row}>
+              {patterns[round]!.choices.map((c, i) => {
+                const a = patterns[round]!.answer;
+                const right = c.shape === a.shape && c.color === a.color;
+                return (
+                  <Squish key={`${round}-${i}`} onPress={() => (right ? nextRound() : miss())} label={T(SHAPE_NAMES[c.shape])} testID={right ? 'pattern-right' : `pattern-${i}`} style={styles.numBtn}>
+                    <ShapeArt t={c} />
+                  </Squish>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
+        {game === 'shape-hunt' && !finished && shapes[round] && (
+          <View style={styles.center}>
+            <SparkleBurst trigger={burst} radius={60} />
+            <Squish onPress={() => askShape(round)} label="Listen" style={styles.listen} testID="shape-listen">
+              <Text style={styles.listenText}>🔊</Text>
+            </Squish>
+            <Text style={styles.h1}>{T(SHAPE_NAMES[shapes[round]!.ask])}</Text>
+            <View style={styles.row}>
+              {shapes[round]!.choices.map((c, i) => (
+                <Squish key={`${round}-${i}`} onPress={() => (c.shape === shapes[round]!.ask ? nextRound() : miss())} label={T(SHAPE_NAMES[c.shape])} testID={c.shape === shapes[round]!.ask ? 'shape-right' : `shape-${i}`} style={styles.shapeBtn}>
+                  <ShapeArt t={c} size={64} />
+                </Squish>
+              ))}
+            </View>
+          </View>
+        )}
+
         {game === 'build-the-word' && !finished && build[round] && (
           <View style={styles.center}>
             <SparkleBurst trigger={burst} radius={60} />
@@ -240,6 +314,9 @@ const styles = StyleSheet.create({
   stoneText: { fontFamily: fonts.displayBold, fontSize: 26, color: colors.ink },
   slots: { flexDirection: 'row', gap: space.s, padding: space.m },
   slot: { width: 60, height: 70, borderRadius: radius.s, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.inkSoft, alignItems: 'center', justifyContent: 'center' },
+  pattern: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 6, padding: space.m, borderRadius: radius.l, backgroundColor: 'rgba(255,255,255,0.12)', maxWidth: 360 },
+  patternGap: { width: 44, height: 44, borderRadius: 10, borderWidth: 3, borderStyle: 'dashed', borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  shapeBtn: { width: 92, height: 92, borderRadius: radius.m, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', ...shadow.lift },
   tile: { minWidth: 64, height: 70, paddingHorizontal: 10, borderRadius: radius.s, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', ...shadow.lift },
   tileText: { fontFamily: fonts.reading, fontSize: 32, color: colors.ink },
 });

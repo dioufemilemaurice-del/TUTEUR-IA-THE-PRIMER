@@ -96,6 +96,14 @@ export function PlaceGlyph({ id, size = 52, locked = false }: { id: Place['id'];
           <Path d="M22 20l4-4 4 4M26 16v10" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" fill="none" />
         </G>
       )}
+      {id === 'beach' && (
+        <G>
+          <Path d="M4 42c6-12 16-16 24-16s18 4 22 16Z" fill="#F3DDB0" stroke={colors.ink} strokeWidth={1.8} strokeLinejoin="round" />
+          <Path d="M17 36c0-4 3-6 6-6s5 2 5 5v4M28 32v7" stroke={colors.marigoldDeep} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+          <Path d="M36 38a4 4 0 0 1 8 0Z" fill={colors.coral} stroke={colors.ink} strokeWidth={1.4} />
+          <Path d="M30 22 40 8" stroke="#8B5E34" strokeWidth={2.4} strokeLinecap="round" />
+        </G>
+      )}
       {id === 'harbour' && (
         <G>
           <Path d="M8 34h36l-6 10H14Z" fill={colors.coral} stroke={colors.ink} strokeWidth={1.8} strokeLinejoin="round" />

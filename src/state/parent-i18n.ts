@@ -71,6 +71,8 @@ export const PARENT_STRINGS: Record<string, [fr: string, es: string, pt: string]
   'Allow cloud AI explanations': ['Autoriser les explications par IA en ligne', 'Permitir explicaciones con IA en la nube', 'Permitir explicações com IA na nuvem'],
   Comfort: ['Confort', 'Comodidad', 'Conforto'],
   'Sound and voice': ['Son et voix', 'Sonido y voz', 'Som e voz'],
+  'A grown-up listens to read-aloud': ['Un adulte écoute la lecture à voix haute', 'Un adulto escucha la lectura en voz alta', 'Um adulto ouve a leitura em voz alta'],
+  'When on, you tap “Read it right” or “Not yet” after each word. No microphone is used.': ['Si c’est activé, vous touchez « Bien lu » ou « Pas encore » après chaque mot. Le micro n’est pas utilisé.', 'Si está activado, usted toca «Lo leyó bien» o «Todavía no» después de cada palabra. No se usa el micrófono.', 'Quando ativado, você toca em “Leu certo” ou “Ainda não” depois de cada palavra. O microfone não é usado.'],
   'Reduce motion': ['Réduire les animations', 'Reducir el movimiento', 'Reduzir animações'],
   Plans: ['Formules', 'Planes', 'Planos'],
   'This is a private test build. Nothing can be bought and nothing is locked. When the stores are connected, purchases will only happen here, behind the grown-up check, with the price, renewal date and how to cancel shown first.': [

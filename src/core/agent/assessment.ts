@@ -76,3 +76,40 @@ export function assessSpokenWord(target: string, hypotheses: SpeechHypothesis[])
 export function assessChoice(answer: string, choiceId: string): ResponseOutcome {
   return choiceId === answer ? 'correct' : 'incorrect';
 }
+
+const norm = (w: string) => w.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
+
+export interface PageReading {
+  /** For each word of the page: was it heard, in order? */
+  heard: boolean[];
+  /** read: most words heard; partly: some; unclear: too little to say anything. */
+  outcome: 'read' | 'partly' | 'unclear';
+}
+
+/**
+ * A child reads a whole story page aloud (Ello-style). Words are matched in
+ * order against each recogniser hypothesis, allowing small skips. This is
+ * feedback only: it never updates mastery, so recogniser mistakes with
+ * children's voices cannot count against the child (non-negotiable 3).
+ */
+export function matchPageReading(text: string, hypotheses: SpeechHypothesis[]): PageReading {
+  const words = text.split(/\s+/).map(norm).filter(Boolean);
+  let best: boolean[] = words.map(() => false);
+  for (const h of hypotheses) {
+    const said = h.transcript.split(/\s+/).map(norm).filter(Boolean);
+    const got = words.map(() => false);
+    let j = 0;
+    words.forEach((w, i) => {
+      for (let k = j; k < Math.min(said.length, j + 3); k++) {
+        if (said[k] === w) {
+          got[i] = true;
+          j = k + 1;
+          return;
+        }
+      }
+    });
+    if (got.filter(Boolean).length > best.filter(Boolean).length) best = got;
+  }
+  const share = words.length ? best.filter(Boolean).length / words.length : 0;
+  return { heard: best, outcome: share >= 0.8 ? 'read' : share >= 0.4 ? 'partly' : 'unclear' };
+}

@@ -151,7 +151,7 @@ export default function LessonScreen() {
       </View>
 
       <View style={styles.answers} testID={canAnswer ? 'answers-ready' : 'answers'}>
-        {state.error && <Badge text={`Something went wrong: ${state.error}. Your progress is saved.`} tone="warn" />}
+        {state.error && <Badge text={t(locale, 'lessonError')} tone="warn" />}
         {state.done ? (
           <View style={{ alignItems: 'center', gap: space.m }}>
             {session.isFinished && stickerFor(session.episodeId, ILLUSTRATED) && <StickerGift id={stickerFor(session.episodeId, ILLUSTRATED)!} line={t(locale, 'stickerGift')} />}
@@ -170,6 +170,14 @@ export default function LessonScreen() {
                 testID={`choice-${c.id}`}
               />
             ))}
+          </View>
+        ) : ex && ex.kind === 'say-word' && household.settings.grownUpListens ? (
+          <View style={{ alignItems: 'center', gap: space.s }} testID="grown-up-judge">
+            <Text style={styles.micLabel}>{t(locale, 'grownUpTitle')}</Text>
+            <View style={styles.choiceRow}>
+              <Button title={t(locale, 'grownUpYes')} onPress={() => canAnswer && answer({ kind: 'grown-up', readRight: true })} disabled={!canAnswer} testID="grown-up-yes" />
+              <Button title={t(locale, 'grownUpNo')} kind="secondary" onPress={() => canAnswer && answer({ kind: 'grown-up', readRight: false })} disabled={!canAnswer} testID="grown-up-no" />
+            </View>
           </View>
         ) : ex && ex.kind === 'say-word' ? (
           <View style={{ alignItems: 'center', gap: space.s }}>
