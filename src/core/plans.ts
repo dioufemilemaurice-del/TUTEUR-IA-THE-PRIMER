@@ -30,7 +30,7 @@ export const PLANS: Plan[] = [
   {
     id: 'school',
     name: 'LEON School',
-    price: 'Free for teachers',
+    price: 'Free for teachers during testing',
     includes: ['Class codes', 'Progress counts per child alias — no names, no answers, no audio'],
   },
 ];

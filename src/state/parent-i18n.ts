@@ -1,0 +1,206 @@
+import type { Locale } from '@/core/types';
+
+/**
+ * Parent space strings in French, Spanish and Portuguese, keyed by the English
+ * text. `{name}`-style placeholders are filled by `x()`. A missing entry falls
+ * back to English (tested: every key used in the parent space has all three).
+ * Translations are LEON's own; to be reviewed by native speakers (D-021).
+ */
+export const PARENT_STRINGS: Record<string, [fr: string, es: string, pt: string]> = {
+  Parents: ['Parents', 'Familias', 'Responsáveis'],
+  Done: ['Terminé', 'Listo', 'Pronto'],
+  Language: ['Langue', 'Idioma', 'Idioma'],
+  Children: ['Enfants', 'Niños', 'Crianças'],
+  'Add a child': ['Ajouter un enfant', 'Añadir un niño', 'Adicionar criança'],
+  'Change {name}’s look & voice': ['Changer l’allure et la voix de {name}', 'Cambiar el aspecto y la voz de {name}', 'Mudar a aparência e a voz de {name}'],
+  'What {name} is learning': ['Ce que {name} apprend', 'Lo que {name} está aprendiendo', 'O que {name} está aprendendo'],
+  'Nothing recorded yet. Progress appears here after the first lesson — LEON does not show anything it has not observed.': [
+    'Rien d’enregistré pour l’instant. La progression apparaît ici après la première leçon — LEON n’affiche rien qu’il n’a pas observé.',
+    'Todavía no hay nada registrado. El progreso aparece aquí después de la primera lección: LEON no muestra nada que no haya observado.',
+    'Nada registrado ainda. O progresso aparece aqui depois da primeira lição — o LEON não mostra nada que não tenha observado.',
+  ],
+  'Observed: {a} correct on their own · {b} correct with help · {c} not yet': [
+    'Observé : {a} réussis seul · {b} réussis avec aide · {c} pas encore',
+    'Observado: {a} bien sin ayuda · {b} bien con ayuda · {c} todavía no',
+    'Observado: {a} certas sozinho · {b} certas com ajuda · {c} ainda não',
+  ],
+  'Estimate (statistical, not a test score): {p}% likely known': [
+    'Estimation (statistique, pas une note) : {p} % de chances que ce soit acquis',
+    'Estimación (estadística, no es una nota): {p} % de probabilidad de que lo sepa',
+    'Estimativa (estatística, não é nota): {p}% de chance de já saber',
+  ],
+  'Patterns seen': ['Erreurs fréquentes', 'Patrones observados', 'Padrões observados'],
+  'What helped': ['Ce qui a aidé', 'Lo que ayudó', 'O que ajudou'],
+  'Next review': ['Prochaine révision', 'Próximo repaso', 'Próxima revisão'],
+  'Recent sessions': ['Séances récentes', 'Sesiones recientes', 'Sessões recentes'],
+  completed: ['terminée', 'completada', 'concluída'],
+  'stopped early': ['arrêtée avant la fin', 'terminada antes', 'interrompida'],
+  '{a} on their own · {b} with help · {c} not yet · {d} unclear audio (not counted)': [
+    '{a} seul · {b} avec aide · {c} pas encore · {d} audio pas clair (non compté)',
+    '{a} sin ayuda · {b} con ayuda · {c} todavía no · {d} audio poco claro (no cuenta)',
+    '{a} sozinho · {b} com ajuda · {c} ainda não · {d} áudio pouco claro (não conta)',
+  ],
+  'Needed support with': ['A eu besoin d’aide pour', 'Necesitó apoyo con', 'Precisou de apoio com'],
+  'Teaching engine': ['Moteur d’enseignement', 'Motor de enseñanza', 'Motor de ensino'],
+  Goal: ['Objectif', 'Objetivo', 'Objetivo'],
+  'Focus on reading': ['Priorité à la lecture', 'Centrarse en la lectura', 'Foco na leitura'],
+  'Focus on numbers': ['Priorité aux nombres', 'Centrarse en los números', 'Foco nos números'],
+  'Teacher engine': ['Moteur du professeur', 'Motor del profesor', 'Motor do professor'],
+  'Demo mode: lessons, assessment and memory run fully on this device with a deterministic teaching engine. No AI model is called.': [
+    'Mode démo : les leçons, l’évaluation et la mémoire fonctionnent entièrement sur cet appareil avec un moteur d’enseignement déterministe. Aucun modèle d’IA n’est appelé.',
+    'Modo demo: las lecciones, la evaluación y la memoria funcionan por completo en este dispositivo con un motor de enseñanza determinista. No se llama a ningún modelo de IA.',
+    'Modo demo: lições, avaliação e memória funcionam inteiramente neste aparelho com um motor de ensino determinístico. Nenhum modelo de IA é chamado.',
+  ],
+  'Connected mode: when a child needs another explanation, LEON asks an AI model through the LEON gateway. Every proposal is checked before it reaches the screen; assessment and memory stay on the device.': [
+    'Mode connecté : quand un enfant a besoin d’une autre explication, LEON demande à un modèle d’IA via la passerelle LEON. Chaque proposition est vérifiée avant d’arriver à l’écran ; l’évaluation et la mémoire restent sur l’appareil.',
+    'Modo conectado: cuando un niño necesita otra explicación, LEON pregunta a un modelo de IA a través de la pasarela LEON. Cada propuesta se revisa antes de llegar a la pantalla; la evaluación y la memoria se quedan en el dispositivo.',
+    'Modo conectado: quando uma criança precisa de outra explicação, o LEON pergunta a um modelo de IA pelo gateway LEON. Cada proposta é verificada antes de chegar à tela; avaliação e memória ficam no aparelho.',
+  ],
+  'Demo (offline)': ['Démo (hors ligne)', 'Demo (sin conexión)', 'Demo (offline)'],
+  Connected: ['Connecté', 'Conectado', 'Conectado'],
+  'Gateway URL (your LEON server; API keys live there, never in the app)': [
+    'Adresse de la passerelle (votre serveur LEON ; les clés d’API y restent, jamais dans l’application)',
+    'URL de la pasarela (tu servidor LEON; las claves de API están allí, nunca en la app)',
+    'URL do gateway (seu servidor LEON; as chaves de API ficam lá, nunca no app)',
+  ],
+  'Cloud AI is not allowed in your consent settings, so LEON stays on the demo engine.': [
+    'L’IA en ligne n’est pas autorisée dans vos choix de consentement : LEON reste sur le moteur démo.',
+    'La IA en la nube no está permitida en tu consentimiento, así que LEON sigue con el motor demo.',
+    'A IA na nuvem não está permitida no seu consentimento, então o LEON continua no motor demo.',
+  ],
+  'Allow cloud AI explanations': ['Autoriser les explications par IA en ligne', 'Permitir explicaciones con IA en la nube', 'Permitir explicações com IA na nuvem'],
+  Comfort: ['Confort', 'Comodidad', 'Conforto'],
+  'Sound and voice': ['Son et voix', 'Sonido y voz', 'Som e voz'],
+  'Reduce motion': ['Réduire les animations', 'Reducir el movimiento', 'Reduzir animações'],
+  Plans: ['Formules', 'Planes', 'Planos'],
+  'This is a private test build. Nothing can be bought and nothing is locked. When the stores are connected, purchases will only happen here, behind the grown-up check, with the price, renewal date and how to cancel shown first.': [
+    'Ceci est une version de test privée. Rien ne peut être acheté et rien n’est verrouillé. Quand les boutiques seront connectées, les achats se feront uniquement ici, derrière la vérification adulte, avec le prix, la date de renouvellement et la façon de résilier affichés d’abord.',
+    'Esta es una versión de prueba privada. No se puede comprar nada y nada está bloqueado. Cuando las tiendas estén conectadas, las compras solo se harán aquí, tras la comprobación de adulto, mostrando antes el precio, la renovación y cómo cancelar.',
+    'Esta é uma versão de teste privada. Nada pode ser comprado e nada está bloqueado. Quando as lojas estiverem conectadas, as compras só acontecerão aqui, depois da verificação de adulto, mostrando antes o preço, a renovação e como cancelar.',
+  ],
+  'Restore purchases': ['Restaurer les achats', 'Restaurar compras', 'Restaurar compras'],
+  'Privacy & data': ['Confidentialité et données', 'Privacidad y datos', 'Privacidade e dados'],
+  'Everything LEON knows is stored on this device. No recordings and no raw conversations are kept.': [
+    'Tout ce que LEON sait est stocké sur cet appareil. Aucun enregistrement ni conversation brute n’est conservé.',
+    'Todo lo que LEON sabe se guarda en este dispositivo. No se guardan grabaciones ni conversaciones.',
+    'Tudo o que o LEON sabe fica neste aparelho. Nenhuma gravação ou conversa é guardada.',
+  ],
+  'Read the privacy policy': ['Lire la politique de confidentialité', 'Leer la política de privacidad', 'Ler a política de privacidade'],
+  'Export this child’s data': ['Exporter les données de cet enfant', 'Exportar los datos de este niño', 'Exportar os dados desta criança'],
+  'Tap again to delete {name}’s data': ['Touchez encore pour supprimer les données de {name}', 'Toca otra vez para borrar los datos de {name}', 'Toque de novo para apagar os dados de {name}'],
+  'Delete {name}’s data': ['Supprimer les données de {name}', 'Borrar los datos de {name}', 'Apagar os dados de {name}'],
+  'Tap again to erase everything': ['Touchez encore pour tout effacer', 'Toca otra vez para borrarlo todo', 'Toque de novo para apagar tudo'],
+  'Erase all LEON data on this device': ['Effacer toutes les données LEON de cet appareil', 'Borrar todos los datos de LEON de este dispositivo', 'Apagar todos os dados do LEON neste aparelho'],
+  Help: ['Aide', 'Ayuda', 'Ajuda'],
+  'Support is not yet staffed for this test build. Please send feedback to the person who shared it with you. In demo mode LEON is a scripted teacher, not AI. In connected mode an AI model picks among LEON’s explanations and can make mistakes. LEON supports parents and teachers; it does not replace them.': [
+    'L’assistance n’est pas encore assurée pour cette version de test. Envoyez vos retours à la personne qui vous l’a partagée. En mode démo, LEON est un professeur scripté, pas une IA. En mode connecté, un modèle d’IA choisit parmi les explications de LEON et peut se tromper. LEON aide les parents et les enseignants ; il ne les remplace pas.',
+    'Esta versión de prueba aún no tiene soporte. Envía tus comentarios a quien te la compartió. En modo demo, LEON es un profesor guionizado, no una IA. En modo conectado, un modelo de IA elige entre las explicaciones de LEON y puede equivocarse. LEON apoya a familias y docentes; no los sustituye.',
+    'Esta versão de teste ainda não tem suporte. Envie seus comentários para quem compartilhou com você. No modo demo, o LEON é um professor roteirizado, não uma IA. No modo conectado, um modelo de IA escolhe entre as explicações do LEON e pode errar. O LEON apoia famílias e professores; não os substitui.',
+  ],
+  'Family, devices & school': ['Famille, appareils et école', 'Familia, dispositivos y escuela', 'Família, aparelhos e escola'],
+  'Not done: {e}': ['Pas fait : {e}', 'No se hizo: {e}', 'Não foi feito: {e}'],
+  'Sync between devices needs the LEON server address (set it in “Teacher engine”). It is not available in demo mode. Without it, everything stays on this device.': [
+    'La synchronisation entre appareils nécessite l’adresse du serveur LEON (à régler dans « Moteur du professeur »). Elle n’existe pas en mode démo. Sans elle, tout reste sur cet appareil.',
+    'La sincronización entre dispositivos necesita la dirección del servidor LEON (en «Motor del profesor»). No está disponible en modo demo. Sin ella, todo se queda en este dispositivo.',
+    'A sincronização entre aparelhos precisa do endereço do servidor LEON (em “Motor do professor”). Não existe no modo demo. Sem ela, tudo fica neste aparelho.',
+  ],
+  'Create a family to use LEON on several devices. Progress is encrypted on this device with a family secret that the server never sees.': [
+    'Créez une famille pour utiliser LEON sur plusieurs appareils. La progression est chiffrée sur cet appareil avec un secret familial que le serveur ne voit jamais.',
+    'Crea una familia para usar LEON en varios dispositivos. El progreso se cifra en este dispositivo con un secreto familiar que el servidor nunca ve.',
+    'Crie uma família para usar o LEON em vários aparelhos. O progresso é criptografado neste aparelho com um segredo da família que o servidor nunca vê.',
+  ],
+  'Create a family': ['Créer une famille', 'Crear una familia', 'Criar uma família'],
+  'Family created. Keep the family secret below somewhere safe.': ['Famille créée. Gardez le secret familial ci-dessous en lieu sûr.', 'Familia creada. Guarda el secreto familiar de abajo en un lugar seguro.', 'Família criada. Guarde o segredo da família abaixo em local seguro.'],
+  'Or join one: enter the 6-digit code and the family secret shown on the other device.': [
+    'Ou rejoignez-en une : saisissez le code à 6 chiffres et le secret familial affichés sur l’autre appareil.',
+    'O únete a una: escribe el código de 6 cifras y el secreto familiar que aparecen en el otro dispositivo.',
+    'Ou entre numa: digite o código de 6 dígitos e o segredo da família mostrados no outro aparelho.',
+  ],
+  '6-digit code': ['Code à 6 chiffres', 'Código de 6 cifras', 'Código de 6 dígitos'],
+  'Family secret': ['Secret familial', 'Secreto familiar', 'Segredo da família'],
+  'Join this family': ['Rejoindre cette famille', 'Unirse a esta familia', 'Entrar nesta família'],
+  'Joined. Tap “Get progress” to bring the children here.': ['C’est fait. Touchez « Recevoir la progression » pour amener les enfants ici.', 'Listo. Toca «Recibir progreso» para traer a los niños aquí.', 'Pronto. Toque “Receber progresso” para trazer as crianças para cá.'],
+  'Family secret (needed on each new device): {s}': ['Secret familial (nécessaire sur chaque nouvel appareil) : {s}', 'Secreto familiar (necesario en cada dispositivo nuevo): {s}', 'Segredo da família (necessário em cada aparelho novo): {s}'],
+  'Add a device': ['Ajouter un appareil', 'Añadir un dispositivo', 'Adicionar aparelho'],
+  'On the new device, enter code {code} (valid 10 minutes) and the family secret.': [
+    'Sur le nouvel appareil, saisissez le code {code} (valable 10 minutes) et le secret familial.',
+    'En el dispositivo nuevo, escribe el código {code} (válido 10 minutos) y el secreto familiar.',
+    'No aparelho novo, digite o código {code} (válido por 10 minutos) e o segredo da família.',
+  ],
+  'Send progress': ['Envoyer la progression', 'Enviar progreso', 'Enviar progresso'],
+  'Progress sent (encrypted).': ['Progression envoyée (chiffrée).', 'Progreso enviado (cifrado).', 'Progresso enviado (criptografado).'],
+  'Get progress': ['Recevoir la progression', 'Recibir progreso', 'Receber progresso'],
+  'Nothing saved yet.': ['Rien n’est encore enregistré.', 'Todavía no hay nada guardado.', 'Nada salvo ainda.'],
+  'Received {n} child profile(s).': ['{n} profil(s) d’enfant reçu(s).', '{n} perfil(es) recibido(s).', '{n} perfil(is) recebido(s).'],
+  'Delete the family from the server': ['Supprimer la famille du serveur', 'Borrar la familia del servidor', 'Apagar a família do servidor'],
+  'Family deleted from the server. Progress stays on this device.': ['Famille supprimée du serveur. La progression reste sur cet appareil.', 'Familia borrada del servidor. El progreso se queda en este dispositivo.', 'Família apagada do servidor. O progresso fica neste aparelho.'],
+  'A class code has 6 letters or digits (A–F, 0–9).': ['Un code de classe a 6 lettres ou chiffres (A–F, 0–9).', 'Un código de clase tiene 6 letras o cifras (A–F, 0–9).', 'Um código de turma tem 6 letras ou dígitos (A–F, 0–9).'],
+  'Choose an alias of 1–16 letters or digits — not the child’s real name.': ['Choisissez un pseudonyme de 1 à 16 lettres ou chiffres — pas le vrai prénom.', 'Elige un alias de 1 a 16 letras o cifras, no el nombre real.', 'Escolha um apelido de 1 a 16 letras ou dígitos — não o nome verdadeiro.'],
+  'Joined class {code} as “{alias}”. Nothing is shared until you tap “Share counts”.': [
+    'Classe {code} rejointe sous « {alias} ». Rien n’est partagé tant que vous ne touchez pas « Partager les chiffres ».',
+    'Unido a la clase {code} como «{alias}». No se comparte nada hasta que toques «Compartir cifras».',
+    'Entrou na turma {code} como “{alias}”. Nada é compartilhado até você tocar em “Compartilhar números”.',
+  ],
+  'Shared: lessons finished, skills mastered, current focus and language. Nothing else.': [
+    'Partagé : leçons terminées, compétences maîtrisées, domaine en cours et langue. Rien d’autre.',
+    'Compartido: lecciones terminadas, habilidades dominadas, área actual e idioma. Nada más.',
+    'Compartilhado: lições concluídas, habilidades dominadas, foco atual e idioma. Nada mais.',
+  ],
+  'Schools: a teacher gives you a class code. Only an alias you choose and four counts are shared — never names, answers or audio. You decide when to share.': [
+    'École : un enseignant vous donne un code de classe. Seuls un pseudonyme choisi par vous et quatre chiffres sont partagés — jamais de prénom, de réponses ni d’audio. Vous décidez quand partager.',
+    'Escuela: un docente te da un código de clase. Solo se comparten un alias que eliges y cuatro cifras, nunca nombres, respuestas ni audio. Tú decides cuándo compartir.',
+    'Escola: um professor lhe dá um código de turma. Só um apelido escolhido por você e quatro números são compartilhados — nunca nomes, respostas ou áudio. Você decide quando compartilhar.',
+  ],
+  'Class {code}': ['Classe {code}', 'Clase {code}', 'Turma {code}'],
+  'Class code (e.g. 3FA9C1)': ['Code de classe (ex. 3FA9C1)', 'Código de clase (p. ej. 3FA9C1)', 'Código da turma (ex. 3FA9C1)'],
+  'Alias shown to the teacher (not the real name)': ['Pseudonyme montré à l’enseignant (pas le vrai prénom)', 'Alias que verá el docente (no el nombre real)', 'Apelido mostrado ao professor (não o nome verdadeiro)'],
+  'Join class': ['Rejoindre la classe', 'Unirse a la clase', 'Entrar na turma'],
+  'Share counts': ['Partager les chiffres', 'Compartir cifras', 'Compartilhar números'],
+  'Teacher space': ['Espace enseignant', 'Espacio docente', 'Espaço do professor'],
+  'For teachers: create a class and give the code to families. You will see only the alias each family chose and four counts. Families decide when to share.': [
+    'Pour les enseignants : créez une classe et donnez le code aux familles. Vous verrez seulement le pseudonyme choisi par chaque famille et quatre chiffres. Les familles décident quand partager.',
+    'Para docentes: crea una clase y da el código a las familias. Solo verás el alias que eligió cada familia y cuatro cifras. Las familias deciden cuándo compartir.',
+    'Para professores: crie uma turma e passe o código às famílias. Você verá só o apelido escolhido por cada família e quatro números. As famílias decidem quando compartilhar.',
+  ],
+  'Create a class': ['Créer une classe', 'Crear una clase', 'Criar uma turma'],
+  'Class created. Give families the code {code}.': ['Classe créée. Donnez aux familles le code {code}.', 'Clase creada. Da a las familias el código {code}.', 'Turma criada. Passe às famílias o código {code}.'],
+  Refresh: ['Actualiser', 'Actualizar', 'Atualizar'],
+  '{a} lessons · {b} skills mastered · {focus} · {lang}': ['{a} leçons · {b} compétences maîtrisées · {focus} · {lang}', '{a} lecciones · {b} habilidades dominadas · {focus} · {lang}', '{a} lições · {b} habilidades dominadas · {focus} · {lang}'],
+  'not shared yet': ['pas encore partagé', 'aún no compartido', 'ainda não compartilhado'],
+  locked: ['verrouillé', 'bloqueado', 'bloqueado'],
+  discovered: ['découvert', 'descubierto', 'descoberto'],
+  learning: ['en cours', 'aprendiendo', 'aprendendo'],
+  mastered: ['maîtrisé', 'dominado', 'dominado'],
+  'review-due': ['à revoir', 'para repasar', 'para revisar'],
+  // Plans (src/core/plans.ts)
+  'LEON Free': ['LEON Gratuit', 'LEON Gratis', 'LEON Grátis'],
+  'LEON Family': ['LEON Famille', 'LEON Familia', 'LEON Família'],
+  'LEON School': ['LEON École', 'LEON Escuela', 'LEON Escola'],
+  Free: ['Gratuit', 'Gratis', 'Grátis'],
+  'Proposed: US$7.99/month or US$59.99/year, regional prices (set in the stores)': [
+    'Proposé : 7,99 $ US/mois ou 59,99 $ US/an, prix régionaux (fixés dans les boutiques)',
+    'Propuesto: 7,99 US$/mes o 59,99 US$/año, precios regionales (fijados en las tiendas)',
+    'Proposto: US$ 7,99/mês ou US$ 59,99/ano, preços regionais (definidos nas lojas)',
+  ],
+  'Free for teachers during testing': ['Gratuit pour les enseignants pendant les tests', 'Gratis para docentes durante las pruebas', 'Grátis para professores durante os testes'],
+  '1 child': ['1 enfant', '1 niño', '1 criança'],
+  'The full reading and maths path in one language': ['Tout le parcours lecture et maths dans une langue', 'Todo el recorrido de lectura y matemáticas en un idioma', 'Todo o percurso de leitura e matemática em um idioma'],
+  'Leon’s Island, the story and the library': ['L’île de Léon, l’histoire et la bibliothèque', 'La isla de Leon, la historia y la biblioteca', 'A ilha do Leon, a história e a biblioteca'],
+  'Weekly report on this device': ['Bilan de la semaine sur cet appareil', 'Informe semanal en este dispositivo', 'Relatório semanal neste aparelho'],
+  'Up to 4 children': ['Jusqu’à 4 enfants', 'Hasta 4 niños', 'Até 4 crianças'],
+  'All teaching languages': ['Toutes les langues d’apprentissage', 'Todos los idiomas de enseñanza', 'Todos os idiomas de ensino'],
+  'Connected AI: new decodable stories and extra explanations': ['IA connectée : nouvelles histoires déchiffrables et explications en plus', 'IA conectada: historias decodificables nuevas y explicaciones extra', 'IA conectada: novas histórias decodificáveis e explicações extras'],
+  'Encrypted sync between the family’s devices': ['Synchronisation chiffrée entre les appareils de la famille', 'Sincronización cifrada entre los dispositivos de la familia', 'Sincronização criptografada entre os aparelhos da família'],
+  'Share progress with a class (alias only)': ['Partager la progression avec une classe (pseudonyme seulement)', 'Compartir el progreso con una clase (solo alias)', 'Compartilhar o progresso com uma turma (só apelido)'],
+  'Class codes': ['Codes de classe', 'Códigos de clase', 'Códigos de turma'],
+  'Progress counts per child alias — no names, no answers, no audio': ['Chiffres de progression par pseudonyme — sans prénom, sans réponses, sans audio', 'Cifras de progreso por alias: sin nombres, sin respuestas, sin audio', 'Números de progresso por apelido — sem nomes, sem respostas, sem áudio'],
+};
+
+/** Translate a parent-space string; English is the key and the fallback. */
+export function parentT(locale: Locale) {
+  const i: 0 | 1 | 2 | null = locale === 'fr-FR' ? 0 : locale === 'es-ES' ? 1 : locale === 'pt-BR' ? 2 : null;
+  return (en: string, vars: Record<string, string | number> = {}) => {
+    const base = i === null ? en : (PARENT_STRINGS[en]?.[i] ?? en);
+    return base.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
+  };
+}

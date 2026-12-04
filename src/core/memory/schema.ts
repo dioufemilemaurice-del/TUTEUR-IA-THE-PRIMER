@@ -120,6 +120,8 @@ export interface Household {
     sessionMinutes: number;
     soundOn: boolean;
     reduceMotion: boolean;
+    /** Language of the parent space (the child's language when unset). */
+    parentLocale?: Locale;
   };
   /** Family sync (optional). The secret never leaves the family's devices (D-023). */
   family?: {

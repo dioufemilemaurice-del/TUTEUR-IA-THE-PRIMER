@@ -28,8 +28,8 @@ async function stubSpeech(page: Page) {
 }
 
 async function passGate(page: Page) {
-  const q = await page.getByText(/(What is \w+ times \w+\?|Combien font \d+ fois \d+)/).textContent();
-  const [, a, b] = /(?:What is|Combien font) (\w+) (?:times|fois) (\w+)/.exec(q ?? '')!;
+  const q = await page.getByText(/(What is \w+ times \w+\?|Combien font \d+ fois \d+|Cuánto es \d+ por \d+|Quanto é \d+ vezes \d+)/).textContent();
+  const [, a, b] = /(?:What is|Combien font|Cuánto es|Quanto é) (\w+) (?:times|fois|por|vezes) (\w+)/.exec(q ?? '')!;
   const num = (w: string) => (/^\d+$/.test(w) ? Number(w) : WORDS.indexOf(w));
   const answer = String(num(a!) * num(b!));
   for (const d of answer) await page.getByTestId(`key-${d}`).click();
@@ -261,6 +261,15 @@ test('Spanish learner gets the Spanish programme', async ({ page }) => {
   await page.screenshot({ path: `${SHOTS}/25-song.png` });
   await page.getByTestId('song-stop').click();
   await expect(page.getByTestId('song-letters')).toBeVisible();
+
+  // The parent space follows the family's language and can be switched.
+  await page.goto('/parent');
+  await passGate(page);
+  await expect(page.getByText('Lo que ayudó').or(page.getByText('Esta semana'))).toBeVisible();
+  await expect(page.getByText('Privacidad y datos')).toBeVisible();
+  await page.getByTestId('parent-lang-pt-BR').click();
+  await expect(page.getByText('Privacidade e dados')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/26-parent-pt.png` });
 });
 
 test('connected mode: a new AI story is shown only if LEON’s own check passes on the device', async ({ page }) => {

@@ -1,5 +1,14 @@
 # Progress
 
+## 2026-12-04 — phase 4: parent space in four languages, Wolof plan
+**Done**
+- **Parent space in EN/FR/ES/PT** with a language picker (D-027): every section, button, message, status and plan. A test checks that nothing is missing.
+- The default child name follows the language.
+- **Wolof**: a draft letter inventory and a plan (`docs/WOLOF.md`) listing what the expert, voice recordings and families must provide. It is not taught, and a test keeps it out of the app.
+- Checks: 85/85 unit + server tests, 4/4 E2E (the Spanish scenario now opens the parent space in Spanish and switches it to Portuguese; screenshot 26), typecheck and lint clean.
+
+**Waiting on 👤:** native-speaker review of the ES/PT text; a Wolof reading expert; recorded Wolof voices.
+
 ## 2026-12-04 — phase 3: songs and a new game
 **Done**
 - **The Stage** (`/songs`, opened from the island): 3 songs in 4 languages — the sound song (built from the letters this child has met), fireflies counting to ten and back, goodnight island. Leon chants each line over an original synthesised tune, and the line lights up. Music follows the parent's sound setting (D-026).

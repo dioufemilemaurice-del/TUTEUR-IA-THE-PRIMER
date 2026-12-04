@@ -7,7 +7,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, T
 import Svg, { Path } from 'react-native-svg';
 
 import { DEFAULT_IDENTITY } from '@/core/memory/schema';
-import type { AgeBand, Locale } from '@/core/types';
+import { tr, type AgeBand, type Locale } from '@/core/types';
 import { useLeon } from '@/state/LeonContext';
 import { Teacher } from '@/ui/avatar/Teacher';
 import { Badge, Button, Screen, Squish, Wordmark } from '@/ui/components';
@@ -105,7 +105,7 @@ export default function Setup() {
   const handoff = async () => {
     if (busy) return;
     setBusy(true);
-    await createLearner({ displayName: childName || (locale === 'fr-FR' ? 'Mon enfant' : 'My child'), ageBand: age, locale }, { ...DEFAULT_IDENTITY, name: locale === 'fr-FR' ? 'Léon' : 'Leon' });
+    await createLearner({ displayName: childName || tr(locale, { en: 'My child', fr: 'Mon enfant', es: 'Mi peque', pt: 'Minha criança' }), ageBand: age, locale }, { ...DEFAULT_IDENTITY, name: locale === 'fr-FR' ? 'Léon' : 'Leon' });
     router.replace({ pathname: '/studio', params: { next: 'placement', goal } });
   };
 
