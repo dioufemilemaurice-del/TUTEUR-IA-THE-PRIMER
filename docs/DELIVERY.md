@@ -47,7 +47,7 @@ node scripts/build-artifact.mjs dist-single dist-artifact/index.html
 - The **privacy policy** (in the app and in `store/`) is a draft awaiting legal review.
 
 ## 3b. Android APK built locally (v0.2)
-An installable APK was compiled in the build environment, with no Expo account and no cost: `apercu/LEON-v0.3.0-build3-android.apk` (about 37 MB, arm64, Android 7+, targetSdk 36). Permissions: INTERNET, ACCESS_NETWORK_STATE, RECORD_AUDIO, VIBRATE, MODIFY_AUDIO_SETTINGS and WAKE_LOCK (the last two come from expo-audio and are normal permissions). It supersedes the v0.2 APKs. It is not in git; it was sent directly.
+An installable APK was compiled in the build environment, with no Expo account and no cost: `apercu/LEON-v0.3.1-build4-android.apk` (about 37 MB, arm64, Android 7+, targetSdk 36). Permissions: INTERNET, ACCESS_NETWORK_STATE, RECORD_AUDIO, VIBRATE, MODIFY_AUDIO_SETTINGS and WAKE_LOCK (the last two come from expo-audio and are normal permissions). It supersedes the v0.2 APKs. It is not in git; it was sent directly.
 - **Signing:** signed with the Android *debug* key. That is fine for installing on your own phone (allow "install unknown apps"), but not for the Play Store, which needs a release key (EAS can manage it).
 - **Testing:** **not yet run on a device or emulator.** This environment has no KVM, so no emulator can boot. The same JS bundle passes the web E2E tests.
 - **How it was built:**
