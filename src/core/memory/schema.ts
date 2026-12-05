@@ -112,6 +112,8 @@ export interface LearnerMemory {
   drawings?: import('../media/recordings').Drawing[];
   /** Books the child made with Leon (deterministic, decodable; D-068). */
   myBooks?: import('../curriculum/content').Story[];
+  /** The child's living world (D-073): objects, plants, projects, missions. Own version + repair (core/world/engine.ts). */
+  world?: import('../world/engine').WorldState;
   /** Decorations the child chose for Leon's house with sparks (optional: older memories have none). */
   house?: { owned: string[] };
   /** Audit log of memory changes (no raw audio, no raw transcripts). */

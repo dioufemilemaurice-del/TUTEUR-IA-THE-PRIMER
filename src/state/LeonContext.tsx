@@ -12,6 +12,7 @@ import { clearBookCache } from '@/services/bookCache';
 import { deviceKey, deviceRandom } from '@/services/deviceKey';
 import { webSealer } from '@/services/webKey';
 import { setSfxMuted } from '@/services/sound';
+import { familyToken, setFamilyToken } from '@/services/gatewayAuth';
 import { setMuted, setVoiceGateway } from '@/services/voice';
 
 const plain: KeyValueStorage = {
@@ -84,6 +85,7 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
       setMuted(!h.settings.soundOn);
       setSfxMuted(!h.settings.soundOn);
       setVoiceGateway(voiceGatewayFor(h));
+      setFamilyToken(h.family?.deviceToken);
       setMemoryError(null);
     } catch (e) {
       setMemoryError((e as Error).message);
@@ -109,6 +111,7 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
     setMuted(!h.settings.soundOn);
     setSfxMuted(!h.settings.soundOn);
     setVoiceGateway(voiceGatewayFor(h));
+    setFamilyToken(h.family?.deviceToken);
     await store.saveHousehold(h);
   }, []);
 
@@ -157,7 +160,7 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
     const s = household.settings;
     if (s.mode === 'connected' && s.serverUrl && household.consent?.cloudAI) {
       const model = s.provider.startsWith('claude-') ? s.provider : 'claude-opus-5-5';
-      return new RemoteProvider(s.serverUrl, model);
+      return new RemoteProvider(s.serverUrl, model, fetch, familyToken);
     }
     return new DeterministicProvider();
   }, [household]);

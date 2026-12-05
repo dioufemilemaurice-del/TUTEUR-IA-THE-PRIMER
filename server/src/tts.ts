@@ -1,5 +1,6 @@
 import { screenTeacherText } from '../../src/core/safety/content-filter';
 import type { Locale } from '../../src/core/types';
+import { fallbackResponse, type CostGuard, type Fallback, type Meter } from './costs';
 
 /**
  * Natural voice for book text, connected mode only (D-043).
@@ -26,7 +27,9 @@ export const DEFAULT_TTS: TtsVoiceConfig = {
 };
 
 export interface TtsProvider {
-  synthesize(text: string, locale: Locale, signal: AbortSignal): Promise<Uint8Array>;
+  /** Model id used for pricing (server/src/costs.ts); default eleven_multilingual_v2. */
+  readonly model?: string;
+  synthesize(text: string, locale: Locale, signal: AbortSignal, meter?: Meter): Promise<Uint8Array>;
 }
 
 export class ElevenLabsTts implements TtsProvider {
@@ -34,7 +37,10 @@ export class ElevenLabsTts implements TtsProvider {
     private readonly key: string,
     private readonly cfg: TtsVoiceConfig,
   ) {}
-  async synthesize(text: string, locale: Locale, signal: AbortSignal): Promise<Uint8Array> {
+  get model() {
+    return this.cfg.model;
+  }
+  async synthesize(text: string, locale: Locale, signal: AbortSignal, meter?: Meter): Promise<Uint8Array> {
     const voice = this.cfg.voices[locale];
     if (!voice) throw new Error('no_voice');
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_22050_32`, {
@@ -44,6 +50,8 @@ export class ElevenLabsTts implements TtsProvider {
       signal,
     });
     if (!r.ok) throw new Error(`tts_${r.status}`);
+    // Billed per character of text sent.
+    meter?.({ characters: text.length });
     return new Uint8Array(await r.arrayBuffer());
   }
 }
@@ -86,21 +94,37 @@ export class AudioCache {
   }
 }
 
-export async function handleTts(url: string, provider: TtsProvider, cache: AudioCache, timeoutMs = 15000): Promise<{ status: number; audio?: Uint8Array; error?: string }> {
+export async function handleTts(
+  url: string,
+  provider: TtsProvider,
+  cache: AudioCache,
+  opts: { timeoutMs?: number; guard?: CostGuard } = {},
+): Promise<{ status: number; audio?: Uint8Array; error?: string; fallback?: Fallback }> {
   const q = new URL(url, 'http://x').searchParams;
   const c = checkTtsText(q.get('locale') ?? '', q.get('text') ?? '');
   if (!c.ok) return { status: 400, error: c.error };
   const key = `${c.locale}|${c.text}`;
-  const hit = cache.get(key);
-  if (hit) return { status: 200, audio: hit };
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  const timer = setTimeout(() => ac.abort(), opts.timeoutMs ?? 15000);
   try {
+    if (opts.guard) {
+      // Screened book text, no child data: safe to cache and to share across families.
+      const out = await opts.guard.engine.run(
+        { provider: 'elevenlabs', model: provider.model ?? DEFAULT_TTS.model, accountId: opts.guard.accountId, estimate: { characters: c.text.length }, cacheKey: `tts|${key}`, dedupeKey: `tts|${key}`, signal: ac.signal },
+        (meter) => provider.synthesize(c.text, c.locale, ac.signal, meter),
+      );
+      if (out.ok) return { status: 200, audio: out.value };
+      if (out.fallback === 'provider') return { status: 502, error: 'tts_unavailable', fallback: 'provider' };
+      const f = fallbackResponse(out.fallback);
+      return { status: f.status, error: 'connected_feature_unavailable', fallback: out.fallback };
+    }
+    const hit = cache.get(key);
+    if (hit) return { status: 200, audio: hit };
     const audio = await provider.synthesize(c.text, c.locale, ac.signal);
     cache.set(key, audio);
     return { status: 200, audio };
   } catch {
-    return { status: 502, error: 'tts_unavailable' };
+    return { status: 502, error: 'tts_unavailable', fallback: 'provider' };
   } finally {
     clearTimeout(timer);
   }

@@ -1,5 +1,17 @@
 # Progress
 
+## 2026-12-05 — gateway cost control and finance model
+**Done**
+- Cost Control Engine `server/src/costs.ts` wired into every paid call (explain, story, TTS, assessment): price table with cited, rounded-up estimates (`LEON_PRICES_JSON`), estimate before each call, atomic reserve → commit actual usage / release, reconciliation log, global / provider / plan / account monthly caps (fail closed), concurrency and rate per account, in-flight dedupe, TTS-only cache, retry and context caps, model routing, kill switches, 50/80/100 % alerts, `GET /v1/admin/costs` + `POST /v1/admin/costs/kill` behind `ADMIN_TOKEN`, counters persisted like accounts (D-071, `docs/COST_CONTROL.md`).
+- Blocked calls answer `{fallback: <reason>}`; the app keeps its local behaviour; nothing is shown to the child.
+- Finance model `server/src/finance.ts` + `server/finance-report.ts` (`cd server && npm run finance`) → `docs/FINANCE_MODEL.md` (D-072).
+- Tests: `server/costs.test.ts`, `server/finance.test.ts`.
+
+**Still to do**
+- The app must send the family device token on connected calls and on purchase verification; until then connected AI is off for everyone (free plan $0).
+- A shared counter before running more than one gateway instance.
+- Contracted prices from the publisher.
+
 ## 2026-12-05 — phase 15: what the other apps had and LEON did not (v0.10.0)
 **Done** (the 12 code-doable points of the competitor review)
 1. Reading fluency (words per minute, accuracy, trend) in the parent space (D-059).

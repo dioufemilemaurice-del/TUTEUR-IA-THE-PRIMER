@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 
 import { scoresFromAzure, type ScoredWord } from '../../src/core/agent/pronunciation';
 import type { Locale } from '../../src/core/types';
+import { fallbackResponse, hashKey, type CostGuard } from './costs';
 
 /**
  * Read-aloud scoring for children, connected mode only (D-044).
@@ -75,7 +76,16 @@ export function checkAssessQuery(url: string): { ok: true; locale: Locale; text:
   return { ok: true, locale: locale as Locale, text };
 }
 
-export async function handleAssess(url: string, audio: Buffer, scorer: PronunciationScorer, convert: (b: Buffer) => Promise<Buffer> = toWav): Promise<{ status: number; body: Record<string, unknown> }> {
+/** Seconds of audio in a 16 kHz mono 16-bit WAV (what Azure is billed on). */
+export const wavSeconds = (wav: Buffer) => Math.max(0, wav.length - 44) / 32000;
+
+export async function handleAssess(
+  url: string,
+  audio: Buffer,
+  scorer: PronunciationScorer,
+  convert: (b: Buffer) => Promise<Buffer> = toWav,
+  opts: { guard?: CostGuard } = {},
+): Promise<{ status: number; body: Record<string, unknown> }> {
   const q = checkAssessQuery(url);
   if (!q.ok) return { status: 400, body: { error: q.error } };
   if (audio.length < 1000 || audio.length > MAX_AUDIO_BYTES) return { status: 400, body: { error: 'bad_audio' } };
@@ -83,11 +93,29 @@ export async function handleAssess(url: string, audio: Buffer, scorer: Pronuncia
   const timer = setTimeout(() => ac.abort(), 15000);
   try {
     const wav = await convert(audio);
-    const r = await scorer.score(wav, q.text, q.locale, ac.signal);
+    let r: { words: ScoredWord[]; confidence: number };
+    if (opts.guard) {
+      // The child's voice: never cached; dedupe only an identical recording from the same account.
+      const out = await opts.guard.engine.run(
+        {
+          provider: 'azure-speech',
+          model: 'pronunciation-assessment',
+          accountId: opts.guard.accountId,
+          estimate: { seconds: Math.min(15, Math.max(1, wavSeconds(wav))) },
+          dedupeKey: `assess|${opts.guard.accountId}|${q.locale}|${q.text}|${hashKey(wav.toString('base64'))}`,
+          signal: ac.signal,
+        },
+        () => scorer.score(wav, q.text, q.locale, ac.signal),
+      );
+      if (!out.ok) return out.fallback === 'provider' ? { status: 502, body: { error: 'assess_unavailable', fallback: 'provider' } } : fallbackResponse(out.fallback);
+      r = out.value;
+    } else {
+      r = await scorer.score(wav, q.text, q.locale, ac.signal);
+    }
     // Only words and scores go back: no transcript of anything else the child said.
     return { status: 200, body: { words: r.words.filter((w) => w.error !== 'Insertion').slice(0, 60), confidence: r.confidence } };
   } catch {
-    return { status: 502, body: { error: 'assess_unavailable' } };
+    return { status: 502, body: { error: 'assess_unavailable', fallback: 'provider' } };
   } finally {
     clearTimeout(timer);
   }

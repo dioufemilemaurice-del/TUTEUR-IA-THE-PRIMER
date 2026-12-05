@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/gateway.mjs --packages=external",
-    "start": "node dist/gateway.mjs"
+    "start": "node dist/gateway.mjs",
+    "finance": "esbuild finance-report.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/finance-report.mjs && node dist/finance-report.mjs"
   },
   "engines": {
     "node": ">=20"

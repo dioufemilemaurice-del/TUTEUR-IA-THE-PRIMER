@@ -100,4 +100,6 @@ export interface Observation {
   /** Confidence of the capture itself (e.g. speech recognizer confidence). */
   captureConfidence: number;
   at: string;
+  /** Where the evidence came from: a lesson, or using the skill in the child's world (transfer, D-074). Absent = lesson. */
+  context?: 'lesson' | 'world';
 }

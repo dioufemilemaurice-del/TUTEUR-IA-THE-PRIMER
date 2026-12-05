@@ -8,6 +8,7 @@ import type { Locale } from '@/core/types';
 import { VOICES } from '@/ui/avatar/parts';
 import { CLIPS } from '@/content/voice/clips';
 import { clipId } from '@/core/voice/clips';
+import { authHeader } from './gatewayAuth';
 
 /**
  * LEON Live — demo-mode voice layer.
@@ -46,7 +47,7 @@ export function hasClip(text: string, locale: Locale) {
 }
 
 let current: AudioPlayer | null = null;
-function playAudio(source: number | string, maxMs: number): Promise<boolean> {
+function playAudio(source: number | string | { uri: string; headers: Record<string, string> }, maxMs: number): Promise<boolean> {
   return new Promise((resolve) => {
     let p: AudioPlayer;
     try {
@@ -93,7 +94,7 @@ export async function speak(text: string, opts: { locale: Locale; voice?: string
     } else if (opts.book && gateway && text.length <= 280) {
       opts.onStart?.();
       const url = `${gateway}/v1/tts?locale=${encodeURIComponent(opts.locale)}&text=${encodeURIComponent(text)}`;
-      if (await playAudio(url, Math.min(30000, 6000 + text.length * 90))) return;
+      if (await playAudio({ uri: url, headers: authHeader() }, Math.min(30000, 6000 + text.length * 90))) return;
     }
   }
   return speakDevice(text, opts);

@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { DeterministicProvider, RemoteProvider } from '../src/core/agent/providers';
+import { CostEngine, defaultCostConfig } from './src/costs';
 import { createGateway, handleExplain, RateLimiter, type ModelChooser, type ModelChooserInput } from './src/gateway';
 
 /**
@@ -105,7 +106,9 @@ describe('HTTP gateway + app RemoteProvider', () => {
   afterEach(() => close?.());
 
   async function start(chooser: ModelChooser, limit = 30) {
-    const server = createGateway({ chooser, allowedOrigins: ['https://leon.example'], limiter: new RateLimiter(limit, 60_000) });
+    // A funded test engine: anonymous clients are on the free plan, given a test allowance here.
+    const costs = new CostEngine({ ...defaultCostConfig(), globalCapUsd: 10, providerCapsUsd: { anthropic: 10 }, planCapsUsd: { free: 1 } });
+    const server = createGateway({ chooser, allowedOrigins: ['https://leon.example'], limiter: new RateLimiter(limit, 60_000), costs });
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
     close = () => server.close();
     return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

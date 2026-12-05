@@ -7,6 +7,7 @@ import { TEACHER_PAGE, TEACHER_PAGE_CSP } from './teacher-page';
 import { handleStory, type StoryWriter } from './story';
 import { AudioCache, handleTts, type TtsProvider } from './tts';
 import { handleAssess, MAX_AUDIO_BYTES, type PronunciationScorer } from './assess';
+import { CostEngine, defaultCostConfig, fallbackResponse, hashKey, sameSecret, PROVIDERS, type CostGuard, type Meter, type ProviderId } from './costs';
 
 import { buildExplanation, DEFAULT_STRATEGIES, resolveExplanation, type ExplanationId } from '../../src/core/agent/explanations';
 import type { ExplainContext } from '../../src/core/agent/providers';
@@ -89,7 +90,12 @@ export interface ModelChooserInput {
 
 export interface ModelChooser {
   readonly provider: string;
-  choose(input: ModelChooserInput, signal: AbortSignal): Promise<ModelChoice>;
+  /** Characters of the fixed system prompt (for the cost estimate); default 6000. */
+  readonly systemChars?: number;
+  /** max_tokens of the request (for the cost estimate); default 1024. */
+  readonly maxTokens?: number;
+  /** `meter` receives the provider's reported usage, before any output check. */
+  choose(input: ModelChooserInput, signal: AbortSignal, meter?: Meter): Promise<ModelChoice>;
 }
 
 export const STRATEGY_DESCRIPTIONS: Record<ExplanationId, string> = {
@@ -143,7 +149,7 @@ function containsWord(text: string, word: string) {
 
 export type GatewayResult = { status: number; body: Record<string, unknown> };
 
-export async function handleExplain(raw: unknown, chooser: ModelChooser, opts: { timeoutMs?: number } = {}): Promise<GatewayResult> {
+export async function handleExplain(raw: unknown, chooser: ModelChooser, opts: { timeoutMs?: number; guard?: CostGuard } = {}): Promise<GatewayResult> {
   const parsed = ExplainRequest.safeParse(raw);
   if (!parsed.success) return { status: 400, body: { error: 'invalid_request', issues: parsed.error.issues.slice(0, 5).map((i) => i.path.join('.')) } };
   const { model, context: ctx } = parsed.data;
@@ -167,13 +173,43 @@ export async function handleExplain(raw: unknown, chooser: ModelChooser, opts: {
   }
   const forbidden = forbiddenFor(ctx.target, ctx.locale);
 
+  // Cost control: route to the cheapest priced model of at least the requested tier.
+  let usedModel: AllowedModel = model;
+  if (opts.guard) {
+    const routed = opts.guard.engine.pickModel('anthropic', model, ALLOWED_MODELS);
+    if (!routed) return fallbackResponse('price_unknown');
+    usedModel = routed as AllowedModel;
+  }
+  const input: ModelChooserInput = { model: usedModel, locale: ctx.locale, ageBand: ctx.ageBand, skillId: ctx.skillId, attempt: ctx.attempt, options, utterance, forbidden };
+
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), opts.timeoutMs ?? 7000);
   let choice: ModelChoice;
   try {
-    choice = await chooser.choose({ model, locale: ctx.locale, ageBand: ctx.ageBand, skillId: ctx.skillId, attempt: ctx.attempt, options, utterance, forbidden }, ac.signal);
+    if (opts.guard) {
+      const user = JSON.stringify(input);
+      const out = await opts.guard.engine.run(
+        {
+          provider: 'anthropic',
+          model: usedModel,
+          accountId: opts.guard.accountId,
+          estimate: { promptChars: user.length + (chooser.systemChars ?? 6000), maxOutputTokens: chooser.maxTokens ?? 1024 },
+          // Personal context (an utterance may be in it): dedupe within the same account only. Never cached.
+          dedupeKey: `explain|${opts.guard.accountId}|${hashKey(user)}`,
+          signal: ac.signal,
+        },
+        (meter, m) => chooser.choose({ ...input, model: m as AllowedModel }, ac.signal, meter),
+      );
+      if (!out.ok) {
+        if (out.fallback !== 'provider') return fallbackResponse(out.fallback);
+        throw out.error;
+      }
+      choice = out.value;
+    } else {
+      choice = await chooser.choose(input, ac.signal);
+    }
   } catch (e) {
-    return { status: 502, body: { error: 'model_unavailable', detail: ac.signal.aborted ? 'timeout' : (e as Error).name } };
+    return { status: 502, body: { error: 'model_unavailable', detail: ac.signal.aborted ? 'timeout' : (e as Error)?.name, fallback: 'provider' } };
   } finally {
     clearTimeout(timer);
   }
@@ -192,7 +228,7 @@ export async function handleExplain(raw: unknown, chooser: ModelChooser, opts: {
   const check = validateModelActions(envelope, { source: 'model' });
   if (check.rejected.length > 0) return { status: 502, body: { error: 'model_output_rejected', reason: 'action contract' } };
 
-  return { status: 200, body: { explanationId: chosen, envelope, provider: chooser.provider, model } };
+  return { status: 200, body: { explanationId: chosen, envelope, provider: chooser.provider, model: usedModel } };
 }
 
 /** Fixed-window limiter per client key. In-memory: one gateway instance. */
@@ -234,6 +270,15 @@ export interface GatewayOptions {
   assess?: PronunciationScorer;
   /** Store receipt verification for LEON Plus (App Store / Play; credentials held here). */
   purchases?: PurchaseVerification;
+  /**
+   * Cost Control Engine (server/src/costs.ts). Every paid provider call goes
+   * through it. Default: an engine with no budget, i.e. no paid call at all.
+   */
+  costs?: CostEngine;
+  /** Called after cost counters or plans change (persistence). */
+  onCostsChanged?: () => void;
+  /** Bearer token for GET /v1/admin/costs. Unset → the admin routes answer 404. */
+  adminToken?: string;
 }
 
 function readBody(req: IncomingMessage, max: number): Promise<string> {
@@ -267,6 +312,16 @@ export function createGateway(opts: GatewayOptions): Server {
   const limiter = opts.limiter ?? new RateLimiter(30, 60_000);
   const maxBody = opts.maxBodyBytes ?? 16_384;
   const audioCache = new AudioCache();
+  const costs = opts.costs ?? new CostEngine(defaultCostConfig());
+  const costsChanged = () => opts.onCostsChanged?.();
+
+  /** The budget owner: a signed-in family, else an anonymous client (free plan). IPs are only kept hashed. */
+  const accountFor = (req: IncomingMessage): string => {
+    const auth = req.headers.authorization;
+    const bearer = typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7) : undefined;
+    const family = bearer && opts.accounts ? opts.accounts.familyIdForToken(bearer) : null;
+    return family ? `family:${family}` : `anon:${hashKey(`ip|${req.socket.remoteAddress ?? 'unknown'}`).slice(0, 16)}`;
+  };
 
   const send = (res: ServerResponse, status: number, body: unknown, origin?: string) => {
     const headers: Record<string, string> = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
@@ -293,6 +348,28 @@ export function createGateway(opts: GatewayOptions): Server {
     }
     if (req.method === 'GET' && req.url === '/healthz') return send(res, 200, { ok: true, provider: opts.chooser.provider, models: ALLOWED_MODELS });
     const path = (req.url ?? '').split('?')[0]!;
+    // Admin cost dashboard: hidden (404) unless ADMIN_TOKEN is set; token compared in constant time.
+    if (path === '/v1/admin/costs' || path === '/v1/admin/costs/kill') {
+      if (!opts.adminToken) return send(res, 404, { error: 'not_found' });
+      if (!limiter.allow(`admin|${req.socket.remoteAddress ?? 'unknown'}`)) return send(res, 429, { error: 'rate_limited' });
+      const auth = typeof req.headers.authorization === 'string' && req.headers.authorization.startsWith('Bearer ') ? req.headers.authorization.slice(7) : undefined;
+      if (!sameSecret(auth, opts.adminToken)) return send(res, 401, { error: 'unauthorized' });
+      if (req.method === 'GET' && path === '/v1/admin/costs') return send(res, 200, costs.dashboard());
+      if (req.method === 'POST' && path === '/v1/admin/costs/kill') {
+        let body: { target?: unknown; on?: unknown };
+        try {
+          body = JSON.parse(await readBody(req, 1024)) as typeof body;
+        } catch {
+          return send(res, 400, { error: 'bad_body' });
+        }
+        const target = body.target;
+        if ((target !== 'all' && !PROVIDERS.includes(target as ProviderId)) || typeof body.on !== 'boolean') return send(res, 400, { error: 'bad_request' });
+        costs.setKill(target as 'all' | ProviderId, body.on);
+        costsChanged();
+        return send(res, 200, { ok: true, killed: costs.dashboard().providers });
+      }
+      return send(res, 404, { error: 'not_found' });
+    }
     const isExplain = req.method === 'POST' && path === '/v1/explain';
     const isStory = req.method === 'POST' && path === '/v1/story' && !!opts.storyWriter;
     const isAccount = !!opts.accounts && (path.startsWith('/v1/family') || path.startsWith('/v1/sync/') || path.startsWith('/v1/school/'));
@@ -306,9 +383,11 @@ export function createGateway(opts: GatewayOptions): Server {
     if (origin && !opts.allowedOrigins.includes(origin) && !(sameOrigin && path.startsWith('/v1/school/'))) return send(res, 403, { error: 'origin_not_allowed' });
     const key = req.socket.remoteAddress ?? 'unknown';
     if (!limiter.allow(key)) return send(res, 429, { error: 'rate_limited' }, origin);
+    const guard: CostGuard = { engine: costs, accountId: accountFor(req) };
     if (isTts) {
-      const out = await handleTts(req.url ?? '', opts.tts!, audioCache);
-      if (!out.audio) return send(res, out.status, { error: out.error }, origin);
+      const out = await handleTts(req.url ?? '', opts.tts!, audioCache, { guard });
+      costsChanged();
+      if (!out.audio) return send(res, out.status, { error: out.error, ...(out.fallback ? { fallback: out.fallback } : {}) }, origin);
       const headers: Record<string, string> = { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=604800', 'x-content-type-options': 'nosniff' };
       if (origin && opts.allowedOrigins.includes(origin)) headers['access-control-allow-origin'] = origin;
       res.writeHead(200, headers);
@@ -323,7 +402,8 @@ export function createGateway(opts: GatewayOptions): Server {
       } catch {
         return send(res, 413, { error: 'bad_audio' }, origin);
       }
-      const out = await handleAssess(req.url ?? '', audio, opts.assess!);
+      const out = await handleAssess(req.url ?? '', audio, opts.assess!, undefined, { guard });
+      costsChanged();
       return send(res, out.status, out.body, origin);
     }
     const hasBody = req.method === 'POST' || req.method === 'PUT';
@@ -354,9 +434,14 @@ export function createGateway(opts: GatewayOptions): Server {
     }
     if (isPurchase) {
       const out = await handleVerifyPurchase(raw, opts.purchases!);
+      // A store-confirmed subscription sent with a family's device token gives that family its plan's AI allowance.
+      if (out.body.valid === true && guard.accountId.startsWith('family:')) {
+        if (costs.setPlanFromProduct(guard.accountId, String(out.body.productId), String(out.body.expiresAt))) costsChanged();
+      }
       return send(res, out.status, out.body, origin);
     }
-    const out = isStory ? await handleStory(raw, opts.storyWriter!) : await handleExplain(raw, opts.chooser, { timeoutMs: opts.timeoutMs });
+    const out = isStory ? await handleStory(raw, opts.storyWriter!, { guard }) : await handleExplain(raw, opts.chooser, { timeoutMs: opts.timeoutMs, guard });
+    costsChanged();
     send(res, out.status, out.body, origin);
   });
 }

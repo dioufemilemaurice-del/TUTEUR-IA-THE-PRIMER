@@ -1,5 +1,6 @@
 import type { Story } from '@/core/curriculum/content';
 import { checkDraft, type StoryTheme } from '@/core/curriculum/story-check';
+import { authHeader } from './gatewayAuth';
 
 /**
  * Connected mode only: ask the LEON gateway for a new decodable story. The
@@ -13,7 +14,7 @@ export async function requestStory(base: string, skillId: string, theme: StoryTh
   try {
     const res = await fetch(`${base.replace(/\/$/, '')}/v1/story`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...authHeader() },
       body: JSON.stringify({ skillId, theme }),
       signal: ctrl.signal,
     });

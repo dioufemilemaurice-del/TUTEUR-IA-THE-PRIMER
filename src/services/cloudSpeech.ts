@@ -5,6 +5,7 @@ import type { ScoredWord } from '@/core/agent/pronunciation';
 import { allows } from '@/core/commerce/plans';
 import type { Household } from '@/core/memory/schema';
 import type { Locale } from '@/core/types';
+import { authHeader } from './gatewayAuth';
 
 /**
  * Consented cloud scoring of a child's read-aloud (D-044). Used only when a
@@ -39,7 +40,7 @@ export function useCloudRead(base: string | undefined) {
         const audio = await (await fetch(uri)).blob();
         const r = await fetch(`${base.replace(/\/+$/, '')}/v1/assess?locale=${encodeURIComponent(locale)}&text=${encodeURIComponent(text)}`, {
           method: 'POST',
-          headers: { 'content-type': mimeFor(uri) },
+          headers: { 'content-type': mimeFor(uri), ...authHeader() },
           body: audio,
         });
         if (!r.ok) return { kind: 'failed' };

@@ -99,6 +99,11 @@ export class AccountStore {
     return null;
   }
 
+  /** The family a device token belongs to (used as the cost-control account), or null. */
+  familyIdForToken(t: string | undefined): string | null {
+    return this.familyByToken(t)?.id ?? null;
+  }
+
   createFamily() {
     const id = randomBytes(9).toString('base64url');
     const device = token();

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import { planByProduct, PLANS, withServerVerdict, type Entitlement, type PlanDef, type ServerVerdict } from '../core/commerce/plans';
+import { authHeader } from './gatewayAuth';
 
 /**
  * Store purchases for LEON Plus (D-049), through expo-iap (StoreKit 2 / Play
@@ -21,7 +22,7 @@ export async function verifyOnGateway(gateway: string, token: string | null | un
   try {
     const r = await fetch(`${gateway.replace(/\/$/, '')}/v1/purchases/verify`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...authHeader() },
       body: JSON.stringify({ platform: Platform.OS === 'ios' ? 'ios' : 'android', token }),
     });
     // 404/501: this gateway does not verify purchases (not set up): the store's answer stands.

@@ -68,6 +68,8 @@ export class RemoteProvider implements ReasoningProvider {
     private readonly baseUrl: string,
     readonly model: string,
     private readonly fetchImpl: typeof fetch = fetch,
+    /** The family's device token for the gateway's cost engine (D-071); never identifies the child. */
+    private readonly token: () => string | undefined = () => undefined,
   ) {}
   get id() {
     return `remote:${this.model}`;
@@ -78,7 +80,7 @@ export class RemoteProvider implements ReasoningProvider {
   async explain(ctx: ExplainContext, signal?: AbortSignal) {
     const res = await this.fetchImpl(`${this.baseUrl.replace(/\/$/, '')}/v1/explain`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(this.token() ? { authorization: `Bearer ${this.token()}` } : {}) },
       body: JSON.stringify({ model: this.model, context: ctx }),
       signal,
     });

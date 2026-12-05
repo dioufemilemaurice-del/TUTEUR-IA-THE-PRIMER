@@ -20,6 +20,10 @@ import { pilotSummary, SURVEY_QUESTIONS, type SurveyId } from '@/core/analytics/
 import { chooseNextSkill, lessonLength } from '@/core/curriculum/engine';
 import { garden, storyOfTheDay } from '@/core/daily/ritual';
 import { canDo } from '@/core/progress/cando';
+import { template as projectTemplate } from '@/core/world/build';
+import { say as sayL4 } from '@/core/world/catalog';
+import { evidenceLadder, RUNG_TEXT } from '@/core/world/knowledge';
+import { dropInterest, interestsOf, THEME_NAMES } from '@/core/world/themes';
 import { formatTime, REMINDER_TIMES } from '@/core/parent/reminder';
 import { setReminder } from '@/services/reminder';
 import { deleteAllClips, deleteClip, playClip } from '@/services/recorder';
@@ -121,6 +125,7 @@ export default function Parent() {
         <PlusSection />
         {learner && <WeeklyCard learner={learner} />}
         {learner && <ProgressCard learner={learner} />}
+        {learner && <WorldCard learner={learner} />}
         {learner && <ReadingAloudCard learner={learner} />}
         {learner && <ReminderCard />}
         {learner && <PilotCard learner={learner} />}
@@ -484,6 +489,58 @@ function ProgressCard({ learner }: { learner: LearnerMemory }) {
         </Text>
         <Text style={styles.small}>{T({ en: 'These numbers are counted on this device only. They contain no names, answers or recordings, and are never sent anywhere.', fr: 'Ces chiffres sont comptés sur cet appareil uniquement. Ils ne contiennent ni nom, ni réponse, ni enregistrement, et ne sont jamais envoyés.', es: 'Estas cifras se cuentan solo en este dispositivo. No contienen nombres, respuestas ni grabaciones y nunca se envían.', pt: 'Estes números são contados só neste aparelho. Não contêm nomes, respostas nem gravações e nunca são enviados.' })}</Text>
         <Button title={T({ en: 'Delete usage numbers', fr: 'Effacer ces chiffres', es: 'Borrar estas cifras', pt: 'Apagar estes números' })} kind="quiet" onPress={() => saveHousehold({ ...household, events: [] })} testID="delete-usage" />
+      </Card>
+    </Section>
+  );
+}
+
+/**
+ * The evidence ladder and the child's world (D-074): what each skill has
+ * really shown, from introduced to used in a new situation, plus projects
+ * finished and the interests the child chose. Observed data only.
+ */
+function WorldCard({ learner }: { learner: LearnerMemory }) {
+  const { household, saveLearner } = useLeon();
+  const L = household.settings.parentLocale ?? learner.profile.locale;
+  const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(L, l);
+  const practised = Object.values(learner.skills)
+    .filter((st) => hasSkill(st.skillId) && st.attempts > 0)
+    .sort((a, b) => (b.lastPracticedAt ?? '').localeCompare(a.lastPracticedAt ?? ''))
+    .slice(0, 8);
+  const w = learner.world;
+  const done = (w?.projects ?? []).filter((p) => p.doneAt);
+  const helped = (w?.done ?? []).filter((d) => d.outcome !== 'not-yet');
+  const alone = helped.filter((d) => d.outcome === 'independent').length;
+  const likes = interestsOf(learner);
+  return (
+    <Section title={T({ en: 'What each skill has shown', fr: 'Ce que chaque compétence a montré', es: 'Lo que cada habilidad ha mostrado', pt: 'O que cada habilidade mostrou' })}>
+      <Card style={{ gap: 8 }} testID="world-card">
+        <Text style={styles.small}>{T({ en: 'Each step is counted from real answers: in lessons, and when the skill is used in the child’s world (helping a friend with a count, reading a sign). Help from Leon is shown as help.', fr: 'Chaque étape vient de vraies réponses : en leçon, et quand la compétence sert dans le monde de l’enfant (aider un ami à compter, lire un panneau). L’aide de Léon est comptée comme une aide.', es: 'Cada paso sale de respuestas reales: en las lecciones y cuando la habilidad se usa en el mundo del niño (ayudar a contar, leer un letrero). La ayuda de Leon cuenta como ayuda.', pt: 'Cada etapa vem de respostas reais: nas lições e quando a habilidade é usada no mundo da criança (ajudar a contar, ler uma placa). A ajuda do Leon conta como ajuda.' })}</Text>
+        {practised.length === 0 && <Text style={styles.small}>{T({ en: 'Nothing practised yet.', fr: 'Rien de pratiqué pour l’instant.', es: 'Nada practicado todavía.', pt: 'Nada praticado ainda.' })}</Text>}
+        {practised.map((st) => {
+          const rungs = evidenceLadder(learner, st.skillId);
+          return (
+            <View key={st.skillId} testID="evidence-row">
+              <Text style={styles.p}>{skillTitle(st.skillId, L)}</Text>
+              <Text style={styles.small}>{rungs.map((r) => `✓ ${tr(L, RUNG_TEXT[r])}`).join('   ')}</Text>
+            </View>
+          );
+        })}
+        <Text style={styles.skill}>{T({ en: 'In the child’s world', fr: 'Dans le monde de l’enfant', es: 'En el mundo del niño', pt: 'No mundo da criança' })}</Text>
+        <Text style={styles.small} testID="world-summary">
+          {T({ en: `Friends helped: ${helped.length} (${alone} without help). Projects finished: ${done.length}.`, fr: `Amis aidés : ${helped.length} (dont ${alone} sans aide). Projets terminés : ${done.length}.`, es: `Amigos ayudados: ${helped.length} (${alone} sin ayuda). Proyectos terminados: ${done.length}.`, pt: `Amigos ajudados: ${helped.length} (${alone} sem ajuda). Projetos concluídos: ${done.length}.` })}
+          {done.length > 0 && `\n${done.slice(-5).map((p) => { const t = projectTemplate(p.template); return t ? `• ${sayL4(t.name, L)}` : ''; }).join('\n')}`}
+        </Text>
+        <Text style={styles.skill}>{T({ en: 'Interests chosen by the child', fr: 'Centres d’intérêt choisis par l’enfant', es: 'Intereses elegidos por el niño', pt: 'Interesses escolhidos pela criança' })}</Text>
+        <Text style={styles.small}>{T({ en: 'They only change the objects and friends in missions and projects, never what is learned. Remove one at any time.', fr: 'Ils changent seulement les objets et les amis des missions et des projets, jamais ce qui est appris. Vous pouvez en retirer un à tout moment.', es: 'Solo cambian los objetos y amigos de las misiones y proyectos, nunca lo que se aprende. Puede quitar uno cuando quiera.', pt: 'Só mudam os objetos e amigos das missões e projetos, nunca o que se aprende. Remova um quando quiser.' })}</Text>
+        <View style={styles.row}>
+          {likes.length === 0 && <Text style={styles.small}>—</Text>}
+          {likes.map((th) => (
+            <Squish key={th} onPress={() => void saveLearner(dropInterest(learner, th, new Date()))} label={`${sayL4(THEME_NAMES[th], L)} ✕`} style={styles.pill} testID={`interest-${th}`}>
+              <Text style={styles.pillText}>{sayL4(THEME_NAMES[th], L)} ✕</Text>
+            </Squish>
+          ))}
+        </View>
       </Card>
     </Section>
   );

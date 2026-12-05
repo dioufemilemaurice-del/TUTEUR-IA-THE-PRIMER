@@ -22,6 +22,7 @@ Legend: [x] done in this repo, [ ] still to do. The app has **not been released*
 ## AI
 - [ ] Run the AI_EVALUATIONS suite with a real key; record the results
 - [ ] Deploy the gateway (HTTPS, secret manager, origin allow-list, monitoring without request bodies)
+- [x] Cost control on every paid call (D-071). [ ] 👤 Set `LEON_BUDGET_GLOBAL_USD`, `LEON_BUDGET_PROVIDERS_JSON`, contracted `LEON_PRICES_JSON`, `LEON_COSTS_FILE` and `ADMIN_TOKEN` on the deployed gateway. [ ] App sends the family device token on connected calls and purchase verification.
 - [ ] Confirm the provider's terms for products used by minors
 
 ## Legal and stores
