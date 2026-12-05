@@ -1,4 +1,4 @@
-import { hasKind, is, kind, recipe, SUPPLIES, ZONES, zoneExists, type ZoneId } from './catalog';
+import { hasKind, is, kind, recipe, SAND_SHAPES, stationOf, SUPPLIES, ZONES, zoneExists, type ZoneId } from './catalog';
 
 /**
  * Living World Engine (docs/WORLD_ENGINE.md, D-073).
@@ -36,6 +36,8 @@ export interface Entity {
   label?: string;
   /** For books: the id of the story in LearnerMemory.myBooks. */
   storyId?: string;
+  /** For framed drawings: the id of the drawing in LearnerMemory.drawings. */
+  drawingId?: string;
   by: 'child' | 'leon';
   at: string;
 }
@@ -93,6 +95,9 @@ export type WorldAction =
   | { t: 'write'; id: string; text: string }
   | { t: 'shelve'; id: string; shelf: string }
   | { t: 'add-book'; storyId: string; title: string }
+  | { t: 'draw'; zone: ZoneId; slot: number; shape: string }
+  | { t: 'hang'; drawingId: string; zone: ZoneId; slot: number }
+  | { t: 'perform'; stage: string }
   | { t: 'remove'; id: string };
 
 export type WorldEvent =
@@ -107,6 +112,8 @@ export type WorldEvent =
   | { e: 'written'; id: string; text: string }
   | { e: 'shelved'; id: string }
   | { e: 'removed'; id: string }
+  | { e: 'drawn'; id: string; shape: string }
+  | { e: 'performed'; id: string; kinds: string[] }
   | { e: 'discovered'; kind: string };
 
 export type ActResult = { ok: true; world: WorldState; events: WorldEvent[] } | { ok: false; reason: Refusal };
@@ -123,6 +130,8 @@ export type Refusal =
   | 'too-full'
   | 'missing-ingredients'
   | 'no-workbench'
+  | 'no-station'
+  | 'nothing-on-stage'
   | 'cannot'
   | 'world-full'
   | 'bad-text';
@@ -159,7 +168,40 @@ export function starterWorld(now: Date): WorldState {
     e('w7', 'shelf', 'library', 5),
     e('w8', 'boat', 'harbour', 7),
   ];
-  return { v: WORLD_VERSION, seq: 9, entities: Object.fromEntries(list.map((x) => [x.id, x])), lastDay: dayKey(now), discovered: [], log: [], projects: [], done: [] };
+  const w: WorldState = { v: WORLD_VERSION, seq: 9, entities: Object.fromEntries(list.map((x) => [x.id, x])), lastDay: dayKey(now), discovered: [], log: [], projects: [], done: [] };
+  return withTerritories(w, now);
+}
+
+/** What each territory starts with. Stable ids so they are added exactly once. */
+const TERRITORY_STARTERS: { id: string; kind: string; zone: ZoneId; slot: number }[] = [
+  { id: 'w9', kind: 'toy-chest', zone: 'house', slot: 5 },
+  { id: 'w10', kind: 'bed', zone: 'house', slot: 0 },
+  { id: 'w11', kind: 'stall', zone: 'village', slot: 5 },
+  { id: 'w12', kind: 'oven', zone: 'village', slot: 2 },
+  { id: 'w13', kind: 'pine-tree', zone: 'forest', slot: 1 },
+  { id: 'w14', kind: 'berry-bush', zone: 'forest', slot: 6 },
+  { id: 'w15', kind: 'log', zone: 'forest', slot: 9 },
+  { id: 'w16', kind: 'stage-floor', zone: 'stage', slot: 5 },
+  { id: 'w17', kind: 'sand-pile', zone: 'beach', slot: 2 },
+];
+
+/**
+ * Opens the newer territories in a world made before they existed (v0.12).
+ * Adds only what is missing, never moves or removes the child's things: if a
+ * starter's spot is taken, it goes to the first free spot of its zone.
+ */
+export function withTerritories(w: WorldState, now: Date): WorldState {
+  let entities = w.entities;
+  for (const st of TERRITORY_STARTERS) {
+    if (entities[st.id] || Object.values(entities).some((e) => e.kind === st.kind && e.zone === st.zone)) continue;
+    const taken = (s: number) => Object.values(entities).some((e) => e.zone === st.zone && e.slot === s && !e.in);
+    let slot: number | null = taken(st.slot) ? null : st.slot;
+    if (slot === null) for (let s = 0; s < slotCount(st.zone); s++) if (!taken(s)) { slot = s; break; }
+    if (slot === null) continue;
+    entities = { ...entities, [st.id]: { id: st.id, kind: st.kind, zone: st.zone, slot, by: 'leon', at: now.toISOString() } };
+  }
+  if (entities === w.entities) return w;
+  return { ...w, entities, seq: Math.max(w.seq, 18) };
 }
 
 // ── Time: a new day only ever adds ─────────────────────────────────────────
@@ -350,7 +392,8 @@ export function act(w0: WorldState, a: WorldAction, now: Date): ActResult {
     case 'craft': {
       const r = recipe(a.recipe);
       if (!r) return no('cannot');
-      if (!onGround(w, a.zone).some((e) => e.kind === 'workbench')) return no('no-workbench');
+      const station = stationOf(r);
+      if (!onGround(w, a.zone).some((e) => e.kind === station)) return no(station === 'workbench' ? 'no-workbench' : 'no-station');
       const bag = basketOf(w);
       const use: string[] = [];
       for (const need of r.needs) {
@@ -391,9 +434,42 @@ export function act(w0: WorldState, a: WorldAction, now: Date): ActResult {
     case 'shelve': {
       return act(w, { t: 'put', ids: [a.id], into: a.shelf }, now);
     }
+    case 'draw': {
+      // Tracing a shape in the sand: free play, never assessed.
+      if (!(SAND_SHAPES as readonly string[]).includes(a.shape)) return no('cannot');
+      if (total >= MAX_ENTITIES) return no('world-full');
+      const bad = groundOk(w, 'sand-drawing', a.zone, a.slot);
+      if (bad) return no(bad);
+      const c = create(w, 'sand-drawing', { zone: a.zone, slot: a.slot }, now, { label: a.shape });
+      w = c.w;
+      events.push({ e: 'drawn', id: c.id, shape: a.shape });
+      w = discover(w, 'sand-drawing', events);
+      break;
+    }
+    case 'hang': {
+      // A drawing the child made (in "Draw") hangs in the world, framed. Once per drawing.
+      if (!/^[\w-]{1,64}$/.test(a.drawingId)) return no('cannot');
+      if (Object.values(w.entities).some((e) => e.drawingId === a.drawingId)) return no('cannot');
+      if (total >= MAX_ENTITIES) return no('world-full');
+      const bad = groundOk(w, 'picture', a.zone, a.slot);
+      if (bad) return no(bad);
+      const c = create(w, 'picture', { zone: a.zone, slot: a.slot }, now, { drawingId: a.drawingId });
+      w = c.w;
+      events.push({ e: 'created', id: c.id, kind: 'picture' });
+      w = discover(w, 'picture', events);
+      break;
+    }
+    case 'perform': {
+      const st = get(a.stage);
+      if (!st || !is(st.kind, 'stage')) return no('cannot');
+      const show = inside(w, st.id);
+      if (!show.length) return no('nothing-on-stage');
+      events.push({ e: 'performed', id: st.id, kinds: show.map((x) => x.kind) });
+      return { ok: true, world: logged(w, a, now, show.map((x) => x.kind).join(',')), events };
+    }
     case 'remove': {
       const e = get(a.id);
-      if (!e || is(e.kind, 'fixed') && e.by === 'leon') return no('cannot');
+      if (!e || ((is(e.kind, 'fixed') || is(e.kind, 'vehicle') || is(e.kind, 'station')) && e.by === 'leon')) return no('cannot');
       const content = inside(w, e.id);
       if (content.length > basketFree() - (e.in === 'basket' ? -1 : 0)) return no('basket-full');
       const entities = { ...w.entities };
@@ -404,7 +480,7 @@ export function act(w0: WorldState, a: WorldAction, now: Date): ActResult {
       break;
     }
   }
-  return { ok: true, world: logged(w, a, now, 'id' in a ? String(a.id) : ''), events };
+  return { ok: true, world: logged(w, a, now, 'id' in a ? String(a.id) : 'shape' in a ? a.shape : ''), events };
 }
 
 // ── Validation & repair (load-time safety net) ─────────────────────────────
@@ -442,6 +518,7 @@ export function repairWorld(raw: unknown, now: Date): WorldState {
     if (Number.isFinite(n)) maxN = Math.max(maxN, n);
   }
   base.seq = Math.max(base.seq, maxN + 1);
+  // (Territories are added after the repair below.)
   const taken = new Set<string>();
   for (const e of Object.values(base.entities)) {
     if (e.in && e.in !== 'basket' && !base.entities[e.in]) e.in = undefined;
@@ -456,7 +533,7 @@ export function repairWorld(raw: unknown, now: Date): WorldState {
       if (!e.in) taken.add(`${e.zone}:${e.slot}`);
     }
   }
-  return base;
+  return withTerritories(base, now);
 }
 
 // ── Helpers used by missions and projects ──────────────────────────────────

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { KINDS, RECIPES, SUPPLIES, kind } from '../../src/core/world/catalog';
-import { act, basketOf, BASKET_SIZE, inside, onGround, openWorld, repairWorld, starterWorld, validateWorld, type WorldState } from '../../src/core/world/engine';
+import { KINDS, RECIPES, SUPPLIES, ZONES, kind, stationOf, stationZone } from '../../src/core/world/catalog';
+import { act, basketOf, BASKET_SIZE, inside, onGround, openWorld, repairWorld, starterWorld, validateWorld, withTerritories, type WorldState } from '../../src/core/world/engine';
 import { childN, projectSteps, settleProjects, startProject, suggestIdeas, understandIdea } from '../../src/core/world/build';
-import { capabilities, evidenceLadder, recordWorldUse, signWords } from '../../src/core/world/knowledge';
+import { capabilities, evidenceLadder, readableKinds, recordWorldUse, signWords } from '../../src/core/world/knowledge';
 import { checkMission, finishMission, missionLine, nextMission, obtainable } from '../../src/core/world/missions';
 import { setInterest, themeOf } from '../../src/core/world/themes';
 import { worldBook } from '../../src/core/world/story';
@@ -11,6 +11,7 @@ import { worldFor } from '../../src/core/world';
 import { MemoryMap, MemoryStore } from '../../src/core/memory/store';
 import type { LearnerMemory } from '../../src/core/memory/schema';
 import { LOCALES } from '../../src/core/types';
+import { SKILLS } from '../../src/core/curriculum/skills';
 
 const NOW = new Date(2026, 11, 10, 17, 0);
 const later = (days: number) => new Date(2026, 11, 10 + days, 17, 0);
@@ -23,7 +24,7 @@ function must(r: ReturnType<typeof act>): WorldState {
   if (!r.ok) throw new Error(`refused: ${r.reason}`);
   return r.world;
 }
-const take = (w: WorldState, k: string, zone: 'garden' | 'workshop' | 'harbour' = 'garden') => must(act(w, { t: 'take-supply', kind: k, zone }, NOW));
+const take = (w: WorldState, k: string, zone: (typeof ZONES)[number]['id'] = 'garden') => must(act(w, { t: 'take-supply', kind: k, zone }, NOW));
 const lastIn = (w: WorldState, k: string) => basketOf(w).filter((e) => e.kind === k).at(-1)!;
 
 describe('world catalogue', () => {
@@ -310,5 +311,149 @@ describe('speak & build', () => {
     const shelf = onGround(w, 'library').find((e) => e.kind === 'shelf')!;
     expect(inside(w, shelf.id).map((e) => e.storyId)).toEqual([b.id]);
     expect(act(w, { t: 'add-book', storyId: b.id, title: b.title }, NOW)).toMatchObject({ ok: false });
+  });
+});
+
+/** Every skill practised and mastered: everything unlocked (for mission coverage). */
+function expert(m: LearnerMemory): LearnerMemory {
+  const base = Object.values(m.skills)[0]!;
+  const skills = Object.fromEntries(SKILLS.map((d) => [d.id, { ...base, ...m.skills[d.id], skillId: d.id, status: 'mastered' as const, attempts: 6, independentCorrect: 5, pKnown: 0.97 }]));
+  return { ...m, skills };
+}
+
+describe('territories (v0.12)', () => {
+  it('a new world has all nine places, each with something to do', () => {
+    const w = starterWorld(NOW);
+    expect(validateWorld(w)).toEqual([]);
+    for (const z of ZONES) expect(onGround(w, z.id).length + SUPPLIES.filter((s) => s.zone === z.id).length).toBeGreaterThan(0);
+    for (const k of ['toy-chest', 'bed', 'stall', 'oven', 'pine-tree', 'berry-bush', 'stage-floor', 'sand-pile']) expect(Object.values(w.entities).some((e) => e.kind === k)).toBe(true);
+  });
+
+  it('an older world gains the new places without losing or moving anything', () => {
+    const old = starterWorld(NOW);
+    const entities = Object.fromEntries(Object.entries(old.entities).filter(([, e]) => ['garden', 'workshop', 'library', 'harbour'].includes(e.zone)));
+    const before: WorldState = { ...old, entities, seq: 9 };
+    const after = repairWorld(JSON.parse(JSON.stringify(before)), NOW);
+    expect(validateWorld(after)).toEqual([]);
+    for (const [id, e] of Object.entries(before.entities)) expect(after.entities[id]).toEqual(e);
+    expect(Object.values(after.entities).some((e) => e.kind === 'oven')).toBe(true);
+    expect(after.seq).toBeGreaterThanOrEqual(18);
+    // Idempotent.
+    expect(withTerritories(after, NOW)).toBe(after);
+  });
+
+  it('a starter whose spot is taken goes to a free spot, never over the child’s thing', () => {
+    const base = starterWorld(NOW);
+    const entities = Object.fromEntries(Object.entries(base.entities).filter(([, e]) => e.kind !== 'oven'));
+    entities.mine = { id: 'mine', kind: 'sign', zone: 'village', slot: 2, by: 'child', at: '' };
+    const w = withTerritories({ ...base, entities }, NOW);
+    const oven = Object.values(w.entities).find((e) => e.kind === 'oven')!;
+    expect(oven.slot).not.toBe(2);
+    expect(w.entities.mine!.slot).toBe(2);
+    expect(validateWorld(w)).toEqual([]);
+  });
+
+  it('recipes are made at their station, in its place', () => {
+    for (const r of RECIPES) expect(kind(stationOf(r)).traits).toContain('station');
+    let w = starterWorld(NOW);
+    for (let i = 0; i < 3; i++) w = take(w, 'wheat-seed');
+    const wheat = RECIPES.find((r) => r.makes === 'bread')!;
+    expect(stationZone(stationOf(wheat))).toBe('village');
+    // Bread needs wheat: grow it first.
+    const spot = [...Array(12).keys()].find((x) => !onGround(w, 'garden').some((e) => e.slot === x))!;
+    w = must(act(w, { t: 'plant', id: lastIn(w, 'wheat-seed').id, zone: 'garden', slot: spot }, NOW));
+    for (let d = 1; d <= 3; d++) w = openWorld(w, later(d)).world;
+    const plant = onGround(w, 'garden').find((e) => e.kind === 'wheat-plant')!;
+    w = must(act(w, { t: 'harvest', id: plant.id }, later(3)));
+    expect(basketOf(w).filter((e) => e.kind === 'wheat').length).toBeGreaterThanOrEqual(wheat.needs.find((n) => n.kind === 'wheat')!.count);
+    const r1 = act(w, { t: 'craft', recipe: wheat.id, zone: 'workshop' }, later(3));
+    expect(r1.ok ? null : r1.reason).toBe('no-station');
+    w = must(act(w, { t: 'craft', recipe: wheat.id, zone: 'village' }, later(3)));
+    expect(basketOf(w).some((e) => e.kind === 'bread')).toBe(true);
+  });
+
+  it('stations Leon put down cannot be removed', () => {
+    const w = starterWorld(NOW);
+    const oven = Object.values(w.entities).find((e) => e.kind === 'oven')!;
+    const r = act(w, { t: 'remove', id: oven.id }, NOW);
+    expect(r.ok).toBe(false);
+  });
+
+  it('drawing in the sand: known shapes only, on a free spot', () => {
+    let w = starterWorld(NOW);
+    const free = [...Array(12).keys()].find((s) => !onGround(w, 'beach').some((e) => e.slot === s))!;
+    w = must(act(w, { t: 'draw', zone: 'beach', slot: free, shape: 'star' }, NOW));
+    const d = onGround(w, 'beach').find((e) => e.kind === 'sand-drawing')!;
+    expect(d.label).toBe('star');
+    expect(act(w, { t: 'draw', zone: 'beach', slot: free, shape: 'star' }, NOW).ok).toBe(false);
+    expect(act(w, { t: 'draw', zone: 'beach', slot: (free + 1) % 12, shape: '<script>' }, NOW).ok).toBe(false);
+    expect(act(w, { t: 'draw', zone: 'garden', slot: 11, shape: 'star' }, NOW).ok).toBe(false);
+  });
+
+  it('a child’s drawing hangs once, in the house', () => {
+    let w = starterWorld(NOW);
+    const free = [...Array(12).keys()].find((s) => !onGround(w, 'house').some((e) => e.slot === s))!;
+    w = must(act(w, { t: 'hang', drawingId: 'drawing-abc', zone: 'house', slot: free }, NOW));
+    expect(onGround(w, 'house').find((e) => e.kind === 'picture')!.drawingId).toBe('drawing-abc');
+    expect(act(w, { t: 'hang', drawingId: 'drawing-abc', zone: 'house', slot: (free + 1) % 12 }, NOW).ok).toBe(false);
+    expect(act(w, { t: 'hang', drawingId: '../../etc', zone: 'house', slot: (free + 1) % 12 }, NOW).ok).toBe(false);
+  });
+
+  it('a show needs something on the stage', () => {
+    let w = starterWorld(NOW);
+    const stage = Object.values(w.entities).find((e) => e.kind === 'stage-floor')!;
+    const r0 = act(w, { t: 'perform', stage: stage.id }, NOW);
+    expect(r0.ok ? null : r0.reason).toBe('nothing-on-stage');
+    w = take(w, 'drum', 'stage');
+    w = must(act(w, { t: 'put', ids: [lastIn(w, 'drum').id], into: stage.id }, NOW));
+    const r = act(w, { t: 'perform', stage: stage.id }, NOW);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.events[0]).toMatchObject({ e: 'performed', kinds: ['drum'] });
+  });
+});
+
+describe('territory missions', () => {
+  it('a newcomer reads nothing yet; a reader gets objects whose names they can decode', async () => {
+    const m = await learner('fr-FR');
+    expect(readableKinds(m)).toEqual([]);
+    const r = readableKinds(expert(m));
+    expect(r.length).toBeGreaterThan(3);
+    for (const x of r) expect(x.word).toMatch(/^\p{L}+$/u);
+  });
+
+  it('the order card shows a word and asks for a picture (the word is never in the spoken line)', async () => {
+    const m = expert(await learner('fr-FR'));
+    const ms = nextMission(m, starterWorld(NOW), NOW, { canHear: true, seed: 3, only: 'order' })!;
+    expect(ms.friend).toBe('bao');
+    expect(ms.choices).toContain(ms.answer);
+    expect(new Set(ms.choices).size).toBe(ms.choices!.length);
+    expect(missionLine(ms, 'fr-FR')).not.toContain(ms.words![0]);
+    expect(checkMission(ms, { given: 0, choice: ms.answer })).toBe(true);
+    expect(checkMission(ms, { given: 0, choice: ms.choices!.find((c) => c !== ms.answer) })).toBe(false);
+  });
+
+  it('forest and beach missions use the right skills and have the answer among the choices', async () => {
+    const m = expert(await learner());
+    const w = starterWorld(NOW);
+    for (const [only, skill] of [['make-ten', 'math.bonds.to10'], ['doubles', 'math.doubles.to10'], ['skip-count', 'math.skip.']] as const) {
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const ms = nextMission(m, w, NOW, { canHear: true, seed, only })!;
+        expect(ms.template).toBe(only);
+        expect(ms.skillId.startsWith(skill)).toBe(true);
+        expect(ms.choices).toContain(ms.answer);
+        if (only === 'make-ten') expect(ms.a! + (ms.answer as number)).toBe(10);
+        if (only === 'doubles') expect(ms.answer).toBe(2 * ms.a!);
+        if (only === 'skip-count') expect(ms.answer).toBe(ms.a! * ms.b!);
+        for (const l of LOCALES) expect(missionLine(ms, l).length).toBeGreaterThan(10);
+      }
+    }
+  });
+
+  it('new missions are reproducible with a seed', async () => {
+    const m = expert(await learner());
+    const w = starterWorld(NOW);
+    const a = nextMission(m, w, NOW, { canHear: true, seed: 42 });
+    const b = nextMission(m, w, NOW, { canHear: true, seed: 42 });
+    expect(a).toEqual(b);
   });
 });

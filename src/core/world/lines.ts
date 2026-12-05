@@ -1,5 +1,5 @@
 import type { Locale } from '../types';
-import { kind, say, type L4 } from './catalog';
+import { kind, say, SHAPE_NAMES, type L4, type SandShape } from './catalog';
 import type { Refusal, WorldEvent } from './engine';
 
 /**
@@ -29,6 +29,12 @@ export function eventLine(ev: WorldEvent, locale: Locale): string | null {
       return L({ en: 'Off we go! Everything inside came along.', fr: 'En route ! Tout ce qui était dedans a suivi.', es: '¡En marcha! Todo lo de dentro vino también.', pt: 'Lá vamos nós! Tudo que estava dentro veio junto.' });
     case 'put':
       return L({ en: `${ev.count} put inside.`, fr: `${ev.count} rangé${ev.count > 1 ? 's' : ''} dedans.`, es: `${ev.count} dentro.`, pt: `${ev.count} dentro.` });
+    case 'drawn': {
+      const sh = say(SHAPE_NAMES[ev.shape as SandShape] ?? SHAPE_NAMES.circle, locale);
+      return L({ en: `You drew ${sh} in the sand!`, fr: `Tu as tracé ${sh} dans le sable !`, es: `¡Dibujaste ${sh} en la arena!`, pt: `Você desenhou ${sh} na areia!` });
+    }
+    case 'performed':
+      return showLine(ev.kinds, locale);
     case 'discovered':
       return L({ en: `A new discovery: ${name(ev.kind, 1, locale)}!`, fr: `Nouvelle découverte : ${name(ev.kind, 1, locale)} !`, es: `¡Nuevo descubrimiento: ${name(ev.kind, 1, locale)}!`, pt: `Nova descoberta: ${name(ev.kind, 1, locale)}!` });
     default:
@@ -38,7 +44,7 @@ export function eventLine(ev: WorldEvent, locale: Locale): string | null {
 
 /** The most interesting line for a batch of events (discoveries first). */
 export function bestLine(events: WorldEvent[], locale: Locale): string | null {
-  const order: WorldEvent['e'][] = ['discovered', 'harvested', 'crafted', 'written', 'travelled', 'planted', 'grew', 'put'];
+  const order: WorldEvent['e'][] = ['performed', 'discovered', 'harvested', 'crafted', 'written', 'drawn', 'travelled', 'planted', 'grew', 'put'];
   for (const e of order) {
     const ev = events.find((x) => x.e === e);
     if (ev) return eventLine(ev, locale);
@@ -58,12 +64,30 @@ export function refusalLine(r: Refusal, locale: Locale): string {
     'too-full': { en: 'It is full! Try another one.', fr: 'C’est plein ! Essaie un autre.', es: '¡Está lleno! Prueba otro.', pt: 'Está cheio! Tente outro.' },
     'missing-ingredients': { en: 'We need more things in the basket for that.', fr: 'Il faut plus de choses dans le panier pour ça.', es: 'Necesitamos más cosas en la cesta.', pt: 'Precisamos de mais coisas na cesta.' },
     'no-workbench': { en: 'We make things at the workshop.', fr: 'On fabrique à l’atelier.', es: 'Fabricamos en el taller.', pt: 'Fabricamos na oficina.' },
+    'no-station': { en: 'That is made somewhere else: look at the picture to see where.', fr: 'Ça se fabrique ailleurs : regarde l’image pour savoir où.', es: 'Eso se hace en otro sitio: mira la imagen para saber dónde.', pt: 'Isso se faz em outro lugar: veja a imagem para saber onde.' },
+    'nothing-on-stage': { en: 'Put something on the stage first, then we can show it!', fr: 'Pose d’abord quelque chose sur l’estrade, et on fait le spectacle !', es: '¡Pon algo en la tarima primero y hacemos el espectáculo!', pt: 'Coloque algo no palco primeiro e fazemos o show!' },
     'world-full': { en: 'Your world is very full! Put some things away first.', fr: 'Ton monde est très plein ! Range quelques objets d’abord.', es: '¡Tu mundo está muy lleno! Guarda algunas cosas.', pt: 'Seu mundo está muito cheio! Guarde algumas coisas.' },
     'bad-text': { en: 'Let’s choose words from the tiles.', fr: 'Choisissons des mots dans les étiquettes.', es: 'Elijamos palabras de las fichas.', pt: 'Vamos escolher palavras das fichas.' },
     cannot: { en: 'Hmm, that does not work here. Try something else!', fr: 'Hum, ça ne marche pas ici. Essaie autre chose !', es: 'Mmm, eso no funciona aquí. ¡Prueba otra cosa!', pt: 'Hum, isso não funciona aqui. Tente outra coisa!' },
     unknown: { en: 'Let’s try something else!', fr: 'Essayons autre chose !', es: '¡Probemos otra cosa!', pt: 'Vamos tentar outra coisa!' },
   };
   return L(lines[r]);
+}
+
+/** Leon presents what the child put on the stage: real objects, named one by one. */
+export function showLine(kinds: string[], locale: Locale): string {
+  const names = [...new Set(kinds)].slice(0, 4).map((k) => say(kind(k).name, locale));
+  const and = say({ en: ' and ', fr: ' et ', es: ' y ', pt: ' e ' }, locale);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')}${and}${names.at(-1)}` : names[0] ?? '';
+  return say(
+    {
+      en: `Ladies and gentlemen… on stage today: ${list}! Take a bow!`,
+      fr: `Mesdames et messieurs… aujourd’hui sur scène : ${list} ! On salue !`,
+      es: `Señoras y señores… hoy en el escenario: ${list}. ¡Una reverencia!`,
+      pt: `Senhoras e senhores… hoje no palco: ${list}! Agradeçam!`,
+    },
+    locale,
+  );
 }
 
 export const ACTION_TEXT: Record<string, L4> = {
@@ -78,4 +102,7 @@ export const ACTION_TEXT: Record<string, L4> = {
   books: { en: 'Books', fr: 'Livres', es: 'Libros', pt: 'Livros' },
   move: { en: 'Move', fr: 'Déplacer', es: 'Mover', pt: 'Mover' },
   remove: { en: 'Put away', fr: 'Enlever', es: 'Quitar', pt: 'Tirar' },
+  draw: { en: 'Draw', fr: 'Tracer', es: 'Dibujar', pt: 'Desenhar' },
+  show: { en: 'Show time!', fr: 'Spectacle !', es: '¡Función!', pt: 'Hora do show!' },
+  hang: { en: 'Hang a drawing', fr: 'Accrocher un dessin', es: 'Colgar un dibujo', pt: 'Pendurar um desenho' },
 };

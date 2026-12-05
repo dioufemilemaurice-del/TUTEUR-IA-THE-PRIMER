@@ -2,9 +2,9 @@ import { isUnlocked, mulberry32 } from '../curriculum/engine';
 import { getSkill, hasSkill } from '../curriculum/skills';
 import type { LearnerMemory } from '../memory/schema';
 import type { Locale } from '../types';
-import { is, kind, say, SUPPLIES, type Theme, type ZoneId } from './catalog';
+import { is, kind, RECIPES, say, stationOf, SUPPLIES, type Theme, type ZoneId } from './catalog';
 import { basketOf, gift, giveAway, type MissionRecord, type WorldState } from './engine';
-import { capabilities, recordWorldUse } from './knowledge';
+import { capabilities, readableKinds, recordWorldUse } from './knowledge';
 import { themeOf } from './themes';
 
 /**
@@ -17,16 +17,23 @@ import { themeOf } from './themes';
  * deterministically, and gives a real thing back into the world.
  */
 
-export type Template = 'gather' | 'add-more' | 'take-away' | 'share' | 'compare' | 'groups' | 'read-stall';
+export type Template = 'gather' | 'add-more' | 'take-away' | 'share' | 'compare' | 'groups' | 'read-stall' | 'order' | 'skip-count' | 'make-ten' | 'doubles';
 export type Reason = 'review' | 'learning' | 'use-it' | 'first-step';
-export type FriendId = 'pip' | 'nora' | 'tiko' | 'mira';
+export type FriendId = 'pip' | 'nora' | 'tiko' | 'mira' | 'bao' | 'oki' | 'kai';
 
 export const FRIENDS: Record<FriendId, { name: string; zone: ZoneId; role: { en: string; fr: string; es: string; pt: string } }> = {
   pip: { name: 'Pip', zone: 'garden', role: { en: 'the hedgehog baker', fr: 'le hérisson boulanger', es: 'el erizo panadero', pt: 'o ouriço padeiro' } },
   nora: { name: 'Nora', zone: 'harbour', role: { en: 'the heron captain', fr: 'la capitaine héron', es: 'la capitana garza', pt: 'a capitã garça' } },
   tiko: { name: 'Tiko', zone: 'workshop', role: { en: 'the little robot builder', fr: 'le petit robot bâtisseur', es: 'el pequeño robot constructor', pt: 'o robozinho construtor' } },
   mira: { name: 'Mira', zone: 'library', role: { en: 'the mole librarian', fr: 'la taupe bibliothécaire', es: 'la topa bibliotecaria', pt: 'a toupeira bibliotecária' } },
+  bao: { name: 'Bao', zone: 'village', role: { en: 'the frog grocer', fr: 'la grenouille épicière', es: 'la rana tendera', pt: 'a rã quitandeira' } },
+  oki: { name: 'Oki', zone: 'forest', role: { en: 'the owl ranger', fr: 'le hibou garde forestier', es: 'el búho guardabosques', pt: 'a coruja guarda-florestal' } },
+  kai: { name: 'Kai', zone: 'beach', role: { en: 'the crab lifeguard', fr: 'le crabe sauveteur', es: 'el cangrejo socorrista', pt: 'o caranguejo salva-vidas' } },
 };
+
+/** Who asks for what: each friend's requests fit their place. */
+const FRIEND_OF: Record<string, FriendId> = { apple: 'pip', carrot: 'pip', flower: 'pip', wheat: 'pip', bread: 'bao', pie: 'bao', soup: 'bao', jam: 'bao', berry: 'oki', pinecone: 'oki', shell: 'kai', sand: 'kai', 'fish-toy': 'kai', planet: 'tiko', star: 'tiko', 'rocket-part': 'tiko', dino: 'pip', 'dino-egg': 'pip', flag: 'tiko', tower: 'tiko', wheel: 'tiko' };
+const friendFor = (k: string): FriendId => FRIEND_OF[k] ?? 'tiko';
 
 export interface Mission {
   id: string;
@@ -50,14 +57,16 @@ export interface Mission {
 
 /** Countable things per theme, easiest to get first (supplies and harvests before crafting). */
 const THEME_ITEMS: Record<Theme, string[]> = {
-  nature: ['apple', 'carrot', 'flower'],
+  nature: ['apple', 'carrot', 'flower', 'berry', 'pinecone'],
   dinosaurs: ['dino-egg', 'dino', 'apple'],
-  castles: ['flag', 'tower', 'apple'],
-  space: ['star', 'rocket-part', 'apple'],
+  castles: ['bread', 'flag', 'tower', 'apple'],
+  space: ['planet', 'star', 'rocket-part', 'apple'],
   sea: ['shell', 'fish-toy', 'apple'],
   vehicles: ['wheel', 'apple', 'carrot'],
 };
-const REWARD: Record<string, string> = { apple: 'jam', carrot: 'bench', flower: 'bouquet', 'dino-egg': 'dino', dino: 'fence', flag: 'tower', tower: 'flag', star: 'rocket-part', 'rocket-part': 'star', shell: 'fish-toy', 'fish-toy': 'crate', wheel: 'cart' };
+const REWARD: Record<string, string> = { apple: 'jam', carrot: 'bench', flower: 'bouquet', 'dino-egg': 'dino', dino: 'fence', flag: 'tower', tower: 'flag', star: 'rocket-part', 'rocket-part': 'star', shell: 'fish-toy', 'fish-toy': 'crate', wheel: 'cart', berry: 'pie', pinecone: 'puppet', planet: 'rocket-part', bread: 'pie', sand: 'fish-toy', wheat: 'bread' };
+/** Pictures offered next to the right one on an order card (things every child has seen). */
+const ORDER_DISTRACTORS = ['apple', 'carrot', 'flower', 'shell', 'book', 'boat', 'wheel', 'star', 'bread', 'cup', 'hat', 'drum', 'lamp', 'mat'];
 
 /** Can the child get `n` of this kind in their world right now, without buying or waiting? */
 export function obtainable(w: WorldState, k: string, n: number): boolean {
@@ -65,8 +74,12 @@ export function obtainable(w: WorldState, k: string, n: number): boolean {
   if (SUPPLIES.some((s) => s.kind === k)) return true;
   const ground = Object.values(w.entities);
   if (ground.some((e) => is(e.kind, 'producer') && kind(e.kind).produces?.kind === k)) return n <= 10;
-  const crafted = ['bench', 'fence', 'birdhouse', 'wheel', 'crate', 'tower', 'flag', 'rocket-part', 'fish-toy'];
-  if (crafted.includes(k) && ground.some((e) => e.kind === 'wood-pile') && ground.some((e) => e.kind === 'workbench')) return n <= 3;
+  // Made from a recipe whose station and raw ingredients are in the world (wood pile, trees, sand…).
+  const r = RECIPES.find((x) => x.makes === k);
+  if (r && ground.some((e) => e.kind === stationOf(r))) {
+    const rawOk = r.needs.every((need) => SUPPLIES.some((s) => s.kind === need.kind) || ground.some((e) => is(e.kind, 'producer') && kind(e.kind).produces?.kind === need.kind && !is(e.kind, 'plant')));
+    if (rawOk) return n <= 3;
+  }
   return false;
 }
 
@@ -115,7 +128,7 @@ export function nextMission(m: LearnerMemory, w: WorldState, now: Date, opts: { 
     const n = 2 + Math.floor(r() * (c.countUpTo - 1));
     const sid = n <= 5 ? 'math.count.to5' : 'math.count.to10';
     const k = item(n);
-    add('gather', sid, () => ({ friend: k === 'apple' || k === 'carrot' || k === 'flower' ? 'pip' : 'tiko', item: k, n, answer: n, reward: REWARD[k] ?? 'jam' }));
+    add('gather', sid, () => ({ friend: friendFor(k), item: k, n, answer: n, reward: REWARD[k] ?? 'jam' }));
   }
   if (c.addWithin) {
     const max = Math.min(c.addWithin, 10);
@@ -156,6 +169,35 @@ export function nextMission(m: LearnerMemory, w: WorldState, now: Date, opts: { 
       const target = pickFrom(three, r);
       add('read-stall', c.readSkillId, () => ({ friend: 'mira', item: items[0]!, words: three, answer: target, choices: three, reward: REWARD[items[0]!] ?? 'jam' }));
     }
+  }
+  // Village of Sounds: Bao's order card says what she wants in a word the child can decode.
+  // The word is written, never spoken (reading for meaning); the answer is a picture.
+  if (c.readSkillId) {
+    const readable = readableKinds(m);
+    if (readable.length) {
+      const target = pickFrom(readable, r);
+      const others = ORDER_DISTRACTORS.filter((k) => k !== target.kind && !readable.some((x) => x.kind === k && x.word === target.word));
+      const two: string[] = [];
+      while (two.length < 2 && others.length) two.push(others.splice(Math.floor(r() * others.length), 1)[0]!);
+      const choices = [target.kind, ...two].sort(() => r() - 0.5);
+      add('order', c.readSkillId, () => ({ friend: 'bao', item: target.kind, words: [target.word], answer: target.kind, choices, reward: REWARD[target.kind] ?? 'bread' }));
+    }
+  }
+  // Number Forest: counting piles of pine cones by twos, fives or tens.
+  if (c.skipBy.length) {
+    const by = pickFrom(c.skipBy, r);
+    const piles = 2 + Math.floor(r() * (by === 2 ? 5 : 4));
+    const sid = by === 2 ? 'math.skip.twos' : by === 5 ? 'math.skip.fives' : 'math.skip.tens';
+    add('skip-count', sid, () => ({ friend: 'oki', item: 'pinecone', a: piles, b: by, answer: piles * by, choices: [piles * by - by, piles * by, piles * by + by].filter((x) => x > 0), reward: 'puppet' }));
+  }
+  if (c.canMakeTen) {
+    const a = 2 + Math.floor(r() * 7);
+    add('make-ten', 'math.bonds.to10', () => ({ friend: 'oki', item: 'berry', a, answer: 10 - a, choices: choicesAround(10 - a, r, 10), reward: 'pie' }));
+  }
+  // The beach: the same number of shells in each bucket.
+  if (c.canDouble) {
+    const a = 1 + Math.floor(r() * 5);
+    add('doubles', 'math.doubles.to10', () => ({ friend: 'kai', item: 'shell', a, answer: 2 * a, choices: choicesAround(2 * a, r, 10), reward: 'fish-toy' }));
   }
   if (!cands.length) return null;
   const total = cands.reduce((s, x) => s + x.w, 0);
@@ -227,6 +269,14 @@ export function missionLine(ms: Mission, locale: Locale): string {
       return L(`Which crate has more ${say(k.plural, locale)}?`, `Quelle caisse a le plus de ${say(k.plural, locale)} ?`, `¿Qué caja tiene más ${say(k.plural, locale)}?`, `Qual caixa tem mais ${say(k.plural, locale)}?`);
     case 'groups':
       return L(`${ms.a} crates, ${ms.b} in each. How many in all?`, `${ms.a} caisses, ${ms.b} dans chacune. Combien en tout ?`, `${ms.a} cajas, ${ms.b} en cada una. ¿Cuántos en total?`, `${ms.a} caixas, ${ms.b} em cada uma. Quantos ao todo?`);
+    case 'order':
+      return L(`${f} has an order card. Read it: what does ${f} want?`, `${f} a une commande. Lis la carte : qu’est-ce que ${f} veut ?`, `${f} tiene un pedido. Lee la tarjeta: ¿qué quiere ${f}?`, `${f} tem um pedido. Leia o cartão: o que ${f} quer?`);
+    case 'skip-count':
+      return L(`${f} made ${ms.a} piles of ${many(ms.b!)}. Count by ${ms.b}s: how many in all?`, `${f} a fait ${ms.a} tas de ${many(ms.b!)}. Compte de ${ms.b} en ${ms.b} : combien en tout ?`, `${f} hizo ${ms.a} montones de ${many(ms.b!)}. Cuenta de ${ms.b} en ${ms.b}: ¿cuántos en total?`, `${f} fez ${ms.a} montes de ${many(ms.b!)}. Conte de ${ms.b} em ${ms.b}: quantos ao todo?`);
+    case 'make-ten':
+      return L(`${f} has ${many(ms.a!)}. How many more to make 10?`, `${f} a ${many(ms.a!)}. Combien en faut-il encore pour faire 10 ?`, `${f} tiene ${many(ms.a!)}. ¿Cuántos faltan para 10?`, `${f} tem ${many(ms.a!)}. Quantos faltam para 10?`);
+    case 'doubles':
+      return L(`${f} has two buckets with ${many(ms.a!)} in each. How many shells in all?`, `${f} a deux seaux avec ${many(ms.a!)} dans chacun. Combien de coquillages en tout ?`, `${f} tiene dos cubos con ${many(ms.a!)} en cada uno. ¿Cuántas conchas en total?`, `${f} tem dois baldes com ${many(ms.a!)} em cada um. Quantas conchas ao todo?`);
     case 'read-stall':
       return L(`Mira’s shop is called “${ms.answer}”. Which sign says it?`, `La boutique de Mira s’appelle « ${ms.answer} ». Quel panneau le dit ?`, `La tienda de Mira se llama «${ms.answer}». ¿Qué letrero lo dice?`, `A loja da Mira se chama “${ms.answer}”. Qual placa diz isso?`);
   }

@@ -108,6 +108,28 @@ test('living world: play, help a friend, build an idea, write, make a book — o
   for (let i = 0; i < 10 && (await page.getByTestId('world-reader-next').isVisible()); i++) await page.getByTestId('world-reader-next').click();
   await page.getByTestId('world-reader-close').click();
 
+  // The newer territories: a shape in the sand, a show on the stage.
+  await page.getByTestId('zone-beach').click();
+  await expect(page.getByTestId('scene-beach')).toBeVisible();
+  await page.getByTestId('open-draw').click();
+  await page.getByTestId('draw-star').click();
+  await expect(page.getByTestId('world-line')).toContainText('sable');
+  await page.screenshot({ path: `${SHOTS}/68-world-beach.png` });
+  await page.getByTestId('zone-stage').click();
+  await page.getByTestId('open-supplies').click();
+  await page.getByTestId('supply-drum').click();
+  await page.getByTestId('basket-drum').click();
+  await page.getByTestId('tile-stage-5').click();
+  await page.getByTestId('act-show').click();
+  await expect(page.getByTestId('world-line')).toContainText('tambour');
+  await page.screenshot({ path: `${SHOTS}/69-world-stage.png` });
+  await page.getByTestId('zone-village').click();
+  await expect(page.getByTestId('scene-village')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/70-world-village.png` });
+  await page.getByTestId('zone-forest').click();
+  await expect(page.getByTestId('learn-here')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/71-world-forest.png` });
+
   expect(outside).toEqual([]);
 
   // Back online, reload: the world is exactly as it was left.

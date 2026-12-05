@@ -7,8 +7,8 @@ import { keepMyBook } from '@/core/reading/cocreate';
 import { tr } from '@/core/types';
 import { worldFor } from '@/core/world';
 import { projectSteps, settleProjects, startProject, stepText, template } from '@/core/world/build';
-import { is, kind, RECIPES, say, SUPPLIES, THEMES, ZONES, type Theme, type ZoneId } from '@/core/world/catalog';
-import { act, basketOf, inside, isGrown, type Entity, type WorldAction, type WorldEvent, type WorldState } from '@/core/world/engine';
+import { is, kind, RECIPES, SAND_SHAPES, say, SHAPE_NAMES, stationOf, SUPPLIES, THEMES, ZONES, type Theme, type ZoneId } from '@/core/world/catalog';
+import { act, basketOf, freeSlot, inside, isGrown, onGround, type Entity, type WorldAction, type WorldEvent, type WorldState } from '@/core/world/engine';
 import { signWords } from '@/core/world/knowledge';
 import { interestsOf, setInterest, THEME_NAMES } from '@/core/world/themes';
 import { ACTION_TEXT, bestLine, refusalLine } from '@/core/world/lines';
@@ -35,7 +35,17 @@ import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
 const clock = () => new Date();
 const THEME_SPRITE: Record<Theme, string> = { nature: 'flower-plant', dinosaurs: 'dino', castles: 'tower', space: 'rocket', sea: 'boat', vehicles: 'cart' };
-type Sheet = null | 'supplies' | 'craft' | 'sign' | 'books' | 'travel' | 'mission' | 'project';
+type Sheet = null | 'supplies' | 'craft' | 'sign' | 'books' | 'travel' | 'mission' | 'project' | 'draw' | 'hang';
+/** Where to learn the skill a territory uses (the lesson that feeds the world). */
+const LEARN_HERE: Partial<Record<ZoneId, { pathname: string; params?: Record<string, string> }>> = {
+  village: { pathname: '/lesson', params: { plan: 'reading' } },
+  forest: { pathname: '/lesson', params: { plan: 'math' } },
+  library: { pathname: '/library' },
+  stage: { pathname: '/songs' },
+  harbour: { pathname: '/games' },
+  beach: { pathname: '/trace' },
+  house: { pathname: '/draw' },
+};
 
 export default function WorldScreen() {
   const { learner, household, saveLearner } = useLeon();
@@ -171,12 +181,35 @@ export default function WorldScreen() {
     if (is(k, 'sign')) actions.push({ id: 'write', text: say(ACTION_TEXT.write!, locale), run: () => setSheet('sign') });
     if (is(k, 'vehicle') && !is(k, 'fixed')) actions.push({ id: 'travel', text: say(ACTION_TEXT.travel!, locale), run: () => setSheet('travel') });
     if (is(k, 'shelf')) actions.push({ id: 'books', text: say(ACTION_TEXT.books!, locale), run: () => setSheet('books') });
-    if (k === 'workbench') actions.push({ id: 'craft', text: say(ACTION_TEXT.craft!, locale), run: () => setSheet('craft') });
+    if (is(k, 'station')) actions.push({ id: 'craft', text: say(ACTION_TEXT.craft!, locale), run: () => setSheet('craft') });
+    if (is(k, 'stage')) actions.push({ id: 'show', text: say(ACTION_TEXT.show!, locale), run: () => void perform(sel.id) });
     if (!is(k, 'fixed') && sel.by === 'child' && k !== 'book') actions.push({ id: 'remove', text: say(ACTION_TEXT.remove!, locale), run: () => void run({ t: 'remove', id: sel.id }).then((ok) => ok && setSelected(null)) });
   }
 
   const project = (world.projects ?? []).find((p) => p.id === projectId) ?? (world.projects ?? []).filter((p) => !p.doneAt).at(-1);
   const supplies = SUPPLIES.filter((s) => s.zone === zone);
+  const here = onGround(world, zone);
+  const stationsHere = new Set(here.filter((e) => is(e.kind, 'station')).map((e) => e.kind));
+  const recipesHere = RECIPES.filter((r) => stationsHere.has(stationOf(r)));
+  const stageHere = here.find((e) => is(e.kind, 'stage'));
+  const hung = new Set(Object.values(world.entities).flatMap((e) => (e.drawingId ? [e.drawingId] : [])));
+  const drawings = learner.drawings ?? [];
+  const toHang = drawings.filter((d) => !hung.has(d.id)).slice(0, 8);
+  const learnHere = LEARN_HERE[zone];
+
+  /** Puts a new thing on the first free spot of this place (draw, hang). */
+  const placeNew = async (make: (slot: number) => WorldAction) => {
+    const slot = freeSlot(world, zone);
+    if (slot === null) return talk(L({ en: 'This place is full! Put something away first.', fr: 'Cet endroit est plein ! Range un objet d’abord.', es: '¡Este lugar está lleno! Guarda algo primero.', pt: 'Este lugar está cheio! Guarde algo primeiro.' }));
+    if (await run(make(slot))) setSheet(null);
+  };
+
+  const perform = async (stageId: string) => {
+    if (await run({ t: 'perform', stage: stageId })) {
+      setBurst((b) => b + 1);
+      playSfx('fanfare');
+    }
+  };
 
   const makeWorldBook = async () => {
     const now = clock();
@@ -200,13 +233,16 @@ export default function WorldScreen() {
           <Squish onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} label={t(locale, 'back')} style={styles.round} testID="world-home">
             <Text style={styles.roundText}>←</Text>
           </Squish>
-          <View style={styles.tabs}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={{ flex: 1 }}>
             {ZONES.map((z) => (
-              <Squish key={z.id} role="tab" selected={zone === z.id} onPress={() => { setZone(z.id); setSelected(sel && selInBasket ? selected : null); }} label={say(z.name, locale)} testID={`zone-${z.id}`} style={[styles.tab, zone === z.id && styles.tabOn]}>
-                <Text style={styles.tabText} numberOfLines={1}>{say(z.name, locale)}</Text>
+              <Squish key={z.id} role="tab" selected={zone === z.id} onPress={() => { setZone(z.id); setSelected(sel && selInBasket ? selected : null); setSheet((x) => (x === 'mission' ? x : null)); }} label={say(z.name, locale)} testID={`zone-${z.id}`} style={[styles.tab, zone === z.id && styles.tabOn]}>
+                <View style={styles.tabIn}>
+                  <SpriteIcon sprite={z.sprite} size={26} />
+                  <Text style={styles.tabText} numberOfLines={1}>{say(z.name, locale)}</Text>
+                </View>
               </Squish>
             ))}
-          </View>
+          </ScrollView>
         </View>
         {household.settings.mode === 'demo' && <Badge text={t(locale, 'demoBadge')} />}
 
@@ -231,7 +267,7 @@ export default function WorldScreen() {
         )}
 
         <View style={styles.sceneBox}>
-          <Scene world={world} zone={zone} W={W} selected={selected} target={!!sel && (selInBasket || !is(sel.kind, 'fixed'))} fresh={fresh} onTile={(s, e) => void onTile(s, e)} labelFor={labelFor} reduceMotion={reduceMotion} />
+          <Scene world={world} zone={zone} W={W} drawings={drawings} selected={selected} target={!!sel && (selInBasket || !is(sel.kind, 'fixed'))} fresh={fresh} onTile={(s, e) => void onTile(s, e)} labelFor={labelFor} reduceMotion={reduceMotion} />
           {burst > 0 && !reduceMotion && <SparkleBurst trigger={burst} radius={120} />}
         </View>
 
@@ -254,7 +290,10 @@ export default function WorldScreen() {
           </View>
           <View style={styles.actions}>
             {supplies.length > 0 && <Button title={L({ en: 'Supplies', fr: 'Réserve', es: 'Reserva', pt: 'Reserva' })} kind="secondary" onPress={() => setSheet(sheet === 'supplies' ? null : 'supplies')} testID="open-supplies" />}
-            {zone === 'workshop' && <Button title={say(ACTION_TEXT.craft!, locale)} kind="secondary" onPress={() => setSheet(sheet === 'craft' ? null : 'craft')} testID="open-craft" />}
+            {recipesHere.length > 0 && <Button title={say(ACTION_TEXT.craft!, locale)} kind="secondary" onPress={() => setSheet(sheet === 'craft' ? null : 'craft')} testID="open-craft" />}
+            {zone === 'beach' && <Button title={say(ACTION_TEXT.draw!, locale)} kind="secondary" onPress={() => setSheet(sheet === 'draw' ? null : 'draw')} testID="open-draw" />}
+            {zone === 'house' && <Button title={say(ACTION_TEXT.hang!, locale)} kind="secondary" onPress={() => setSheet(sheet === 'hang' ? null : 'hang')} testID="open-hang" />}
+            {stageHere && <Button title={say(ACTION_TEXT.show!, locale)} kind="secondary" onPress={() => void perform(stageHere.id)} testID="act-show" />}
             {zone === 'library' && <Button title={L({ en: 'Make a book about my world', fr: 'Fabriquer un livre sur mon monde', es: 'Hacer un libro sobre mi mundo', pt: 'Fazer um livro sobre o meu mundo' })} kind="secondary" onPress={() => void makeWorldBook()} testID="make-world-book" />}
           </View>
         </View>
@@ -272,7 +311,7 @@ export default function WorldScreen() {
 
         {sheet === 'craft' && (
           <View style={[styles.sheet, shadow.card]} testID="craft">
-            {RECIPES.map((r) => {
+            {recipesHere.map((r) => {
               const ok = r.needs.every((n) => basket.filter((b) => b.kind === n.kind).length >= n.count);
               return (
                 <Squish key={r.id} onPress={() => void run({ t: 'craft', recipe: r.id, zone })} label={`${nameOf(r.makes)}: ${r.needs.map((n) => `${n.count} ${nameOf(n.kind, n.count)}`).join(', ')}`} testID={`craft-${r.id}`} style={[styles.card, !ok && styles.cardDim]}>
@@ -288,6 +327,28 @@ export default function WorldScreen() {
                 </Squish>
               );
             })}
+          </View>
+        )}
+
+        {sheet === 'draw' && zone === 'beach' && (
+          <View style={[styles.sheet, shadow.card]} testID="draw-sheet">
+            {SAND_SHAPES.map((sh) => (
+              <Squish key={sh} onPress={() => void placeNew((slot) => ({ t: 'draw', zone, slot, shape: sh }))} label={say(SHAPE_NAMES[sh], locale)} testID={`draw-${sh}`} style={styles.card} haptic="select">
+                <SpriteIcon sprite="sand-drawing" label={sh} size={64} />
+              </Squish>
+            ))}
+          </View>
+        )}
+
+        {sheet === 'hang' && zone === 'house' && (
+          <View style={[styles.sheet, shadow.card]} testID="hang-sheet">
+            {toHang.length === 0 && <Text style={styles.small}>{drawings.length ? L({ en: 'All your drawings are already hanging!', fr: 'Tous tes dessins sont déjà accrochés !', es: '¡Todos tus dibujos ya están colgados!', pt: 'Todos os seus desenhos já estão pendurados!' }) : L({ en: 'No drawing yet. Draw one, then hang it here!', fr: 'Pas encore de dessin. Dessine, puis accroche-le ici !', es: 'Aún no hay dibujos. ¡Dibuja uno y cuélgalo aquí!', pt: 'Ainda não há desenhos. Desenhe um e pendure aqui!' })}</Text>}
+            {toHang.map((d) => (
+              <Squish key={d.id} onPress={() => void placeNew((slot) => ({ t: 'hang', drawingId: d.id, zone, slot }))} label={say(ACTION_TEXT.hang!, locale)} testID="hang-drawing" style={styles.card} haptic="select">
+                <SpriteIcon sprite="picture" drawing={d} size={72} />
+              </Squish>
+            ))}
+            {toHang.length === 0 && <Button title={L({ en: 'Draw', fr: 'Dessiner', es: 'Dibujar', pt: 'Desenhar' })} kind="quiet" onPress={() => router.push('/draw')} />}
           </View>
         )}
 
@@ -367,6 +428,7 @@ export default function WorldScreen() {
             />
           )}
           <Button title={L({ en: 'I have an idea!', fr: 'J’ai une idée !', es: '¡Tengo una idea!', pt: 'Tenho uma ideia!' })} kind="secondary" onPress={() => router.replace('/idea')} testID="world-idea" />
+          {learnHere && <Button title={L({ en: 'Learn here', fr: 'Apprendre ici', es: 'Aprender aquí', pt: 'Aprender aqui' })} kind="quiet" onPress={() => router.push(learnHere as never)} testID="learn-here" />}
         </View>
       </ScrollView>
       {reading && <Reader story={reading} onClose={() => setReading(null)} />}
@@ -488,6 +550,31 @@ function MissionPanel({ mission, world, canHear, onDone, onClose }: { mission: M
         </View>
       )}
 
+      {mission.template === 'order' && (
+        <View style={styles.props}>
+          {/* The order card: the written word only (reading, not matching sounds). */}
+          <View style={styles.orderCard} testID="order-card"><Text style={styles.orderWord}>{mission.words![0]}</Text></View>
+          <View style={styles.row}>
+            {mission.choices!.map((c) => (
+              <Squish key={String(c)} onPress={() => tryAnswer(c)} label={L({ en: 'a picture', fr: 'une image', es: 'una imagen', pt: 'uma imagem' })} testID={`order-${c}`} style={styles.choice} haptic="select">
+                <SpriteIcon sprite={kind(String(c)).sprite} size={72} />
+              </Squish>
+            ))}
+          </View>
+        </View>
+      )}
+      {mission.template === 'skip-count' && (
+        <View style={styles.row} testID="mission-piles">{Array.from({ length: mission.a! }, (_, i) => <View key={i} style={[styles.crate, styles.pile]}>{icons(mission.b!)}<Text style={styles.needText}>{mission.b! * (i + 1)}</Text></View>)}</View>
+      )}
+      {mission.template === 'make-ten' && (
+        <View style={styles.tenFrame} testID="ten-frame">
+          {Array.from({ length: 10 }, (_, i) => <View key={i} style={styles.tenCell}>{i < mission.a! && <SpriteIcon sprite={kind(k).sprite} size={26} />}</View>)}
+        </View>
+      )}
+      {mission.template === 'doubles' && (
+        <View style={styles.row} testID="mission-buckets">{[0, 1].map((i) => <View key={i} style={styles.crate}><SpriteIcon sprite="sand" size={32} />{icons(mission.a!)}</View>)}</View>
+      )}
+
       {mission.template === 'gather' && <View style={styles.crate} testID="mission-crate">{icons(given.length)}</View>}
       {mission.template === 'share' && (
         <View style={styles.row}>
@@ -511,7 +598,7 @@ function MissionPanel({ mission, world, canHear, onDone, onClose }: { mission: M
         </View>
       )}
 
-      {mission.choices && mission.template !== 'compare' && mission.template !== 'read-stall' && (
+      {mission.choices && mission.template !== 'compare' && mission.template !== 'read-stall' && mission.template !== 'order' && (
         <View style={styles.row}>
           {mission.choices.map((c) => (
             <Squish key={String(c)} onPress={() => tryAnswer(c)} label={String(c)} testID={`choice-${c}`} style={styles.choice} haptic="select">
@@ -559,7 +646,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   round: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center', ...shadow.lift },
   roundText: { fontSize: 22, fontFamily: fonts.displayBold, color: colors.ink },
-  tabs: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  tabs: { flexDirection: 'row', gap: space.xs, paddingRight: space.s },
+  tabIn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   tab: { minHeight: 44, paddingHorizontal: space.s, borderRadius: radius.pill, backgroundColor: colors.paper, justifyContent: 'center' },
   tabOn: { backgroundColor: colors.marigold },
   tabText: { fontFamily: fonts.display, fontSize: 14, color: colors.ink },
@@ -594,6 +682,11 @@ const styles = StyleSheet.create({
   icons: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: 180, justifyContent: 'center' },
   stall: { width: 100, height: 100, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m, backgroundColor: colors.paperShade },
   choice: { width: 96, height: 96, borderRadius: radius.m, backgroundColor: colors.skyHigh, alignItems: 'center', justifyContent: 'center' },
+  orderCard: { minWidth: 160, paddingVertical: space.s, paddingHorizontal: space.l, borderRadius: radius.s, backgroundColor: colors.paper, borderWidth: 3, borderColor: colors.marigold, alignItems: 'center', marginBottom: space.s },
+  orderWord: { fontFamily: fonts.reading, fontSize: 36, color: colors.ink },
+  pile: { minWidth: 80 },
+  tenFrame: { flexDirection: 'row', flexWrap: 'wrap', width: 5 * 44 + 8, alignSelf: 'center', borderWidth: 2, borderColor: colors.ink, borderRadius: radius.s, padding: 2 },
+  tenCell: { width: 44, height: 44, borderWidth: 1, borderColor: colors.paperShade, alignItems: 'center', justifyContent: 'center' },
   choiceText: { fontFamily: fonts.displayBold, fontSize: 40, color: colors.ink },
   step: { flexDirection: 'row', gap: space.s, alignItems: 'center', minHeight: 48 },
   check: { fontFamily: fonts.displayBold, fontSize: 18, color: colors.inkSoft, width: 20 },

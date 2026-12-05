@@ -1,7 +1,8 @@
 import { applyObservation, initialSkillState } from '../knowledge/bkt';
 import type { LearnerMemory, LessonEpisode } from '../memory/schema';
 import { getSkill, hasSkill } from '../curriculum/skills';
-import { decodeSkillId, programmeFor, wordsFor } from '../curriculum/programme';
+import { decodeSkillId, programmeFor, segment, wordsFor } from '../curriculum/programme';
+import { KINDS, say } from './catalog';
 import type { Observation, SkillState } from '../types';
 
 /**
@@ -26,6 +27,10 @@ export interface Capabilities {
   canShareInTwo: boolean;
   canCompare: boolean;
   canMakeGroups: boolean;
+  /** Skip counting the child has started: 2, 5 or 10 (0 = none yet). */
+  skipBy: number[];
+  canMakeTen: boolean;
+  canDouble: boolean;
   /** Words the child has met in reading lessons (sign tiles, stall names). */
   readWords: string[];
   /** The decode skill the reading missions use (current unit), if any. */
@@ -55,9 +60,38 @@ export function capabilities(m: LearnerMemory): Capabilities {
     canShareInTwo: started(S['math.half.to10']) || known(S['math.doubles.to10']),
     canCompare: started(S['math.compare.to10']) || known(S['math.count.to10']),
     canMakeGroups: started(S['math.groups']),
+    skipBy: [started(S['math.skip.twos']) ? 2 : 0, started(S['math.skip.fives']) ? 5 : 0, started(S['math.skip.tens']) ? 10 : 0].filter(Boolean),
+    canMakeTen: started(S['math.bonds.to10']),
+    canDouble: started(S['math.doubles.to10']),
     readWords: words,
     readSkillId,
   };
+}
+
+/**
+ * World objects whose short name the child can decode with the letters and
+ * sound spellings taught so far (orders in the Village of Sounds). Only kinds
+ * with a one-word name in the child's language are used.
+ */
+export function readableKinds(m: LearnerMemory): { kind: string; word: string }[] {
+  const p = programmeFor(m.profile.locale);
+  if (!p) return [];
+  const gs = [...p.known.map((x) => x.g)];
+  let any = false;
+  for (const u of p.units) {
+    if (!started(m.skills[decodeSkillId(p, u.id)])) continue;
+    any = true;
+    gs.push(...u.graphemes.map((x) => x.g));
+  }
+  if (!any) return [];
+  const out: { kind: string; word: string }[] = [];
+  for (const k of KINDS) {
+    if (!k.traits.includes('carriable') && !k.traits.includes('decor')) continue;
+    const word = say(k.word ?? k.name, m.profile.locale).toLowerCase();
+    if (!/^\p{L}+$/u.test(word) || word.length < 2) continue;
+    if (segment(word, gs)) out.push({ kind: k.id, word });
+  }
+  return out;
 }
 
 /**
