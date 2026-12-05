@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 
 import { DeterministicProvider, RemoteProvider, type ReasoningProvider } from '@/core/agent/providers';
 import { logEvent, type AppEvent } from '@/core/analytics/events';
-import { allows } from '@/core/commerce/plans';
+import { allows, applyStoreCheck, needsStoreCheck } from '@/core/commerce/plans';
 import type { Household, LearnerMemory, LearnerProfile, TeacherIdentity } from '@/core/memory/schema';
 import { EncryptedStorage } from '@/core/memory/encrypted';
 import { MemoryStore, defaultHousehold, type KeyValueStorage } from '@/core/memory/store';
@@ -14,6 +14,7 @@ import { webSealer } from '@/services/webKey';
 import { setSfxMuted } from '@/services/sound';
 import { familyToken, onTokenIssued, setFamilyToken } from '@/services/gatewayAuth';
 import { setMuted, setVoiceGateway } from '@/services/voice';
+import { restore, watchLatePurchases } from '@/services/purchases';
 
 const plain: KeyValueStorage = {
   getItem: (k) => AsyncStorage.getItem(k),
@@ -114,6 +115,20 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
     setFamilyToken(h.family?.deviceToken ?? h.gatewayToken);
     await store.saveHousehold(h);
   }, []);
+
+  useEffect(() => {
+    // Subscription lifecycle (D-084): purchases that complete later turn Plus on; the store is asked
+    // again daily and when the period ends (renewal, expiry, refund, revocation). Offline keeps what we had.
+    const gw = () => (hRef.current.settings.mode === 'connected' ? hRef.current.settings.serverUrl : null);
+    const stop = watchLatePurchases((e) => void saveHousehold({ ...hRef.current, entitlement: { ...e, checkedAt: new Date().toISOString() } }), gw);
+    if (ready && needsStoreCheck(hRef.current.entitlement, new Date())) {
+      void restore(gw()).then((fresh) => {
+        const next = applyStoreCheck(hRef.current.entitlement, fresh, new Date());
+        if (next !== hRef.current.entitlement) void saveHousehold({ ...hRef.current, entitlement: next });
+      });
+    }
+    return stop;
+  }, [ready, saveHousehold]);
 
   useEffect(() => {
     // A token the gateway issues with a confirmed purchase is kept with the household (D-079).

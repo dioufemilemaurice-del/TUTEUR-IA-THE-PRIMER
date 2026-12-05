@@ -213,6 +213,7 @@ export default function Plus() {
               testID="paywall-start"
             />
             {chosen && <Text style={styles.fine}>{renewalText(locale, trialDays ?? 0, `${chosen.displayPrice} ${period(plan)}`)}</Text>}
+            <Text style={styles.fine} testID="paywall-keeps">{T({ en: 'If Plus ends, your child keeps their world, creations and progress. Only the Plus extras pause.', fr: 'Si Plus s’arrête, votre enfant garde son monde, ses créations et ses progrès. Seuls les extras Plus sont mis en pause.', es: 'Si Plus termina, su hijo conserva su mundo, sus creaciones y su progreso. Solo se pausan los extras de Plus.', pt: 'Se o Plus terminar, a criança mantém o mundo, as criações e o progresso. Só os extras do Plus ficam pausados.' })}</Text>
           </>
         )}
         <Button title={subscribed ? T({ en: 'Done', fr: 'Terminé', es: 'Listo', pt: 'Pronto' }) : T({ en: 'Not now, continue for free', fr: 'Pas maintenant, continuer gratuitement', es: 'Ahora no, seguir gratis', pt: 'Agora não, continuar grátis' })} kind="secondary" onPress={close} testID="paywall-not-now" />

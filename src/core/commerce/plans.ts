@@ -56,6 +56,8 @@ export interface Entitlement {
   willRenew?: boolean;
   /** When the publisher's gateway last confirmed it with the store (D-053). */
   verifiedAt?: string;
+  /** When this device last asked the store about it (renewal, expiry, refund, revocation). */
+  checkedAt?: string;
 }
 
 /** What POST /v1/purchases/verify answers (server/src/purchases.ts). */
@@ -76,10 +78,49 @@ export function withServerVerdict(e: Entitlement, v: ServerVerdict | 'unreachabl
   return { ...e, plan: plan.id, expiresAt: v.expiresAt, inTrial: v.inTrial || undefined, willRenew: v.willRenew ?? e.willRenew, verifiedAt: now.toISOString() };
 }
 
+/**
+ * Offline policy (D-084): a subscription the store confirmed stays on for
+ * GRACE_DAYS past its end date while it is set to renew, so a family offline
+ * on renewal day (or in the store's own billing-retry period) is not cut off.
+ * The next time the store can be asked, its answer replaces this guess:
+ * renewed, expired, refunded or revoked.
+ */
+export const GRACE_DAYS = 3;
+const DAY_MS = 86_400_000;
+
+export type EntitlementState = 'none' | 'trial' | 'active' | 'ending' | 'grace' | 'expired';
+
+export function entitlementState(e: Entitlement | undefined, now: Date): EntitlementState {
+  if (!e) return 'none';
+  if (!e.expiresAt) return 'active';
+  const end = new Date(e.expiresAt).getTime();
+  if (end > now.getTime()) return e.inTrial ? 'trial' : e.willRenew === false ? 'ending' : 'active';
+  if (e.source === 'store' && e.willRenew !== false && now.getTime() < end + GRACE_DAYS * DAY_MS) return 'grace';
+  return 'expired';
+}
+
 export function hasPlus(e: Entitlement | undefined, now: Date): boolean {
-  if (!e) return false;
-  if (!e.expiresAt) return true;
-  return new Date(e.expiresAt).getTime() > now.getTime();
+  const st = entitlementState(e, now);
+  return st !== 'none' && st !== 'expired';
+}
+
+/** Ask the store again: at least daily, and as soon as the period has ended. */
+export function needsStoreCheck(e: Entitlement | undefined, now: Date): boolean {
+  if (!e || e.source !== 'store') return false;
+  if (e.expiresAt && new Date(e.expiresAt).getTime() <= now.getTime()) return true;
+  return !e.checkedAt || now.getTime() - new Date(e.checkedAt).getTime() > DAY_MS;
+}
+
+/**
+ * Applies the store's fresh answer. `undefined` means the store has no active
+ * subscription any more (expired, refunded, revoked): Plus ends, and nothing
+ * the child made or learned is touched. 'unavailable' (offline) keeps what we had.
+ */
+export function applyStoreCheck(e: Entitlement | undefined, fresh: Entitlement | undefined | 'unavailable', now: Date): Entitlement | undefined {
+  if (!e || e.source !== 'store') return e;
+  if (fresh === 'unavailable') return e;
+  if (!fresh) return undefined;
+  return { ...fresh, checkedAt: now.toISOString() };
 }
 
 export function allows(feature: Feature, e: Entitlement | undefined, now: Date): boolean {

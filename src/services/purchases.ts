@@ -151,6 +151,34 @@ export async function buy(plan: PlanDef, product: StoreProduct, gateway?: string
   });
 }
 
+/**
+ * Purchases that complete later: an "Ask to Buy" approval, a pending payment
+ * that clears, a purchase interrupted by the app closing. The store delivers
+ * them on the next launch; this listener turns them into Plus (D-084).
+ */
+export function watchLatePurchases(onEntitlement: (e: Entitlement) => void, gateway: () => string | null | undefined): () => void {
+  if (!storeSupported()) return () => {};
+  let sub: { remove: () => void } | null = null;
+  let stopped = false;
+  void iap()
+    .then((m) => {
+      if (stopped) return;
+      sub = m.purchaseUpdatedListener(async (purchase) => {
+        if (purchase.purchaseState === 'pending' || !planByProduct(purchase.productId)) return;
+        await m.finishTransaction({ purchase, isConsumable: false }).catch(() => {});
+        let e = toEntitlement(purchase as never);
+        const g = gateway();
+        if (e && g) e = withServerVerdict(e, await verifyOnGateway(g, purchase.purchaseToken), new Date());
+        if (e) onEntitlement(e);
+      });
+    })
+    .catch(() => {});
+  return () => {
+    stopped = true;
+    sub?.remove();
+  };
+}
+
 /** The store's view of the family's subscription (restore on a new device, renewals, cancellations). */
 export async function restore(gateway?: string | null): Promise<Entitlement | undefined | 'unavailable'> {
   if (!storeSupported()) return 'unavailable';

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { achievements, certificate, metGraphemes, miniBook, practiceWords, tracingSheet, wordCards } from '@/core/parent/printables';
-import { allows, hasPlus, maxProfiles, planById, planName } from '@/core/commerce/plans';
+import { allows, entitlementState, hasPlus, maxProfiles, planById, planName } from '@/core/commerce/plans';
 import { markGrownUp } from '@/services/grownUp';
 import { bookCacheUsage, clearBookCache } from '@/services/bookCache';
 import { printHtml } from '@/services/print';
@@ -845,6 +845,12 @@ function PlusSection() {
               : x('{plan} — active{until}.', { plan: planName(e!.plan, locale), until: until ? x(' until {d}', { d: until }) : '' })
             : x('Free: every lesson, the daily path and the practice books. Plus adds the whole picture-book library, printables, more profiles and connected extras.')}
         </Text>
+        {on && e!.source === 'store' && (() => {
+          const st = entitlementState(e, new Date());
+          const note = st === 'trial' ? x('Free trial until {d}. No charge if you cancel before.', { d: until ?? '—' }) : st === 'ending' ? x('Will not renew: Plus stays on until {d}.', { d: until ?? '—' }) : st === 'grace' ? x('The renewal is not confirmed yet (no connection, or the store is retrying the payment). Plus stays on for a few days while LEON checks again.') : null;
+          return note ? <Text style={styles.small} testID="plus-state">{note}</Text> : null;
+        })()}
+        <Text style={styles.small}>{x('If Plus ends, your child keeps their world, creations and progress. Only the Plus extras pause.')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           {!on && <Button title={x('See LEON Plus')} onPress={() => router.push({ pathname: '/plus', params: { from: 'parent' } })} testID="plus-open" />}
           {on && e!.source === 'store' && <Button title={x('Manage subscription')} kind="secondary" onPress={async () => setMsg((await manageSubscriptions(planById(e!.plan).productId)) ? null : x('Open your App Store or Google Play account to manage it.'))} />}
