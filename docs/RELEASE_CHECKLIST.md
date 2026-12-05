@@ -24,6 +24,12 @@ Legend: [x] done in this repo, [ ] still to do. The app has **not been released*
 - [ ] 📱 Play the world on a low-end Android and an iPhone (tap targets, frame rate)
 - [ ] 👤 Pilot with children: are missions and project sizes right? (PILOT_PROTOCOL)
 
+## World of the directive (v0.12)
+- [x] Nine territories, stations, adventure chapters with endings, illustrated world book, first creation: unit tests + e2e screenshots 64–74, 11a2
+- [x] Paywall §29 audit: behind the parent gate; prices from the store, never hard-coded; trial and renewal terms shown before buying; restore; "Plus keeps the world — nothing is taken away when it ends"; no child-facing prompt; no countdown
+- [x] Subscription lifecycle §30 (D-085): late purchase listener, daily store check, 3-day offline grace, honest states in the parent space
+- [ ] 👤 Sandbox test of purchase → renewal → cancel → grace → expiry → refund on both stores (needs developer accounts and test users)
+
 ## AI
 - [ ] Run the AI_EVALUATIONS suite with a real key; record the results
 - [ ] Deploy the gateway (HTTPS, secret manager, origin allow-list, monitoring without request bodies)

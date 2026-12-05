@@ -1,4 +1,4 @@
-# Game design document — LEON v0.11
+# Game design document — LEON v0.12
 
 ## Pillars
 1. **A living world.** It is the child's own. It changes because of them, and it waits for them without decaying.
@@ -9,7 +9,7 @@
 ## Three modes, from Home
 | Mode | Button | What happens |
 |---|---|---|
-| Adventure | « Continuer mon aventure » (after today's path) | The world opens with a friend's mission chosen for a skill that is due for review, being learned or ready to be used in a new context |
+| Adventure | « Continuer mon aventure » (after today's path) | `/adventure`: the current chapter (learn, help a friend, build, make, show, make a book), each step leading to the right place; the last step ends the chapter with a trophy and a book page, then the next chapter (D-081) |
 | Free world | « Mon monde » | Free play: plant, water, harvest, craft, carry, write signs, shelve books, travel between zones |
 | Speak & Build | « J'ai une idée ! » | Say an idea or tap a picture → a project with countable steps in the child's world |
 
@@ -50,8 +50,20 @@ Combinations (a rocket from parts and a star, a cart from wood and wheels) give 
   - notifications aimed at the child.
 - A "not yet" never takes anything away.
 
+## Territories (v0.12)
+| Territory | What is special | Learning used |
+|---|---|---|
+| Garden | grow, water, harvest | counting, sharing |
+| Workshop | workbench station | adding, groups |
+| Library | shelves, the world book | reading |
+| Harbour | boat travel, shells | comparing |
+| House | hang your own drawings, trophies | — |
+| Village of Sounds | stall station, reading orders | decoding |
+| Forest of Numbers | pinecones, berries, logs | skip counting, make ten, doubles |
+| Stage | give a show (drum, hat, puppet) | — |
+| Beach | sand drawings, sandcastles | shapes |
+
 ## Out of scope for this slice
-- More zones.
 - Weather and seasons.
 - Multiplayer visits.
 - Rive animation (D-073).

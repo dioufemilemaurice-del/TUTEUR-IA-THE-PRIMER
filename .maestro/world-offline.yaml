@@ -1,0 +1,54 @@
+# The child's world in airplane mode: the beach takes a sand drawing, the
+# stage a show, the village and forest open, and the adventure chapter shows.
+# Run after onboarding-first-lesson.yaml (it keeps the app's state).
+appId: app.leon.teacher
+name: World works offline
+---
+- launchApp
+- setAirplaneMode: enabled
+- tapOn:
+    id: open-world
+- assertVisible:
+    id: scene-garden
+- runFlow:
+    when:
+      visible:
+        id: likes
+    commands:
+      - tapOn:
+          id: like-nature
+- tapOn:
+    id: zone-beach
+- tapOn:
+    id: open-draw
+- tapOn:
+    id: draw-star
+- assertVisible:
+    id: world-line
+- tapOn:
+    id: zone-stage
+- tapOn:
+    id: open-supplies
+- tapOn:
+    id: supply-drum
+- tapOn:
+    id: basket-drum
+- tapOn:
+    id: tile-stage-5
+- tapOn:
+    id: act-show
+- tapOn:
+    id: zone-village
+- assertVisible:
+    id: scene-village
+- tapOn:
+    id: zone-forest
+- assertVisible:
+    id: learn-here
+- tapOn:
+    id: world-home
+- tapOn:
+    id: open-adventure
+- assertVisible:
+    id: adventure-chapter
+- setAirplaneMode: disabled

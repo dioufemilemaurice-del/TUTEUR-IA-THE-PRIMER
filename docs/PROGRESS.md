@@ -1,5 +1,23 @@
 # Progress
 
+## 2026-12-05 — phase 17: the world of the directive (v0.12.0)
+**Done**
+- Nine territories with their own ground, friends, supplies and stations; "Learn here" from each (D-080). Screenshots 64–71.
+- Village of Sounds orders (read the word, pick the thing), Forest of Numbers skip-count piles, make-ten frame and doubles.
+- Adventure chapters with a real ending, trophy and next chapter (D-081, `/adventure`, screenshot 72).
+- Illustrated world book with the child's own drawings; theme-chosen big project and book title (D-082).
+- Leon's pose reacts to what happens in the world (wave, cheer, think, comfort).
+- Parent exports of the world (book, picture, projects), gated and local; 30-day report with world facts (D-083, screenshots 73–74).
+- First creation in onboarding (D-084, screenshot 11a2).
+- Subscription lifecycle: late purchases, daily store check, 3-day offline grace, honest states (D-085).
+- Tests: 276 unit tests; `e2e/world.spec.ts` and the reference scenario extended.
+
+**Still to do (needs money or people)**
+- Store sandbox testing of purchase, renewal, grace and refund with real test accounts (Apple/Google developer accounts).
+- Pilot with real children (chapter length, mission difficulty) — `docs/PILOT_PROTOCOL.md`.
+- Legal review of the privacy policy and store data forms.
+- Native device testing of the world screen on low-end Android.
+
 ## 2026-12-05 — phase 16: a world worth returning to (v0.11.0)
 **Done**
 - Living world: garden, workshop, library, harbour; free play (plant, water, harvest, craft, carry, travel, write signs, shelve books); growth by day, never decay (D-073, `docs/WORLD_ENGINE.md`).

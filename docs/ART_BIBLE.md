@@ -1,4 +1,4 @@
-# Art bible — the living world (v0.11)
+# Art bible — the living world (v0.12)
 
 Extends `docs/ART_DIRECTION.md` (mood, shapes, originality) and `docs/DESIGN_SYSTEM.md` (tokens) to the world. Everything is original vector art drawn in code. No stock packs, nothing traced, no licensed characters.
 
@@ -38,6 +38,15 @@ A small, warm picture-book diorama: isometric tiles you could hold in your hand,
 - **Growth reads at a glance:** seed → sprout → small plant → full plant with fruit. Fruit disappears for the day after a harvest.
 - **Friends** (Pip, Nora, Tiko, Mira) share the proportions of a big head, a small body and two-dot eyes. Each has one clear silhouette cue: spikes, a long beak, an antenna, a big nose. None resembles an existing character.
 - **Text in the world** appears only on signs and book covers, in the display font, at 14 units or more.
+
+## Territories (v0.12)
+Each territory keeps the same slab and light; only the ground tint, the backdrop and a few signature props change, so the world reads as one place:
+- **House:** warm wood floor, a window; the child's drawings hang in frames (their own strokes, scaled), trophies from finished chapters.
+- **Village of Sounds:** cobbles, a striped stall awning; the frog grocer Bao.
+- **Forest of Numbers:** moss ground, pines; pinecones, berries and logs made to be counted (never more than 10 in a pile); the owl ranger Oki.
+- **Stage:** boards and a curtain; drum, hat, puppet.
+- **Beach:** sand and a strip of sea; sandcastles and sand drawings by shape; the crab lifeguard Kai.
+All new friends are original animals in the house palette; none is modelled on an existing character.
 
 ## Motion and sound
 - **New things.** Something new rises 10 px into place (`Rise`). A tap squishes (scale 0.97).

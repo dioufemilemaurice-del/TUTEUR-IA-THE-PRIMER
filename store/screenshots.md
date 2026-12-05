@@ -16,3 +16,14 @@ Suggested sequence (the e2e test already produces these frames in `docs/screensh
 6. Sticker gift / sticker album
 7. Journey path
 8. Parent space (behind the gate)
+
+v0.12 world sequence (real frames from `e2e/world.spec.ts` and the reference scenario, in `docs/screenshots/`):
+9. `64-world-garden.png` — the child's garden
+10. `70-world-village.png` / `71-world-forest.png` — Village of Sounds, Forest of Numbers
+11. `65-world-mission.png` — a friend asks for help
+12. `72-adventure-chapter.png` — an adventure chapter
+13. `67-world-book.png` — the book of my world
+14. `11a2-first-creation.png` — the first flower, in onboarding
+15. `73-parent-world-export.png` — parent exports (behind the gate)
+
+The web frames are 390×844 (iPhone 13 at ×2 = 780×1688): re-capture at the store sizes above on a simulator before submitting.

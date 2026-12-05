@@ -1,6 +1,6 @@
-# World engine (v0.11)
+# World engine (v0.12)
 
-The child's world in "Mon monde": a garden, a workshop, a library and a harbour. It is a small rule engine in pure TypeScript (`src/core/world/`). It runs entirely on the device, needs no network, and is covered by `tests/core/world.test.ts`.
+The child's world in "Mon monde": nine territories — garden, workshop, library, harbour, house, Village of Sounds, Forest of Numbers, stage and beach (D-080). It is a small rule engine in pure TypeScript (`src/core/world/`). It runs entirely on the device, needs no network, and is covered by `tests/core/world.test.ts`.
 
 ## Model
 - **Catalogue** (`catalog.ts`). About 34 kinds of thing, each with:
@@ -9,7 +9,9 @@ The child's world in "Mon monde": a garden, a workshop, a library and a harbour.
   - for some kinds, growth stages, a crop and a capacity.
   - Recipes: wood → bench / fence / birdhouse / crate / tower / flag / wheel; 4 wood + 2 wheels → cart; 3 apples → jam; 3 flowers → bouquet; rocket parts + star → rocket; and more.
   - Free, unlimited supplies per zone: seeds, a basket, a sign, a dinosaur, an egg, a star, a shell.
-- **Zones.** 4 zones with 12 slots each, on a 4×3 isometric board.
+- **Stations.** A recipe is offered only in a zone where its station stands (workbench, stall, oven). The stage gives a `show`; the craft log records the recipe id, so adventures can count what was made where.
+- **Adventures** (`adventures.ts`, D-081). `world.adventures` holds `{id, startedAt, doneAt?, keepsakeId?}`; each step is decided from log and mission evidence recorded after `startedAt`; `settleAdventure` gives a trophy to the house when the last step is done.
+- **Zones.** 9 zones with 12 slots each, on a 4×3 isometric board.
 - **Entities.** `{id, kind, zone, slot | null, in?, stage?, wateredOn?, harvestedOn?, label?, storyId?, by, at}`.
   - `in` is `'basket'` or the id of a container.
   - `by` records who made it: the child, Leon, a friend or the starter world.
