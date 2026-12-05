@@ -258,11 +258,35 @@ export function costConfigFromEnv(env: Record<string, string | undefined>): Cost
   c.maxContextTokens = num(env.LEON_COST_MAX_CONTEXT_TOKENS, 'LEON_COST_MAX_CONTEXT_TOKENS', true) ?? c.maxContextTokens;
   c.cacheEntries = num(env.LEON_COST_CACHE_ENTRIES, 'LEON_COST_CACHE_ENTRIES', true) ?? c.cacheEntries;
   c.killAll = env.LEON_KILL_ALL === '1';
+  const instances = num(env.LEON_COST_INSTANCES, 'LEON_COST_INSTANCES', true);
+  if (instances !== undefined && instances < 1) throw new Error('LEON_COST_INSTANCES must be at least 1');
   c.killProviders = (env.LEON_KILL_PROVIDERS ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter((s): s is ProviderId => (PROVIDERS as string[]).includes(s));
-  return c;
+  return shareAcrossInstances(c, instances ?? 1);
+}
+
+/**
+ * Several gateway instances, no shared counter (D-079): each instance gets
+ * 1/N of every money cap (global, provider, plan, account). Whatever way
+ * requests are spread, the sum spent across instances cannot pass a cap.
+ * The price is stranded budget when traffic is uneven, so route each family
+ * to one instance (sticky on the Authorization header) and keep N small; a
+ * database-backed counter is the next step past a handful of instances.
+ */
+export function shareAcrossInstances(c: CostConfig, n: number): CostConfig {
+  if (n <= 1) return c;
+  const d = (v: number) => v / n;
+  const each = <K extends string>(r: Partial<Record<K, number>>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, d(v as number)])) as Partial<Record<K, number>>;
+  return {
+    ...c,
+    globalCapUsd: c.globalCapUsd === undefined ? undefined : d(c.globalCapUsd),
+    providerCapsUsd: each(c.providerCapsUsd),
+    planCapsUsd: each(c.planCapsUsd),
+    defaultAccountCapUsd: c.defaultAccountCapUsd === undefined ? undefined : d(c.defaultAccountCapUsd),
+    accountCapsUsd: each(c.accountCapsUsd) as Record<string, number>,
+  };
 }
 
 // ——— Small pieces ———
@@ -397,6 +421,8 @@ export class CostEngine {
   private active = new Map<string, number>();
   private rate = new Map<string, { start: number; count: number }>();
   private entitlements = new Map<string, { plan: PlanId; expiresAt: string }>();
+  /** Store subscription (hashed) → the one account that holds its allowance. */
+  private owners = new Map<string, string>();
   private runtimeKill = { all: false, providers: new Set<ProviderId>() };
   private alerts: Alert[] = [];
   private recon: Reconciliation[] = [];
@@ -443,6 +469,24 @@ export class CostEngine {
     this.entitlements.set(accountId, { plan: plan.id, expiresAt });
     this.onChange?.();
     return true;
+  }
+
+  /** The account holding a store subscription's allowance, if any. */
+  subscriptionOwner(subscription: string): string | undefined {
+    return this.owners.get(hashKey(`sub|${subscription}`));
+  }
+
+  /**
+   * Gives a store subscription's allowance to `accountId`. A subscription is
+   * held by one account at a time: a proof replayed by another family moves the
+   * allowance (and removes it from the previous holder), it never doubles it.
+   */
+  claimSubscription(subscription: string, accountId: string, productId: string, expiresAt: string): boolean {
+    const k = hashKey(`sub|${subscription}`);
+    const prev = this.owners.get(k);
+    if (prev && prev !== accountId) this.entitlements.delete(prev);
+    this.owners.set(k, accountId);
+    return this.setPlanFromProduct(accountId, productId, expiresAt);
   }
 
   planFor(accountId: string): BudgetPlan {
@@ -723,6 +767,7 @@ export class CostEngine {
       v: 1,
       ledgers: [...this.ledgers.values()],
       entitlements: [...this.entitlements.entries()],
+      owners: [...this.owners.entries()],
       kill: { all: this.runtimeKill.all, providers: [...this.runtimeKill.providers] },
       alerts: this.alerts,
       recon: this.recon,
@@ -730,11 +775,12 @@ export class CostEngine {
   }
 
   static restore(json: string, cfg: CostConfig, opts: CostEngineOptions = {}): CostEngine {
-    const d = JSON.parse(json) as { v: number; ledgers: Ledger[]; entitlements: [string, { plan: PlanId; expiresAt: string }][]; kill?: { all: boolean; providers: ProviderId[] }; alerts?: Alert[]; recon?: Reconciliation[] };
+    const d = JSON.parse(json) as { v: number; ledgers: Ledger[]; entitlements: [string, { plan: PlanId; expiresAt: string }][]; owners?: [string, string][]; kill?: { all: boolean; providers: ProviderId[] }; alerts?: Alert[]; recon?: Reconciliation[] };
     if (d.v !== 1) throw new Error('unknown costs snapshot version');
     const e = new CostEngine(cfg, opts);
     for (const l of d.ledgers) e.ledgers.set(l.month, { ...l, blocked: l.blocked ?? {}, alerts: l.alerts ?? [] });
     for (const [k, v] of d.entitlements) e.entitlements.set(k, v);
+    for (const [k, v] of d.owners ?? []) e.owners.set(k, v);
     e.runtimeKill.all = !!d.kill?.all;
     e.runtimeKill.providers = new Set(d.kill?.providers ?? []);
     e.alerts = d.alerts ?? [];

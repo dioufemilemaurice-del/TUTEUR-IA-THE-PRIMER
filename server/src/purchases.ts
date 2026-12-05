@@ -46,6 +46,8 @@ export type Verdict = VerifiedSubscription | Rejected;
 /** The fields of a decoded StoreKit 2 transaction that the decision needs. */
 export interface AppleTransaction {
   productId?: string;
+  originalTransactionId?: string;
+  transactionId?: string;
   bundleId?: string;
   type?: string;
   expiresDate?: number;
@@ -182,7 +184,11 @@ const Body = z.union([
   z.object({ platform: z.literal('android'), token: z.string().min(10).max(2_000) }).strict(),
 ]);
 
-export async function handleVerifyPurchase(raw: unknown, cfg: PurchaseVerification, now = new Date()): Promise<{ status: number; body: Record<string, unknown> }> {
+/**
+ * `subscription` (never sent to the app) names the store subscription a valid
+ * proof belongs to, so the gateway can give its AI allowance to one family only.
+ */
+export async function handleVerifyPurchase(raw: unknown, cfg: PurchaseVerification, now = new Date()): Promise<{ status: number; body: Record<string, unknown>; subscription?: string }> {
   const parsed = Body.safeParse(raw);
   if (!parsed.success) return { status: 400, body: { error: 'bad_request' } };
   const { platform, token } = parsed.data;
@@ -194,11 +200,14 @@ export async function handleVerifyPurchase(raw: unknown, cfg: PurchaseVerificati
     } catch {
       return { status: 200, body: { valid: false, reason: 'bad_signature' } };
     }
-    return { status: 200, body: { ...appleVerdict(tx, cfg.apple.bundleId, now, cfg.allowTest) } };
+    const v = appleVerdict(tx, cfg.apple.bundleId, now, cfg.allowTest);
+    const id = tx.originalTransactionId ?? tx.transactionId;
+    return { status: 200, body: { ...v }, ...(v.valid && id ? { subscription: `apple:${id}` } : {}) };
   }
   if (!cfg.google) return { status: 501, body: { error: 'google_not_configured' } };
   try {
-    return { status: 200, body: { ...playVerdict(await cfg.google.api.subscription(cfg.google.packageName, token), now, cfg.allowTest) } };
+    const v = playVerdict(await cfg.google.api.subscription(cfg.google.packageName, token), now, cfg.allowTest);
+    return { status: 200, body: { ...v }, ...(v.valid ? { subscription: `google:${token}` } : {}) };
   } catch {
     return { status: 502, body: { error: 'store_unreachable' } };
   }

@@ -145,6 +145,7 @@ The counters (current and previous month), the verified plans, the runtime kill 
 | `LEON_BUDGET_ACCOUNT_USD` | Optional ceiling for every account. |
 | `LEON_BUDGET_ACCOUNTS_JSON` | Per-account caps, keyed `family:<id>` (or `anon:<hash>` from the dashboard). |
 | `LEON_PRICES_JSON` | Price overrides (see above). |
+| `LEON_COST_INSTANCES` | Number of gateway instances (default 1). Every money cap is divided by it, so the total across instances stays under each cap without a shared counter (D-079). Route a family to one instance (sticky on `Authorization`). |
 | `LEON_COST_CONCURRENCY`, `LEON_COST_RATE_PER_MIN`, `LEON_COST_MAX_RETRIES`, `LEON_COST_MAX_CONTEXT_TOKENS`, `LEON_COST_CACHE_ENTRIES` | Limits (see the defaults above). |
 | `LEON_KILL_ALL`, `LEON_KILL_PROVIDERS` | Kill switches. |
 | `LEON_COSTS_FILE` | Counters file. |
@@ -156,3 +157,6 @@ The counters (current and previous month), the verified plans, the runtime kill 
 - The app does not yet send the family device token to `/v1/explain`, `/v1/story`, `/v1/tts` and `/v1/assess`. Until it does, every call is anonymous (free plan, $0 by default), so connected AI stays off even for Plus families. The client change goes in `src/core/agent/providers.ts` (`RemoteProvider`) and `src/services/{voice,stories,cloudSpeech}.ts`. It must also send the token with `POST /v1/purchases/verify`.
 - If a provider bills more than our estimate, for example because of a tokenizer change, the actual cost is recorded truthfully and logged (`actual above estimate`). The cap can then be exceeded by that difference. Watch the reconciliation totals and raise the price table if they drift.
 - The prices are estimates until the operator sets contracted rates.
+
+## Plans without family sync (D-079)
+When the gateway confirms a LEON Plus purchase from a device that has no family token, it creates an empty family (random id, no data) or adds the device to the family already holding that subscription, and returns a `deviceToken` once. The app keeps it as `household.gatewayToken` and sends it on connected calls. A subscription's allowance is held by one family at a time: replaying the proof from another family moves it, never doubles it.

@@ -457,3 +457,24 @@ describe('HTTP gateway with cost control', () => {
     expect(await r.json()).toEqual({ error: 'connected_feature_unavailable', fallback: 'budget' });
   });
 });
+
+describe('several gateway instances', () => {
+  it('splits every money cap so the total across instances cannot pass it', async () => {
+    const { costConfigFromEnv } = await import('./src/costs');
+    const env = { LEON_BUDGET_GLOBAL_USD: '90', LEON_BUDGET_PROVIDERS_JSON: '{"elevenlabs":30}', LEON_BUDGET_ACCOUNTS_JSON: '{"family:x":3}', LEON_COST_INSTANCES: '3' };
+    const c = costConfigFromEnv(env);
+    expect(c.globalCapUsd).toBeCloseTo(30);
+    expect(c.providerCapsUsd.elevenlabs).toBeCloseTo(10);
+    expect(c.planCapsUsd['plus-monthly']).toBeCloseTo(0.5);
+    expect(c.accountCapsUsd['family:x']).toBeCloseTo(1);
+    expect(() => costConfigFromEnv({ LEON_COST_INSTANCES: '0' })).toThrow();
+    // Three engines, one family spread across all of them: never more than its $1.50 allowance in total.
+    const engines = [0, 1, 2].map(() => new CostEngine({ ...funded(), planCapsUsd: c.planCapsUsd }, quiet));
+    for (const e of engines) e.setPlanFromProduct('family:f', 'app.leon.teacher.plus.monthly', '2099-01-01T00:00:00Z');
+    for (let i = 0; i < 30; i++) await engines[i % 3]!.run(ttsReq('family:f'), async () => 'x');
+    const total = engines.reduce((s, e) => s + e.spentUsd('family:f'), 0);
+    expect(total).toBeLessThanOrEqual(1.5 + 1e-9);
+    // Uneven calls strand a little budget (here 0.9 of 1.5): the documented price of not sharing a counter.
+    expect(total).toBeGreaterThan(0.8);
+  });
+});

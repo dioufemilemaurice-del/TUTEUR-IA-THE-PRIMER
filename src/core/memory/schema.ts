@@ -181,6 +181,12 @@ export interface Household {
     /** Classes a child was added to, with the alias the parent chose (D-025). */
     classes?: { classCode: string; memberId: string; learnerId: string; alias: string }[];
   };
+  /**
+   * Device token the gateway issued when it confirmed a LEON Plus purchase on a
+   * device without family sync (D-079). Random; names a device, never a child.
+   * Lets the gateway apply the subscription's AI allowance.
+   */
+  gatewayToken?: string;
   /** On-device product events (no names, answers or audio; never sent). See core/analytics/events.ts. */
   events?: import('../analytics/events').AppEvent[];
   /** The parent's optional pilot survey answers (stay on the device). */

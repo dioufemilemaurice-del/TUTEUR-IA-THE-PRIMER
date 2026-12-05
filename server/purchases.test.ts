@@ -105,4 +105,33 @@ describe('POST /v1/purchases/verify', () => {
       on.close();
     }
   });
+
+  it('gives a device with no family a token, and one subscription to one family only', async () => {
+    const { AccountStore } = await import('./src/accounts');
+    const { CostEngine, defaultCostConfig } = await import('./src/costs');
+    const play = { subscription: async () => sub() };
+    const accounts = new AccountStore();
+    const costs = new CostEngine(defaultCostConfig(), { log: () => undefined });
+    const srv = createGateway({ chooser, allowedOrigins: [], accounts, costs, purchases: { google: { api: play, packageName: 'app.leon.teacher' }, allowTest: false } });
+    await new Promise<void>((r) => srv.listen(0, r));
+    const post = (auth?: string) => fetch(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/v1/purchases/verify`, { method: 'POST', headers: { 'content-type': 'application/json', ...(auth ? { authorization: `Bearer ${auth}` } : {}) }, body: JSON.stringify({ platform: 'android', token: 'receipt-token-1' }) });
+    try {
+      const first = (await (await post()).json()) as { deviceToken?: string };
+      expect(first.deviceToken).toMatch(/.{20,}/);
+      const famA = accounts.familyIdForToken(first.deviceToken)!;
+      expect(costs.planFor(`family:${famA}`)).toBe('plus-monthly');
+      // A second device restoring the same purchase joins the same family (no second allowance).
+      const second = (await (await post()).json()) as { deviceToken?: string };
+      expect(accounts.familyIdForToken(second.deviceToken)).toBe(famA);
+      // A device that already has a token gets none, and keeps its family.
+      expect(((await (await post(first.deviceToken)).json()) as { deviceToken?: string }).deviceToken).toBeUndefined();
+      // Another family replaying the proof takes the allowance; it is never held twice.
+      const b = accounts.createFamily();
+      await post(b.deviceToken);
+      expect(costs.planFor(`family:${b.familyId}`)).toBe('plus-monthly');
+      expect(costs.planFor(`family:${famA}`)).toBe('free');
+    } finally {
+      srv.close();
+    }
+  });
 });

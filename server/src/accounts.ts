@@ -111,6 +111,15 @@ export class AccountStore {
     return { familyId: id, deviceToken: device };
   }
 
+  /** A new device token for an existing family (at most 8 devices), or null. */
+  addDevice(familyId: string): string | null {
+    const f = this.families.get(familyId);
+    if (!f || f.deviceHashes.length >= 8) return null;
+    const device = token();
+    f.deviceHashes.push(hash(device));
+    return device;
+  }
+
   startPairing(deviceToken: string | undefined) {
     const f = this.familyByToken(deviceToken);
     if (!f) return null;

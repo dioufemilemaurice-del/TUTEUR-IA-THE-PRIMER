@@ -12,7 +12,7 @@ import { clearBookCache } from '@/services/bookCache';
 import { deviceKey, deviceRandom } from '@/services/deviceKey';
 import { webSealer } from '@/services/webKey';
 import { setSfxMuted } from '@/services/sound';
-import { familyToken, setFamilyToken } from '@/services/gatewayAuth';
+import { familyToken, onTokenIssued, setFamilyToken } from '@/services/gatewayAuth';
 import { setMuted, setVoiceGateway } from '@/services/voice';
 
 const plain: KeyValueStorage = {
@@ -85,7 +85,7 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
       setMuted(!h.settings.soundOn);
       setSfxMuted(!h.settings.soundOn);
       setVoiceGateway(voiceGatewayFor(h));
-      setFamilyToken(h.family?.deviceToken);
+      setFamilyToken(h.family?.deviceToken ?? h.gatewayToken);
       setMemoryError(null);
     } catch (e) {
       setMemoryError((e as Error).message);
@@ -111,9 +111,15 @@ export function LeonProvider({ children }: { children: React.ReactNode }) {
     setMuted(!h.settings.soundOn);
     setSfxMuted(!h.settings.soundOn);
     setVoiceGateway(voiceGatewayFor(h));
-    setFamilyToken(h.family?.deviceToken);
+    setFamilyToken(h.family?.deviceToken ?? h.gatewayToken);
     await store.saveHousehold(h);
   }, []);
+
+  useEffect(() => {
+    // A token the gateway issues with a confirmed purchase is kept with the household (D-079).
+    onTokenIssued((t) => void saveHousehold({ ...hRef.current, gatewayToken: t }));
+    return () => onTokenIssued(null);
+  }, [saveHousehold]);
 
   const track = useCallback((ev: Omit<AppEvent, 'at' | 'l'>) => {
     const h = { ...hRef.current, events: logEvent(hRef.current.events, { ...ev, at: new Date().toISOString(), l: lRef.current }) };

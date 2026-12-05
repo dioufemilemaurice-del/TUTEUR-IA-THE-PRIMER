@@ -434,11 +434,29 @@ export function createGateway(opts: GatewayOptions): Server {
     }
     if (isPurchase) {
       const out = await handleVerifyPurchase(raw, opts.purchases!);
-      // A store-confirmed subscription sent with a family's device token gives that family its plan's AI allowance.
-      if (out.body.valid === true && guard.accountId.startsWith('family:')) {
-        if (costs.setPlanFromProduct(guard.accountId, String(out.body.productId), String(out.body.expiresAt))) costsChanged();
+      // A store-confirmed subscription gives ONE family its plan's AI allowance. A device that has no
+      // family yet (no family sync) receives a device token for the family holding this subscription,
+      // or for a new, empty family: only random ids, no personal data.
+      let body = out.body;
+      if (out.body.valid === true && out.subscription) {
+        let account = guard.accountId;
+        let issued: string | null = null;
+        if (!account.startsWith('family:') && opts.accounts) {
+          const owner = costs.subscriptionOwner(out.subscription);
+          if (owner?.startsWith('family:')) {
+            issued = opts.accounts.addDevice(owner.slice('family:'.length));
+            if (issued) account = owner;
+          } else {
+            const f = opts.accounts.createFamily();
+            issued = f.deviceToken;
+            account = `family:${f.familyId}`;
+          }
+          if (issued) opts.onAccountsChanged?.();
+        }
+        if (account.startsWith('family:') && costs.claimSubscription(out.subscription, account, String(out.body.productId), String(out.body.expiresAt))) costsChanged();
+        if (issued) body = { ...out.body, deviceToken: issued };
       }
-      return send(res, out.status, out.body, origin);
+      return send(res, out.status, body, origin);
     }
     const out = isStory ? await handleStory(raw, opts.storyWriter!, { guard }) : await handleExplain(raw, opts.chooser, { timeoutMs: opts.timeoutMs, guard });
     costsChanged();
