@@ -3,6 +3,7 @@ import type { Locale } from '../types';
 import { recipe, say, type L4, type ZoneId } from './catalog';
 import { gift, type AdventureState, type WorldState } from './engine';
 import type { Template } from './missions';
+import { THEME_PROJECT, themeOf } from './themes';
 
 /**
  * Adventure chapters — « Mon aventure » (directive §11 A, §22, §27; D-080).
@@ -22,7 +23,7 @@ export type ChapterStep =
   | { t: 'learn'; area: 'reading' | 'math' }
   /** A friend helped (independently or with help) after the chapter began. */
   | { t: 'help'; templates?: Template[] }
-  /** A Speak & Build project of this template finished after the chapter began. */
+  /** A Speak & Build project of this template finished after the chapter began ('theme': the child's interest decides). */
   | { t: 'build'; template: string }
   /** Things of this kind made or grown after the chapter began. */
   | { t: 'make'; kind: string; count: number; zone: ZoneId }
@@ -59,6 +60,26 @@ export const ADVENTURES: Adventure[] = [
       fr: 'Ton jardin est en fleurs et son histoire est sur l’étagère. Tu as appris, compté, aidé et tout construit toi-même. Ce trophée est pour ta maison !',
       es: 'Tu jardín está en flor y su historia está en el estante. Aprendiste, contaste, ayudaste y lo construiste tú. ¡Este trofeo es para tu casa!',
       pt: 'Seu jardim está florido e a história dele está na estante. Você aprendeu, contou, ajudou e construiu tudo. Este troféu é para a sua casa!',
+    },
+  },
+  {
+    // The same skills for every child, a different creation for each (directive §18).
+    id: 'my-big-project',
+    sprite: 'star',
+    zone: 'garden',
+    title: { en: 'My big project', fr: 'Mon grand projet', es: 'Mi gran proyecto', pt: 'Meu grande projeto' },
+    intro: {
+      en: 'You know what you love. Leon has a big project just for you: learn, count, build it, then write its story.',
+      fr: 'Tu sais ce que tu aimes. Léon a un grand projet rien que pour toi : apprends, compte, construis-le, puis écris son histoire.',
+      es: 'Sabes lo que te gusta. Leon tiene un gran proyecto solo para ti: aprende, cuenta, constrúyelo y luego escribe su historia.',
+      pt: 'Você sabe do que gosta. O Leon tem um grande projeto só para você: aprenda, conte, construa e depois escreva a história.',
+    },
+    steps: [{ t: 'learn', area: 'reading' }, { t: 'learn', area: 'math' }, { t: 'build', template: 'theme' }, { t: 'book' }],
+    ending: {
+      en: 'Your big project is finished, and it is like no one else’s. Its story is on the shelf, and it stays in your world.',
+      fr: 'Ton grand projet est fini, et il ne ressemble à aucun autre. Son histoire est sur l’étagère, et il reste dans ton monde.',
+      es: 'Tu gran proyecto está terminado y no se parece a ningún otro. Su historia está en el estante y se queda en tu mundo.',
+      pt: 'Seu grande projeto está pronto e não se parece com nenhum outro. A história dele está na estante, e ele fica no seu mundo.',
     },
   },
   {
@@ -121,6 +142,9 @@ export const ADVENTURES: Adventure[] = [
 ];
 export const adventure = (id: string) => ADVENTURES.find((a) => a.id === id);
 
+/** The project a build step asks for, for this child ('theme' → the project of the child's interest). */
+export const buildTemplate = (m: LearnerMemory, template: string) => (template === 'theme' ? THEME_PROJECT[themeOf(m)] : template);
+
 const since = (iso: string | undefined, start: string) => !!iso && iso >= start;
 const isMath = (ids: string[]) => ids.some((s) => s.startsWith('math.'));
 
@@ -132,8 +156,10 @@ export function stepDone(m: LearnerMemory, w: WorldState, st: AdventureState, s:
       return m.episodes.some((e) => e.completed && since(e.endedAt, t0) && isMath(e.skillIds) === (s.area === 'math'));
     case 'help':
       return (w.done ?? []).some((d) => since(d.at, t0) && d.outcome !== 'not-yet' && (!s.templates || s.templates.includes(d.template as Template)));
-    case 'build':
-      return (w.projects ?? []).some((p) => p.template === s.template && since(p.doneAt, t0));
+    case 'build': {
+      const tpl = buildTemplate(m, s.template);
+      return (w.projects ?? []).some((p) => p.template === tpl && since(p.doneAt, t0));
+    }
     case 'make':
       // Read from the log, so giving the thing to a friend afterwards does not undo the step.
       return w.log.filter((l) => l.t === 'craft' && since(l.at, t0) && recipe(l.d)?.makes === s.kind).length >= s.count;

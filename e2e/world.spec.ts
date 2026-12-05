@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { onboard, stubSpeech, toToday } from './helpers';
+import { onboard, passGate, stubSpeech, toToday } from './helpers';
 
 /**
  * The living world (v0.11): free play, a friend's mission, crafting, a
@@ -147,4 +147,22 @@ test('living world: play, help a friend, build an idea, write, make a book — o
   await page.screenshot({ path: `${SHOTS}/72-adventure-chapter.png` });
   await page.getByTestId('adventure-go').click();
   await expect(page).toHaveURL(/lesson/);
+
+  // The parent space (behind the gate): the world as evidence, and optional exports drawn with the real sprites.
+  await page.goto('/parent');
+  await passGate(page);
+  await expect(page.getByTestId('world-card')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('world-summary')).toContainText('Projets terminés');
+  await page.getByTestId('export-world').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SHOTS}/73-parent-world-export.png` });
+  await page.getByTestId('export-world').click();
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('iframe')].some((f) => (f.srcdoc ?? '').includes('Mon jardin') && (f.srcdoc ?? '').includes('<svg')))).toBe(true);
+  // What the parent gets on paper (rendered on its own for the docs).
+  const sheet = await page.evaluate(() => [...document.querySelectorAll('iframe')].map((f) => f.srcdoc ?? '').find((h) => h.includes('Mon jardin'))!);
+  const paper = await context.newPage();
+  await paper.setContent(sheet);
+  await paper.screenshot({ path: `${SHOTS}/74-export-world.png`, fullPage: true });
+  await paper.close();
+  await page.getByTestId('export-book').click();
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('iframe')].some((f) => (f.srcdoc ?? '').includes('sans IA')))).toBe(true);
 });

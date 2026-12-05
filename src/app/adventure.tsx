@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { tr } from '@/core/types';
 import { worldFor } from '@/core/world';
-import { activeAdventure, ADVENTURES, adventure, beginAdventure, chapterStepText, chapterView, finishedAdventures, nextAdventure, settleAdventure, type Adventure, type ChapterStep } from '@/core/world/adventures';
+import { activeAdventure, ADVENTURES, adventure, beginAdventure, buildTemplate, chapterStepText, chapterView, finishedAdventures, nextAdventure, settleAdventure, type Adventure, type ChapterStep } from '@/core/world/adventures';
 import { template } from '@/core/world/build';
 import { kind, say } from '@/core/world/catalog';
 import type { WorldState } from '@/core/world/engine';
@@ -58,7 +58,7 @@ export default function AdventureScreen() {
     stopSpeaking();
     void speak(text, { locale, voice: learner.identity.voice });
   };
-  const projectName = (id: string) => { const n = template(id) ? say(template(id)!.name, locale) : id; return n.charAt(0).toLowerCase() + n.slice(1); };
+  const projectName = (raw: string) => { const id = buildTemplate(learner, raw); const n = template(id) ? say(template(id)!.name, locale) : id; return n.charAt(0).toLowerCase() + n.slice(1); };
   const kindName = (id: string, n: number) => say(n === 1 ? kind(id).name : kind(id).plural, locale);
   const stepText = (s: ChapterStep) => chapterStepText(s, locale, projectName, kindName);
 
@@ -77,7 +77,7 @@ export default function AdventureScreen() {
         return router.push({ pathname: '/world', params: only ? { adventure: '1', only } : { adventure: '1' } });
       }
       case 'build':
-        return router.push({ pathname: '/world', params: { project: s.template } });
+        return router.push({ pathname: '/world', params: { project: buildTemplate(learner, s.template) } });
       case 'make':
         return router.push({ pathname: '/world', params: { zone: s.zone } });
       case 'show':

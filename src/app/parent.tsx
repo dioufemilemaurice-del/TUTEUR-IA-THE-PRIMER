@@ -4,6 +4,8 @@ import { allows, hasPlus, maxProfiles, planById, planName } from '@/core/commerc
 import { markGrownUp } from '@/services/grownUp';
 import { bookCacheUsage, clearBookCache } from '@/services/bookCache';
 import { printHtml } from '@/services/print';
+import { projectSummaryPrint, worldBookPrint, worldPicturePrint, type ArtFn } from '@/core/parent/worldExport';
+import { spriteSvg } from '@/ui/world/spriteSvg';
 import { manageSubscriptions, restore } from '@/services/purchases';
 import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -30,7 +32,7 @@ import { deleteAllClips, deleteClip, playClip } from '@/services/recorder';
 import { pruneRecordings, removeRecording } from '@/core/media/recordings';
 import { chapterMedals } from '@/core/progress/journey';
 import { fluencySummary } from '@/core/reading/fluency';
-import { LOCALES, tr } from '@/core/types';
+import { LOCALES, tr, type Locale } from '@/core/types';
 import * as sync from '@/services/sync';
 import { store, useLeon } from '@/state/LeonContext';
 import { parentT } from '@/state/parent-i18n';
@@ -541,8 +543,35 @@ function WorldCard({ learner }: { learner: LearnerMemory }) {
             </Squish>
           ))}
         </View>
+        <WorldExport learner={learner} locale={L} />
       </Card>
     </Section>
+  );
+}
+
+/**
+ * Optional exports of the child's world (D-082): printed or saved as PDF on
+ * this device when the parent asks. Nothing is shared or posted; no name is printed.
+ */
+function WorldExport({ learner, locale }: { learner: LearnerMemory; locale: Locale }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(locale, l);
+  const w = learner.world;
+  if (!w) return null;
+  const art: ArtFn = (sp) => spriteSvg({ sprite: sp.id, label: sp.label, full: sp.full, drawing: sp.drawingId ? (learner.drawings ?? []).find((d) => d.id === sp.drawingId) : undefined }, 84);
+  const book = (learner.myBooks ?? []).find((b) => b.id.startsWith('world-'));
+  const go = async (html: string) => setMsg((await printHtml(html)) ? null : T({ en: 'Printing is not available here.', fr: 'L’impression n’est pas disponible ici.', es: 'La impresión no está disponible aquí.', pt: 'A impressão não está disponível aqui.' }));
+  return (
+    <View style={{ gap: 6 }} testID="world-export">
+      <Text style={styles.skill}>{T({ en: 'Keep a copy (print or PDF)', fr: 'Garder une copie (imprimer ou PDF)', es: 'Guardar una copia (imprimir o PDF)', pt: 'Guardar uma cópia (imprimir ou PDF)' })}</Text>
+      <Text style={styles.small}>{T({ en: 'Made on this device only when you ask. Nothing is shared or posted, and no name is printed.', fr: 'Créé sur cet appareil seulement quand vous le demandez. Rien n’est partagé ni publié, et aucun prénom n’est imprimé.', es: 'Se crea en este dispositivo solo cuando lo pide. Nada se comparte ni se publica, y no se imprime ningún nombre.', pt: 'Criado neste aparelho só quando você pede. Nada é compartilhado nem publicado, e nenhum nome é impresso.' })}</Text>
+      <View style={styles.row}>
+        <Button title={T({ en: 'Picture of the world', fr: 'Image du monde', es: 'Imagen del mundo', pt: 'Imagem do mundo' })} kind="secondary" onPress={() => void go(worldPicturePrint(w, locale, art))} testID="export-world" />
+        {book && <Button title={T({ en: 'World book', fr: 'Livre du monde', es: 'Libro del mundo', pt: 'Livro do mundo' })} kind="secondary" onPress={() => void go(worldBookPrint(book, art))} testID="export-book" />}
+        <Button title={T({ en: 'What was built', fr: 'Ce qui a été construit', es: 'Lo que se construyó', pt: 'O que foi construído' })} kind="secondary" onPress={() => void go(projectSummaryPrint(learner, w, locale, (id) => skillTitle(id, locale), new Date()))} testID="export-projects" />
+      </View>
+      {msg && <Text style={styles.small}>{msg}</Text>}
+    </View>
   );
 }
 

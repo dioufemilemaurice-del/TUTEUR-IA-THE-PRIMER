@@ -1,7 +1,8 @@
 import type { PictureId, Story } from '../curriculum/content';
 import type { Locale } from '../types';
-import { kind, say, SHAPE_NAMES, ZONES, type SandShape, type ZoneId } from './catalog';
+import { kind, say, SHAPE_NAMES, ZONES, type SandShape, type Theme, type ZoneId } from './catalog';
 import { adventure } from './adventures';
+import { THEME_BOOK_TITLE } from './themes';
 import { template } from './build';
 import { onGround, type WorldState } from './engine';
 
@@ -46,7 +47,7 @@ const WHERE: Record<ZoneId, { en: string; fr: string; es: string; pt: string }> 
 /** Things that are part of the places themselves, not the child's story. */
 const SCENERY = new Set(['workbench', 'wood-pile', 'shelf', 'sign', 'basket', 'sand-drawing', 'picture', 'toy-chest', 'bed', 'stall', 'oven', 'log', 'stage-floor', 'sand-pile']);
 
-export function worldBook(w: WorldState, locale: Locale, now: Date, opts: { teacherName: string; projectTemplate?: string }): Story | null {
+export function worldBook(w: WorldState, locale: Locale, now: Date, opts: { teacherName: string; projectTemplate?: string; theme?: Theme }): Story | null {
   const L = (l: { en: string; fr: string; es: string; pt: string }) => say(l, locale);
   const pages: Story['pages'] = [];
   for (const zone of ZONES.map((z) => z.id)) {
@@ -95,7 +96,7 @@ export function worldBook(w: WorldState, locale: Locale, now: Date, opts: { teac
   return {
     id: `world-${now.getTime().toString(36)}`,
     locale,
-    title: L({ en: 'My world', fr: 'Mon monde', es: 'Mi mundo', pt: 'Meu mundo' }),
+    title: L(THEME_BOOK_TITLE[opts.theme ?? 'nature']),
     requires: '',
     allowedGraphemes: [],
     heartWords: [],

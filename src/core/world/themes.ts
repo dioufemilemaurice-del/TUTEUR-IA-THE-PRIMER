@@ -45,3 +45,23 @@ export const THEME_NAMES: Record<Theme, L4> = {
   sea: { en: 'The sea', fr: 'La mer', es: 'El mar', pt: 'O mar' },
   vehicles: { en: 'Vehicles', fr: 'Les véhicules', es: 'Los vehículos', pt: 'Os veículos' },
 };
+
+/** The big project each interest leads to (directive §18: same skills, different creations). */
+export const THEME_PROJECT: Record<Theme, string> = {
+  nature: 'orchard',
+  dinosaurs: 'dino-park',
+  castles: 'castle',
+  space: 'rocket',
+  sea: 'sea-trip',
+  vehicles: 'vehicle-yard',
+};
+
+/** What the child's world book is called, by interest (park journal, kingdom story, space log…). */
+export const THEME_BOOK_TITLE: Record<Theme, L4> = {
+  nature: { en: 'My world', fr: 'Mon monde', es: 'Mi mundo', pt: 'Meu mundo' },
+  dinosaurs: { en: 'My park journal', fr: 'Le journal de mon parc', es: 'El diario de mi parque', pt: 'O diário do meu parque' },
+  castles: { en: 'The story of my kingdom', fr: 'L’histoire de mon royaume', es: 'La historia de mi reino', pt: 'A história do meu reino' },
+  space: { en: 'My space log', fr: 'Mon journal spatial', es: 'Mi diario espacial', pt: 'Meu diário espacial' },
+  sea: { en: 'My ship’s log', fr: 'Mon journal de bord', es: 'Mi cuaderno de bitácora', pt: 'Meu diário de bordo' },
+  vehicles: { en: 'My road book', fr: 'Mon carnet de route', es: 'Mi cuaderno de ruta', pt: 'Meu caderno de viagem' },
+};

@@ -1,3 +1,6 @@
+// Pure drawings, also walked outside React to print them (ui/world/spriteSvg): kept free of compiler-added hooks.
+'use no memo';
+
 import React from 'react';
 import { COLORING_PAGES } from '@/core/media/coloring';
 import Svg, { Circle, Ellipse, G, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';

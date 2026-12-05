@@ -5,9 +5,9 @@ import { act, basketOf, BASKET_SIZE, inside, onGround, openWorld, repairWorld, s
 import { TEMPLATES, childN, projectSteps, settleProjects, startProject, suggestIdeas, understandIdea } from '../../src/core/world/build';
 import { capabilities, evidenceLadder, readableKinds, recordWorldUse, signWords } from '../../src/core/world/knowledge';
 import { checkMission, finishMission, missionLine, nextMission, obtainable } from '../../src/core/world/missions';
-import { setInterest, themeOf } from '../../src/core/world/themes';
+import { setInterest, THEME_PROJECT, themeOf } from '../../src/core/world/themes';
 import { worldBook } from '../../src/core/world/story';
-import { activeAdventure, ADVENTURES, beginAdventure, chapterStepText, chapterView, nextAdventure, settleAdventure, stepDone } from '../../src/core/world/adventures';
+import { activeAdventure, ADVENTURES, beginAdventure, buildTemplate, chapterStepText, chapterView, nextAdventure, settleAdventure, stepDone } from '../../src/core/world/adventures';
 import { worldFor } from '../../src/core/world';
 import { MemoryMap, MemoryStore } from '../../src/core/memory/store';
 import type { LearnerMemory } from '../../src/core/memory/schema';
@@ -523,7 +523,7 @@ describe('adventure chapters', () => {
     for (const a of ADVENTURES) for (const l of LOCALES) {
       expect(a.title[l.slice(0, 2) as 'en']).toBeTruthy();
       for (const s of a.steps) expect(chapterStepText(s, l).length).toBeGreaterThan(5);
-      if (a.steps.some((s) => s.t === 'build')) for (const s of a.steps) if (s.t === 'build') expect(TEMPLATES.some((t) => t.id === s.template)).toBe(true);
+      if (a.steps.some((s) => s.t === 'build')) for (const s of a.steps) if (s.t === 'build') expect(s.template === 'theme' || TEMPLATES.some((t) => t.id === s.template)).toBe(true);
     }
   });
 });
@@ -547,5 +547,19 @@ describe('illustrated world book', () => {
     expect(b.pages.find((p) => p.sprite?.id === 'picture')!.sprite!.drawingId).toBe('drawing-1');
     expect(b.pages.every((p) => p.picture)).toBe(true);
     expect(b.pages.length).toBeLessThanOrEqual(11);
+  });
+});
+
+describe('deep personalisation (§18)', () => {
+  it('two children at the same level get different big projects and book titles', async () => {
+    const a = setInterest(await learner('fr-FR'), 'dinosaurs', 'learner', NOW);
+    const b = setInterest(await learner('fr-FR'), 'space', 'learner', NOW);
+    expect(buildTemplate(a, 'theme')).toBe('dino-park');
+    expect(buildTemplate(b, 'theme')).toBe('rocket');
+    for (const t of Object.values(THEME_PROJECT)) expect(TEMPLATES.some((x) => x.id === t)).toBe(true);
+    let w = starterWorld(NOW);
+    w = must(act(w, { t: 'write', id: 'w3', text: 'ami' }, NOW));
+    expect(worldBook(w, 'fr-FR', NOW, { teacherName: 'Léon', theme: 'dinosaurs' })!.title).toBe('Le journal de mon parc');
+    expect(worldBook(w, 'fr-FR', NOW, { teacherName: 'Léon', theme: 'castles' })!.title).toBe('L’histoire de mon royaume');
   });
 });

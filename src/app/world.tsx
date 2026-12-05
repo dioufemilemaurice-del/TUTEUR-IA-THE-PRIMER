@@ -10,7 +10,7 @@ import { projectSteps, settleProjects, startProject, stepText, template } from '
 import { is, kind, RECIPES, SAND_SHAPES, say, SHAPE_NAMES, stationOf, SUPPLIES, THEMES, ZONES, type Theme, type ZoneId } from '@/core/world/catalog';
 import { act, basketOf, freeSlot, inside, isGrown, onGround, type Entity, type WorldAction, type WorldEvent, type WorldState } from '@/core/world/engine';
 import { signWords } from '@/core/world/knowledge';
-import { interestsOf, setInterest, THEME_NAMES } from '@/core/world/themes';
+import { interestsOf, setInterest, THEME_NAMES, themeOf } from '@/core/world/themes';
 import { ACTION_TEXT, bestLine, refusalLine } from '@/core/world/lines';
 import { checkMission, finishMission, FRIENDS, missionLine, nextMission, TEMPLATES_ALL, type Mission } from '@/core/world/missions';
 import { settleAdventure } from '@/core/world/adventures';
@@ -225,7 +225,7 @@ export default function WorldScreen() {
 
   const makeWorldBook = async () => {
     const now = clock();
-    const book = worldBook(world, locale, now, { teacherName: learner.identity.name });
+    const book = worldBook(world, locale, now, { teacherName: learner.identity.name, theme: themeOf(learner) });
     if (!book) {
       talk(L({ en: 'Let’s grow or build a few more things first, then we write the book!', fr: 'Faisons pousser ou construisons encore un peu, puis on écrit le livre !', es: 'Hagamos crecer o construyamos algo más y luego escribimos el libro.', pt: 'Vamos plantar ou construir mais um pouco e depois escrevemos o livro!' }));
       return;

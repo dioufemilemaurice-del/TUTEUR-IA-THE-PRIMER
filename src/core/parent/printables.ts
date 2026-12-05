@@ -11,9 +11,9 @@ import { tr, type Locale } from '../types';
  * printed unless the parent types one on paper.
  */
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-const page = (title: string, body: string, locale: Locale) => `<!DOCTYPE html><html lang="${locale.slice(0, 2)}"><head><meta charset="utf-8"><title>${esc(title)}</title>
+export const page = (title: string, body: string, locale: Locale) => `<!DOCTYPE html><html lang="${locale.slice(0, 2)}"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>
 @page { size: A4; margin: 14mm; }
 body { font-family: "Lexend", "Andika", "Comic Sans MS", Arial, sans-serif; color: #1F2A56; }
