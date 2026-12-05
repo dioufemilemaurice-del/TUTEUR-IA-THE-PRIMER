@@ -8,11 +8,13 @@ import React, { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { keepAppOffline } from '@/services/offlineWeb';
 import { LeonProvider } from '@/state/LeonContext';
 import { ErrorScreen } from '@/ui/ErrorScreen';
 import { colors } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+keepAppOffline();
 
 /** Any screen that fails shows a friendly page instead of a blank one (D-054). */
 export const ErrorBoundary = ErrorScreen;
