@@ -38,3 +38,10 @@ Legend: [x] done in this repo, [ ] still to do. The app has **not been released*
 - [ ] Test buy, cancel, restore and expiry with sandbox / licence-test accounts on both stores.
 - [x] The APK declares `com.android.vending.BILLING` (checked with aapt2, build 10). [ ] 👤 The Play listing mentions in-app purchases.
 
+
+## v0.10.0 (competitor gaps)
+- [x] Recordings stay on the device, opt-in, 30-day expiry, deleted with the child (D-067); microphone permission text updated.
+- [ ] Test recording and playback on a real iPhone and Android phone (expo-audio + file move).
+- [ ] Test drawing with a finger on a real phone (responder events inside the SVG).
+- [ ] 👤 Reading specialist reviews: fluency wording, frequent-word lists (fr/es/pt), CM2 maths prompts.
+- [ ] Deploy the updated gateway before telling teachers about suggestions (new routes).

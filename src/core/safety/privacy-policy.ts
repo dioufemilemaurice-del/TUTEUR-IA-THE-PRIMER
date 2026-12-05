@@ -8,7 +8,7 @@
  */
 import type { Locale } from '../types';
 
-export const PRIVACY_POLICY_VERSION = '2026-12-draft-4';
+export const PRIVACY_POLICY_VERSION = '2026-12-draft-5';
 
 export interface PolicySection {
   title: string;
@@ -38,6 +38,8 @@ const EN: PolicySection[] = [
       'A parent can instead choose “a grown-up listens to read-aloud”: the grown-up taps whether the word was read, and no microphone is used.',
       'On iPhone, iPad and Android, LEON uses the device’s on-device speech recognition: audio is not recorded, stored or sent anywhere. If the device has no on-device recognition, LEON offers tap answers instead.',
       'In a web browser, the browser’s own speech service may process audio.',
+      'Recordings kept on this device (off unless a parent turns on “Keep read-aloud recordings”, or the child records a story for a drawing): the audio file stays on this device only, so a parent can listen to it in the parent space. It is never uploaded, synced between devices or included in the data export. Each reading recording is deleted after 30 days (at most 40 are kept), and all of them are deleted with the child’s data.',
+      'When the child reads a page aloud, LEON counts the words recognised per minute (“reading fluency”) and keeps that number on the device for the parent space. It is an indication, never a mark, and does not change the child’s progress.',
       'LEON’s voice is pre-recorded audio shipped inside the app, or the device’s built-in speech engine. Nothing is sent to produce it, except in connected mode (below).',
     ],
   },
@@ -63,7 +65,7 @@ const EN: PolicySection[] = [
     title: 'Family sync and classes (optional)',
     body: [
       'A parent can create a family to use LEON on several devices. Progress is encrypted on the device with a family secret the server never receives; the server stores only unreadable data and a version number.',
-      'If a parent joins a teacher’s class, only an alias chosen by the parent and four counts (lessons finished, skills mastered, current focus, language) are shared, and only when the parent taps “Share counts”. Names, answers and audio are never shared. Deleting the family removes it from every class.',
+      'If a parent joins a teacher’s class, only an alias chosen by the parent and four counts (lessons finished, skills mastered, current focus, language) are shared, and only when the parent taps “Share counts”. Names, answers and audio are never shared. The teacher can suggest LEON books or lessons to the class; the app only receives catalogue references, never a message or anything about other children. Deleting the family removes it from every class.',
     ],
   },
   {
@@ -125,6 +127,8 @@ const FR: PolicySection[] = [
       'Parler est facultatif et n’est possible qu’après qu’un parent a activé le traitement de la voix.',
       'Sur iPhone, iPad et Android, LEON utilise la reconnaissance vocale intégrée à l’appareil : l’audio n’est ni enregistré, ni conservé, ni envoyé. Si l’appareil n’en dispose pas, LEON propose de répondre en touchant l’écran.',
       'Dans un navigateur web, le service vocal du navigateur peut traiter l’audio.',
+      'Enregistrements gardés sur l’appareil (désactivés tant qu’un parent n’active pas « Garder les lectures enregistrées », ou quand l’enfant enregistre une histoire pour un dessin) : le fichier audio reste uniquement sur cet appareil, pour qu’un parent l’écoute dans l’espace parent. Il n’est jamais envoyé, synchronisé entre appareils ni inclus dans l’export des données. Chaque lecture enregistrée est effacée après 30 jours (40 au plus sont gardées), et toutes sont effacées avec les données de l’enfant.',
+      'Quand l’enfant lit une page à voix haute, LEON compte les mots reconnus par minute (« fluidité de lecture ») et garde ce nombre sur l’appareil pour l’espace parent. C’est une indication, jamais une note, et cela ne change pas la progression de l’enfant.',
       'La voix de LEON est un enregistrement fourni dans l’application, ou le moteur de synthèse vocale de l’appareil. Rien n’est envoyé pour la produire, sauf en mode connecté (ci-dessous).',
     ],
   },
@@ -150,7 +154,7 @@ const FR: PolicySection[] = [
     title: 'Synchronisation familiale et classes (facultatif)',
     body: [
       'Un parent peut créer une famille pour utiliser LEON sur plusieurs appareils. La progression est chiffrée sur l’appareil avec un secret familial que le serveur ne reçoit jamais ; le serveur ne garde que des données illisibles et un numéro de version.',
-      'Si un parent rejoint la classe d’un enseignant, seuls un pseudonyme choisi par le parent et quatre nombres (leçons terminées, compétences maîtrisées, domaine en cours, langue) sont partagés, et seulement quand le parent touche « Partager ». Les prénoms, réponses et enregistrements ne sont jamais partagés. Supprimer la famille la retire de toutes les classes.',
+      'Si un parent rejoint la classe d’un enseignant, seuls un pseudonyme choisi par le parent et quatre nombres (leçons terminées, compétences maîtrisées, domaine en cours, langue) sont partagés, et seulement quand le parent touche « Partager ». Les prénoms, réponses et enregistrements ne sont jamais partagés. L’enseignant peut proposer des livres ou des leçons LEON à la classe ; l’application ne reçoit que des références du catalogue, jamais de message ni d’information sur d’autres enfants. Supprimer la famille la retire de toutes les classes.',
     ],
   },
   {

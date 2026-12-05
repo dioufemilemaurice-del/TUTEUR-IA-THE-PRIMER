@@ -259,7 +259,7 @@ export default function Arcade() {
               <View style={styles.row} testID="pairs-scores">
                 {[0, 1].map((p) => (
                   <View key={p} style={[styles.player, pairs.turn === p && styles.playerOn]}>
-                    <Text style={styles.playerText}>{T({ en: `Player ${p + 1}`, fr: `Joueur ${p + 1}`, es: `Jugador ${p + 1}`, pt: `Jogador ${p + 1}` })}: {pairs.scores[p]}</Text>
+                    <Text style={[styles.playerText, pairs.turn !== p && { color: '#FFFFFF' }]}>{T({ en: `Player ${p + 1}`, fr: `Joueur ${p + 1}`, es: `Jugador ${p + 1}`, pt: `Jogador ${p + 1}` })}: {pairs.scores[p]}</Text>
                   </View>
                 ))}
               </View>

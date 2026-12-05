@@ -110,6 +110,8 @@ export interface LearnerMemory {
   recordings?: import('../media/recordings').RecordingMeta[];
   /** The child's drawings and coloured pages (D-066). */
   drawings?: import('../media/recordings').Drawing[];
+  /** Books the child made with Leon (deterministic, decodable; D-068). */
+  myBooks?: import('../curriculum/content').Story[];
   /** Decorations the child chose for Leon's house with sparks (optional: older memories have none). */
   house?: { owned: string[] };
   /** Audit log of memory changes (no raw audio, no raw transcripts). */

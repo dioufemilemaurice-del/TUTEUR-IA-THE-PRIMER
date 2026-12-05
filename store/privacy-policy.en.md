@@ -24,6 +24,10 @@ On iPhone, iPad and Android, LEON uses the device’s on-device speech recogniti
 
 In a web browser, the browser’s own speech service may process audio.
 
+Recordings kept on this device (off unless a parent turns on “Keep read-aloud recordings”, or the child records a story for a drawing): the audio file stays on this device only, so a parent can listen to it in the parent space. It is never uploaded, synced between devices or included in the data export. Each reading recording is deleted after 30 days (at most 40 are kept), and all of them are deleted with the child’s data.
+
+When the child reads a page aloud, LEON counts the words recognised per minute (“reading fluency”) and keeps that number on the device for the parent space. It is an indication, never a mark, and does not change the child’s progress.
+
 LEON’s voice is pre-recorded audio shipped inside the app, or the device’s built-in speech engine. Nothing is sent to produce it, except in connected mode (below).
 
 ## Open library books
@@ -50,7 +54,7 @@ Cloud scoring of reading aloud (off unless a parent turns it on separately): a f
 
 A parent can create a family to use LEON on several devices. Progress is encrypted on the device with a family secret the server never receives; the server stores only unreadable data and a version number.
 
-If a parent joins a teacher’s class, only an alias chosen by the parent and four counts (lessons finished, skills mastered, current focus, language) are shared, and only when the parent taps “Share counts”. Names, answers and audio are never shared. Deleting the family removes it from every class.
+If a parent joins a teacher’s class, only an alias chosen by the parent and four counts (lessons finished, skills mastered, current focus, language) are shared, and only when the parent taps “Share counts”. Names, answers and audio are never shared. The teacher can suggest LEON books or lessons to the class; the app only receives catalogue references, never a message or anything about other children. Deleting the family removes it from every class.
 
 ## Subscription (LEON Plus, optional)
 
@@ -84,4 +88,4 @@ Questions or requests: [privacy contact email].
 
 ## Changes
 
-Version 2026-12-draft-4. We will show a new notice in the parent space before any change takes effect.
+Version 2026-12-draft-5. We will show a new notice in the parent space before any change takes effect.

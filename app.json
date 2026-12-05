@@ -2,7 +2,7 @@
   "expo": {
     "name": "LEON",
     "slug": "leon",
-    "version": "0.9.2",
+    "version": "0.10.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "leon",
@@ -16,7 +16,7 @@
         "NSSpeechRecognitionUsageDescription": "LEON uses on-device speech recognition to hear the word your child reads. Nothing is sent to a server.",
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "13",
+      "buildNumber": "14",
       "privacyManifests": {
         "NSPrivacyTracking": false,
         "NSPrivacyTrackingDomains": [],
@@ -59,7 +59,7 @@
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
       "package": "app.leon.teacher",
-      "versionCode": 13,
+      "versionCode": 14,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.AD_ID",
@@ -78,8 +78,20 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-iap", { "android": { "store": "play" } }],
-      ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-iap",
+        {
+          "android": {
+            "store": "play"
+          }
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       [
         "expo-notifications",
         {
@@ -97,7 +109,7 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "LEON listens only while your child reads aloud. Speech is recognised on this device and audio is not stored. Only if a parent turns on cloud scoring is a few seconds of reading sent once to be scored, then discarded.",
+          "microphonePermission": "LEON listens while your child reads aloud. Speech is recognised on this device. Audio is kept only if a parent turns on “Keep read-aloud recordings” or your child records a story for a drawing; it stays on this device. Only if a parent turns on cloud scoring is a few seconds of reading sent once to be scored, then discarded.",
           "speechRecognitionPermission": "LEON uses on-device speech recognition to hear the word your child reads. Nothing is sent to a server.",
           "androidSpeechServicePackages": [
             "com.google.android.as",

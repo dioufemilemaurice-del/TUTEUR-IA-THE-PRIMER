@@ -1,5 +1,24 @@
 # Progress
 
+## 2026-12-05 — phase 15: what the other apps had and LEON did not (v0.10.0)
+**Done** (the 12 code-doable points of the competitor review)
+1. Reading fluency (words per minute, accuracy, trend) in the parent space (D-059).
+2. Questions answered aloud after a book, with picture choices as fallback (D-061).
+3. Placement by reading words aloud, or judged by a grown-up (D-060).
+4. Books made with the child, decodable, on the device, not AI (D-068).
+5. Spelling programme by phonics unit + Dolch / frequent words, and sentence building (D-062).
+6. Maths to CM2 / grade 5: 14 new skills (D-063).
+7. Five new levelled games (5 levels each) (D-064).
+8. Memory pairs for two players (D-065).
+9. Drawing and colouring, with the child’s voice on a drawing (D-066, D-067).
+10. Printable certificates from recorded achievements (D-069).
+11. Teacher suggestions with level filter on the teacher page; “From your class” in the app (D-070).
+12. Read-aloud recordings a parent can listen to later, on the device only, opt-in, 30 days (D-067).
+- Open content integrated: Dolch sight-word lists (public domain). Not integrated: Dubois-Buyse and Manulex (licence unclear), UFLI (forbidden).
+- Tests: 6 new unit test files and a gateway test; new e2e `e2e/new-activities.spec.ts`. Privacy policy draft-5.
+
+**Still needs money or people**: unchanged (`docs/NEEDS_PEOPLE_OR_MONEY.md`); in addition, a reading specialist should review the fluency wording and the French/Spanish/Portuguese frequent-word lists.
+
 ## 2026-12-04 — phase 14: every code-fixable weak point (v0.9.2)
 **Done**
 - Onboarding: 11 screens (source question removed), hello bubbles instead of flags, readable first plan (“the sounds **o, u, r** — first words: …”) (D-056).

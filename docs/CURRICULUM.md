@@ -23,6 +23,12 @@ All content is original. The scope and sequence follows the common, public order
 ## Math (3 skills)
 `math.count.to5` → `math.add.within5` → `math.add.within10`.
 
+## Maths to grade 5 / CM2 (v0.10, D-063)
+Stages 31–44 after the grade-2 sequence: hundreds to 1000, 3-digit addition and subtraction, times tables (2-5-10, 3-4, 6-9), sharing, unit fractions, comparing unit fractions, a fraction of a number, 2-digit × 1-digit, division with remainder, numbers to a million, tenths.
+
+## Spelling (v0.10, D-062)
+One spelling level per phonics unit (grapheme tiles), a frequent-words level every three units: Dolch lists in English (public domain), LEON’s own function-word lists in French, Spanish and Portuguese. Sentence building uses LEON’s decodable books. Practice only.
+
 ## Golden lessons
 - **Golden Reading** (`golden-reading-mat`): initial sound → letter m → letter a → oral blend → decode "mat" → read "sat" aloud (with a touch fallback).
 - **Golden Math** (`golden-math-join`): count 4 stars → drag 3 + 2 together → 2 + 2 → 1 + 3 → 4 + 1.

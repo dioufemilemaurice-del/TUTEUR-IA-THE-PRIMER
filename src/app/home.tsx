@@ -19,6 +19,7 @@ import { Picture } from '@/ui/illustrations';
 import { NavBar } from '@/ui/NavBar';
 import { Scenery } from '@/ui/Scenery';
 import { GardenRow, openStep, stepLabel, StepIcon, TodayPath } from '@/ui/TodayPath';
+import { ClassCard } from '@/ui/ClassCard';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
 
 function LockIcon() {
@@ -125,6 +126,7 @@ export default function Home() {
           {g && <GardenRow g={g} locale={locale} />}
         </View>
         {today && <TodayPath steps={today.steps} next={next} locale={locale} size={height < 700 ? 's' : 'm'} />}
+        <ClassCard />
         {next ? (
           <Squish onPress={() => openStep(next)} label={`${today!.steps.some((x) => x.done) ? tr(locale, { en: 'Continue', fr: 'Continuer', es: 'Seguir', pt: 'Continuar' }) : tr(locale, { en: 'Start', fr: 'C’est parti', es: 'Empezar', pt: 'Começar' })} · ${stepLabel(next.kind, locale)}`} testID="today-start" style={styles.go}>
             <StepIcon kind={next.kind} size={34} />

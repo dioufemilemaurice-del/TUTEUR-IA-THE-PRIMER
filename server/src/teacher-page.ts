@@ -87,6 +87,19 @@ th { font-size: 14px; color: var(--soft); }
     <p class="muted" id="t-note">Counts come from each child's device, shared with the parent's consent. They are not a test score: use them to plan small-group practice and to talk with families.</p>
     <div class="noprint"><button id="refresh" type="button">Refresh</button><button id="print" class="quiet" type="button">Print / save as PDF</button><button id="forget" class="quiet" type="button">Forget this class on this computer</button></div>
   </section>
+  <section class="card hidden noprint" id="assign">
+    <h2 id="a-title">Suggest to the class</h2>
+    <p class="muted" id="a-intro">Pick LEON books or skills. Families see them in the app as “From your class”. Only catalogue items: no messages, no deadlines, no marks.</p>
+    <label for="a-locale" id="a-langL">Language of the books</label>
+    <select id="a-locale"><option value="fr-FR">Français</option><option value="en-US">English</option><option value="es-ES">Español</option><option value="pt-BR">Português</option></select>
+    <label for="a-kind" id="a-kindL">Type</label>
+    <select id="a-kind"><option value="book" id="a-book">Books</option><option value="skill" id="a-skill">Skills (lessons)</option></select>
+    <label for="a-level" id="a-levelL">Reading level (phonics unit) up to</label>
+    <input id="a-level" type="number" min="0" max="80" value="10">
+    <ul id="a-list" style="max-height:260px;overflow:auto;padding-left:18px"></ul>
+    <h2 id="a-current">Suggested now</h2>
+    <ul id="a-chosen"></ul>
+  </section>
 </main>
 <script>
 (function () {
@@ -165,6 +178,66 @@ th { font-size: 14px; color: var(--soft); }
   $('refresh').onclick = load;
   $('print').onclick = function () { window.print(); };
   $('forget').onclick = function () { localStorage.removeItem('leon.teacher.id'); localStorage.removeItem('leon.teacher.tok'); last = null; $('view').classList.add('hidden'); $('created').classList.add('hidden'); $('cid').value = ''; $('tok').value = ''; };
+
+  // ── Suggestions (D-070) ──
+  var A = {
+    en: { title:'Suggest to the class', intro:'Pick LEON books or skills. Families see them in the app as “From your class”. Only catalogue items: no messages, no deadlines, no marks.', langL:'Language of the books', kindL:'Type', book:'Books', skill:'Skills (lessons)', levelL:'Level up to', current:'Suggested now', add:'Suggest', rm:'Remove', none:'Nothing suggested yet.', lvl:'level', full:'At most 12 suggestions.' },
+    fr: { title:'Proposer à la classe', intro:'Choisissez des livres ou des compétences LEON. Les familles les voient dans l’app sous « De la part de ta classe ». Uniquement le catalogue : ni message, ni échéance, ni note.', langL:'Langue des livres', kindL:'Type', book:'Livres', skill:'Compétences (leçons)', levelL:'Niveau jusqu’à', current:'Proposé en ce moment', add:'Proposer', rm:'Retirer', none:'Rien de proposé pour l’instant.', lvl:'niveau', full:'12 propositions au plus.' },
+    es: { title:'Proponer a la clase', intro:'Elija libros o habilidades de LEON. Las familias los ven en la app como «De tu clase». Solo el catálogo: sin mensajes, plazos ni notas.', langL:'Idioma de los libros', kindL:'Tipo', book:'Libros', skill:'Habilidades (lecciones)', levelL:'Nivel hasta', current:'Propuesto ahora', add:'Proponer', rm:'Quitar', none:'Nada propuesto todavía.', lvl:'nivel', full:'12 propuestas como máximo.' },
+    pt: { title:'Sugerir à turma', intro:'Escolha livros ou habilidades do LEON. As famílias os veem no app como “Da sua turma”. Só o catálogo: sem mensagens, prazos ou notas.', langL:'Idioma dos livros', kindL:'Tipo', book:'Livros', skill:'Habilidades (lições)', levelL:'Nível até', current:'Sugerido agora', add:'Sugerir', rm:'Tirar', none:'Nada sugerido ainda.', lvl:'nível', full:'No máximo 12 sugestões.' }
+  };
+  var a = function (k) { return (A[L] || A.en)[k]; };
+  var catalogue = {}, chosen = [];
+  function paintA() {
+    ['title','intro','langL','kindL','book','skill','levelL','current'].forEach(function (k) { var e = $('a-' + k); if (e) e.textContent = a(k); });
+  }
+  function titleOf(x) {
+    var list = catalogue[x.locale] || [];
+    for (var i = 0; i < list.length; i++) if (list[i].kind === x.kind && list[i].ref === x.ref) return list[i].title;
+    return x.ref;
+  }
+  function save() {
+    return fetch('/v1/school/class/' + encodeURIComponent(cfg().id) + '/assignments', { method: 'PUT', headers: { authorization: 'Bearer ' + cfg().tok, 'content-type': 'application/json' }, body: JSON.stringify({ assignments: chosen.map(function (x) { return { kind: x.kind, ref: x.ref, locale: x.locale }; }) }) })
+      .then(function (r) { if (!r.ok) $('err').textContent = t('fail'); });
+  }
+  function drawChosen() {
+    var ul = $('a-chosen'); ul.textContent = '';
+    if (!chosen.length) { var li0 = document.createElement('li'); li0.className = 'muted'; li0.textContent = a('none'); ul.appendChild(li0); }
+    chosen.forEach(function (x, i) {
+      var li = document.createElement('li'); li.textContent = titleOf(x) + ' ';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'danger'; b.textContent = a('rm');
+      b.onclick = function () { chosen.splice(i, 1); save().then(drawChosen); };
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  function drawList() {
+    var loc = $('a-locale').value, kind = $('a-kind').value, max = Number($('a-level').value) || 0;
+    var ul = $('a-list'); ul.textContent = '';
+    (catalogue[loc] || []).filter(function (e) { return e.kind === kind && e.level <= max; }).slice(0, 200).forEach(function (e) {
+      var li = document.createElement('li'); li.textContent = e.title + ' · ' + a('lvl') + ' ' + e.level + ' ';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'quiet'; b.textContent = a('add');
+      b.onclick = function () {
+        if (chosen.length >= 12) { $('err').textContent = a('full'); return; }
+        if (chosen.some(function (x) { return x.kind === e.kind && x.ref === e.ref; })) return;
+        chosen.push({ kind: e.kind, ref: e.ref, locale: loc }); save().then(drawChosen);
+      };
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  function loadCatalogue() {
+    var loc = $('a-locale').value;
+    if (catalogue[loc]) { drawList(); return; }
+    fetch('/v1/school/catalogue/' + loc).then(function (r) { return r.json(); }).then(function (b) { catalogue[loc] = b.entries || []; drawList(); drawChosen(); });
+  }
+  $('a-locale').onchange = loadCatalogue; $('a-kind').onchange = drawList; $('a-level').oninput = drawList;
+  var baseRender = render;
+  render = function (v) {
+    baseRender(v);
+    $('assign').classList.remove('hidden'); paintA();
+    chosen = (v.assignments || []).slice();
+    chosen.forEach(function (x) { if (!catalogue[x.locale]) fetch('/v1/school/catalogue/' + x.locale).then(function (r) { return r.json(); }).then(function (b) { catalogue[x.locale] = b.entries || []; drawChosen(); }); });
+    loadCatalogue(); drawChosen();
+  };
   $('cid').value = cfg().id;
   paint(); load();
 })();

@@ -27,7 +27,8 @@ import { NavBar } from '@/ui/NavBar';
 import { OpenReader, OpenShelf } from '@/ui/OpenLibrary';
 import { openBookById, type OpenBook } from '@/core/library/open-books';
 import { decodableById } from '@/core/curriculum/books';
-import { generatedBooks } from '@/core/curriculum/generated-books';
+import { coCreateBook, coCreateMenu, generatedBooks } from '@/core/curriculum/generated-books';
+import { currentUnitIndex, keepMyBook } from '@/core/reading/cocreate';
 import { goHome } from '@/ui/navigation';
 import { Sticker, tiltFor } from '@/ui/stickers';
 import { colors, fonts, radius, shadow, space } from '@/ui/theme';
@@ -259,6 +260,50 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
 
 const THEME_PICTURE: Record<StoryTheme, PictureId> = { animals: 'pig', sea: 'fish', friends: 'ant', food: 'apple', space: 'moon', garden: 'melon', music: 'star' };
 
+/** A book made with the child (D-068): three choices, written on the device from decodable words. Not AI. */
+function MakeBook({ onStory }: { onStory: (s: Story) => void }) {
+  const { learner, saveLearner } = useLeon();
+  const locale = learner!.profile.locale;
+  const menu = coCreateMenu(locale, currentUnitIndex(learner!));
+  const [name, setName] = useState<string | null>(null);
+  const [animal, setAnimal] = useState<string | null>(null);
+  const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(locale, l);
+  const mine = learner!.myBooks ?? [];
+  if (!menu) return null;
+  const make = async (thing: string) => {
+    const book = coCreateBook(menu, { name: name!, animal: animal!, thing }, clock() % 100000);
+    if (!book) return;
+    await saveLearner(keepMyBook(learner!, book, new Date()));
+    setName(null);
+    setAnimal(null);
+    onStory(book);
+  };
+  const step = !name ? 'name' : !animal ? 'animal' : 'thing';
+  return (
+    <View style={[styles.newStory, shadow.card]} testID="make-book">
+      <Text style={styles.h3}>{T({ en: 'Make a book with Leon', fr: 'Crée ton livre avec Léon', es: 'Crea tu libro con Leon', pt: 'Crie seu livro com o Leon' })}</Text>
+      <Text style={styles.bookSub}>
+        {step === 'name' ? T({ en: 'Who is the hero?', fr: 'Qui est le héros ?', es: '¿Quién es el héroe?', pt: 'Quem é o herói?' }) : step === 'animal' ? T({ en: 'Which animal friend?', fr: 'Quel animal l’accompagne ?', es: '¿Qué animal lo acompaña?', pt: 'Qual animal o acompanha?' }) : T({ en: 'And what do they find?', fr: 'Et qu’est-ce qu’ils trouvent ?', es: '¿Y qué encuentran?', pt: 'E o que eles encontram?' })}
+      </Text>
+      <View style={styles.themes}>
+        {step === 'name' && menu.names.map((n) => <Button key={n} title={n} kind="secondary" onPress={() => setName(n)} testID={`make-name-${n}`} />)}
+        {step === 'animal' && menu.animals.map((a) => (
+          <Squish key={a.w} onPress={() => setAnimal(a.w)} label={a.w} testID={`make-animal-${a.w}`} style={styles.theme}>
+            {a.pic ? <Picture id={a.pic} size={40} /> : <Text style={styles.bookSub}>{a.w}</Text>}
+          </Squish>
+        ))}
+        {step === 'thing' && menu.things.map((x) => <Button key={x.w} title={x.w} kind="secondary" onPress={() => void make(x.w)} testID={`make-thing-${x.w}`} />)}
+      </View>
+      <Text style={styles.bookSub}>{T({ en: 'Leon writes it with words you can read. Made with you — not by AI.', fr: 'Léon l’écrit avec des mots que tu sais lire. Fait avec toi, pas par une IA.', es: 'Leon lo escribe con palabras que sabes leer. Hecho contigo, no por una IA.', pt: 'O Leon escreve com palavras que você sabe ler. Feito com você, não por IA.' })}</Text>
+      {mine.length > 0 && (
+        <View style={styles.themes}>
+          {mine.slice(0, 8).map((b) => <Button key={b.id} title={`📘 ${b.title}`} kind="quiet" onPress={() => onStory(b)} testID="my-book" />)}
+        </View>
+      )}
+    </View>
+  );
+}
+
 /** Connected mode only: Leon asks the gateway for a brand-new decodable story. */
 function NewStory({ onStory }: { onStory: (s: Story) => void }) {
   const { learner, household } = useLeon();
@@ -350,6 +395,7 @@ export default function Library() {
           <OpenShelf locale={locale} onOpen={setOpenShared} mastered={mastered} />
         ) : (
         <>
+        <MakeBook onStory={setOpen} />
         <NewStory onStory={setOpen} />
         <View style={styles.shelf}>
           {stories.map((s) => {

@@ -11,6 +11,10 @@
 | Audio | **not stored** | iOS/Android: never (on-device recognition only, D-017). Web: the browser's speech service, only if the parent enabled voice processing |
 | Learner utterance | not stored raw | in connected mode, filtered for injection and redacted (emails, phone numbers) before it is sent |
 
+- Recordings (v0.10): only with voice consent, either because a parent turned on “Keep read-aloud recordings” or the child records a story on a drawing. Files stay on the device (not synced, not exported, not uploaded), reading clips expire after 30 days (40 max), and are deleted with the child’s data (D-067).
+- Fluency numbers and spelling/game stars are observed facts kept on the device; they never change mastery (D-059, D-062, D-064).
+- Teacher suggestions are catalogue ids only; no teacher text reaches a child (D-070).
+
 ## Consent
 - A parent gate (multiplication question in words) protects setup, the parent space, settings, data export and deletion.
 - Voice processing and cloud AI are **separate** switches, and cloud AI is **off** by default.

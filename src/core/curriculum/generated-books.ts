@@ -319,3 +319,90 @@ export function generatedProblems(book: Story): string[] {
 }
 
 export const _inventoryForTests = inventory;
+
+// ── Co-created books (D-068) ─────────────────────────────────────────────────
+
+export interface CoCreateMenu {
+  locale: Locale;
+  unitIndex: number;
+  names: string[];
+  animals: { w: string; pic?: PictureId }[];
+  things: { w: string; pic?: PictureId }[];
+}
+
+function pools(p: Programme, idx: number) {
+  const lex = LEX[p.prefix as keyof typeof LEX];
+  if (!lex) return null;
+  const check = unitCheck(p, idx);
+  const ok = (w: string) => check.ok(w);
+  const nouns = lex.nouns.filter((x) => ok(x.w) && ok(lex.art.def[x.g ?? 'm']) && ok(lex.art.ind[x.g ?? 'm']));
+  return {
+    lex,
+    check,
+    names: lex.names.filter((x) => ok(x.w)),
+    animals: nouns.filter((x) => x.a),
+    things: nouns.filter((x) => !x.a),
+    adjs: lex.adjs.filter((a) => ok(a.m) && ok(a.f)),
+    verbs: lex.verbs.filter((v) => check.ok(v)),
+    happies: lex.happy.filter((a) => ok(a.m) && ok(a.f)),
+  };
+}
+
+/**
+ * What the child may choose for a book made together: a hero, an animal
+ * friend and an object, each a word the child can already decode at the
+ * given unit (or the closest earlier unit with enough words).
+ */
+export function coCreateMenu(locale: Locale, unitIndex: number): CoCreateMenu | null {
+  const p = PROGRAMMES.find((x) => x.locale === locale);
+  if (!p) return null;
+  for (let idx = Math.min(unitIndex, p.units.length - 1); idx >= 0; idx--) {
+    const P = pools(p, idx);
+    if (!P || P.names.length < 2 || P.animals.length < 1 || P.things.length < 2 || !P.adjs.length || !P.verbs.length) continue;
+    return {
+      locale,
+      unitIndex: idx,
+      names: P.names.slice(0, 6).map((x) => x.w),
+      animals: P.animals.slice(0, 6).map((x) => ({ w: x.w, pic: x.pic })),
+      things: P.things.slice(0, 8).map((x) => ({ w: x.w, pic: x.pic })),
+    };
+  }
+  return null;
+}
+
+/** Builds the book from the child's three choices. Deterministic; every sentence is decodable at the unit. */
+export function coCreateBook(menu: CoCreateMenu, pick: { name: string; animal: string; thing: string }, seed: number): Story | null {
+  const p = PROGRAMMES.find((x) => x.locale === menu.locale)!;
+  const P = pools(p, menu.unitIndex);
+  if (!P) return null;
+  const N = P.names.find((x) => x.w === pick.name);
+  const a = P.animals.find((x) => x.w === pick.animal);
+  const nn = P.things.find((x) => x.w === pick.thing);
+  if (!N || !a || !nn) return null;
+  const r = rng(seed);
+  const one = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)]!;
+  const n2 = one(P.things.filter((x) => x.w !== nn.w));
+  const adj = one(P.adjs);
+  const adj2 = P.adjs.length > 1 ? one(P.adjs.filter((x) => x !== adj)) : adj;
+  const happy = P.happies.length ? one(P.happies) : { m: '', f: '' };
+  const v = { N, n: nn, n2, a, adj, adj2, happy, verb: one(P.verbs) };
+  const F = P.lex.frames;
+  const pages = [F.hasAdj ?? F.has, F.is, F.acts, F.withName, F.onTop, ...F.ends.filter((e) => happy.m !== '' || !e.includes('{Nadj}')).slice(0, 1)]
+    .map((fr) => fill(fr, P.lex, v))
+    .filter((s) => P.check.ok(s));
+  if (pages.length < 3) return null;
+  const title = F.title.map((t) => fill(t, P.lex, v)).find((t) => P.check.ok(t)) ?? N.w;
+  const picFor = (s: string) => (s.includes(a.w) && a.pic) || (s.includes(nn.w) && nn.pic) || (s.includes(n2.w) && n2.pic) || nn.pic || a.pic || 'star';
+  const others = P.things.filter((x) => x.w !== nn.w).slice(0, 2);
+  const choice = (x: Noun) => `${P.lex.art.ind[x.g ?? 'm']} ${x.w}`;
+  return {
+    id: `mine-${p.prefix}-${hash(`${pick.name}|${pick.animal}|${pick.thing}|${seed}`)}`,
+    locale: p.locale,
+    title: cap(title),
+    requires: decodeSkillId(p, p.units[menu.unitIndex]!.id),
+    allowedGraphemes: P.check.letters,
+    heartWords: P.check.heart,
+    pages: pages.map((text) => ({ text, picture: picFor(text) as PictureId })),
+    question: others.length === 2 ? { prompt: fill(F.question, P.lex, v), choices: [choice(nn), ...others.map(choice)].sort(() => r() - 0.5), answer: choice(nn) } : undefined,
+  };
+}

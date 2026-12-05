@@ -72,6 +72,16 @@ export async function shareSummary(base: string, fam: NonNullable<Household['fam
   if (r.status !== 200) throw new Error(`server ${r.status}`);
 }
 
+/** The class's suggestions (catalogue ids only; D-070). Empty on any error: it is optional. */
+export async function classAssignments(base: string, fam: NonNullable<Household['family']>, classCode: string, memberId: string): Promise<{ kind: 'book' | 'skill'; ref: string; locale: string; at: string }[]> {
+  try {
+    const r = await call(base, 'POST', '/v1/school/assignments', fam.deviceToken, { classCode, memberId });
+    return r.status === 200 && Array.isArray(r.json.assignments) ? (r.json.assignments as never) : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function createClass(base: string) {
   const r = await call(base, 'POST', '/v1/school/class');
   if (r.status !== 200) throw new Error(`server ${r.status}`);

@@ -1,6 +1,8 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
+import { catalogueHas, teacherCatalogue } from '../../src/core/school/catalogue';
+
 /**
  * Families, devices and schools (bible §10), designed so the server never
  * holds readable child data:
@@ -38,7 +40,16 @@ interface SchoolClass {
   code: string;
   teacherHash: string;
   members: Map<string, Member>;
+  /** What the teacher suggests to the whole class: catalogue ids only, no free text (D-070). */
+  assignments?: Assignment[];
 }
+export const AssignmentSchema = z.strictObject({
+  kind: z.enum(['book', 'skill']),
+  ref: z.string().regex(/^[a-z0-9][a-z0-9.#_-]{0,79}$/),
+  locale: z.enum(['en-US', 'fr-FR', 'es-ES', 'pt-BR']),
+});
+export type Assignment = z.infer<typeof AssignmentSchema> & { at: string };
+export const MAX_ASSIGNMENTS = 12;
 interface Member {
   alias: string;
   summary: Summary | null;
@@ -64,7 +75,7 @@ export class AccountStore {
     return JSON.stringify({
       v: 1,
       families: [...this.families.values()].map((f) => ({ id: f.id, deviceHashes: f.deviceHashes, blobs: [...f.blobs.entries()] })),
-      classes: [...this.classes.values()].map((c) => ({ id: c.id, code: c.code, teacherHash: c.teacherHash, members: [...c.members.entries()] })),
+      classes: [...this.classes.values()].map((c) => ({ id: c.id, code: c.code, teacherHash: c.teacherHash, members: [...c.members.entries()], assignments: c.assignments ?? [] })),
     });
   }
 
@@ -73,11 +84,11 @@ export class AccountStore {
     const d = JSON.parse(json) as {
       v: number;
       families: { id: string; deviceHashes: string[]; blobs: [string, { version: number; ciphertext: string; updatedAt: string }][] }[];
-      classes: { id: string; code: string; teacherHash: string; members: [string, Member][] }[];
+      classes: { id: string; code: string; teacherHash: string; members: [string, Member][]; assignments?: Assignment[] }[];
     };
     if (d.v !== 1) throw new Error('unknown accounts snapshot version');
     for (const f of d.families) s.families.set(f.id, { id: f.id, deviceHashes: f.deviceHashes, blobs: new Map(f.blobs) });
-    for (const c of d.classes) s.classes.set(c.id, { id: c.id, code: c.code, teacherHash: c.teacherHash, members: new Map(c.members) });
+    for (const c of d.classes) s.classes.set(c.id, { id: c.id, code: c.code, teacherHash: c.teacherHash, members: new Map(c.members), assignments: c.assignments ?? [] });
     return s;
   }
 
@@ -179,7 +190,25 @@ export class AccountStore {
   classView(teacherToken: string | undefined, classId: string) {
     const c = this.teacherClass(teacherToken, classId);
     if (!c) return null;
-    return { classCode: c.code, members: [...c.members.entries()].map(([memberId, m]) => ({ memberId, alias: m.alias, summary: m.summary, sharedAt: m.sharedAt ?? null })) };
+    return { classCode: c.code, assignments: c.assignments ?? [], members: [...c.members.entries()].map(([memberId, m]) => ({ memberId, alias: m.alias, summary: m.summary, sharedAt: m.sharedAt ?? null })) };
+  }
+
+  setAssignments(teacherToken: string | undefined, classId: string, list: z.infer<typeof AssignmentSchema>[]) {
+    const c = this.teacherClass(teacherToken, classId);
+    if (!c) return { status: 403 as const };
+    const at = new Date(this.now()).toISOString();
+    const old = new Map((c.assignments ?? []).map((a) => [`${a.kind}:${a.ref}`, a.at]));
+    c.assignments = list.slice(0, MAX_ASSIGNMENTS).map((a) => ({ ...a, at: old.get(`${a.kind}:${a.ref}`) ?? at }));
+    return { status: 200 as const };
+  }
+
+  /** A family in the class reads the class's assignments (no member data in it). */
+  assignmentsFor(deviceToken: string | undefined, classCode: string, memberId: string) {
+    const f = this.familyByToken(deviceToken);
+    const c = [...this.classes.values()].find((x) => x.code === classCode);
+    const m = c?.members.get(memberId);
+    if (!f || !c || !m || m.familyId !== f.id) return null;
+    return c.assignments ?? [];
   }
 
   /** The teacher removes a child from the class (their counts are deleted with them). */
@@ -230,6 +259,21 @@ export async function routeAccounts(store: AccountStore, method: string, path: s
     if (!p.success) return { status: 400, body: { error: 'bad_request' } };
     const r = store.shareSummary(bearer, p.data.classCode, p.data.memberId, p.data.summary);
     return { status: r.status, body: r.status === 200 ? { shared: true } : { error: 'forbidden' } };
+  }
+  const cat = /^\/v1\/school\/catalogue\/(en-US|fr-FR|es-ES|pt-BR)$/.exec(path)?.[1];
+  if (cat && method === 'GET') return { status: 200, body: { entries: teacherCatalogue(cat as 'en-US') } };
+  const asg = /^\/v1\/school\/class\/([A-Za-z0-9_-]{6,20})\/assignments$/.exec(path)?.[1];
+  if (asg && method === 'PUT') {
+    const p = z.strictObject({ assignments: z.array(AssignmentSchema).max(MAX_ASSIGNMENTS) }).safeParse(body);
+    if (!p.success || !p.data.assignments.every((a) => catalogueHas(a.locale, a.kind, a.ref))) return { status: 400, body: { error: 'bad_request' } };
+    const r = store.setAssignments(bearer, asg, p.data.assignments);
+    return { status: r.status, body: r.status === 200 ? { saved: true } : { error: 'forbidden' } };
+  }
+  if (method === 'POST' && path === '/v1/school/assignments') {
+    const p = z.strictObject({ classCode: z.string().regex(/^[A-F0-9]{6}$/), memberId: z.string().max(16) }).safeParse(body);
+    if (!p.success) return { status: 400, body: { error: 'bad_request' } };
+    const list = store.assignmentsFor(bearer, p.data.classCode, p.data.memberId);
+    return list ? { status: 200, body: { assignments: list } } : { status: 403, body: { error: 'forbidden' } };
   }
   const rm = /^\/v1\/school\/class\/([A-Za-z0-9_-]{6,20})\/member\/([A-Za-z0-9_-]{1,16})$/.exec(path);
   if (rm && method === 'DELETE') {

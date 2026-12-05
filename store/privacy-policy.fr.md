@@ -22,6 +22,10 @@ Sur iPhone, iPad et Android, LEON utilise la reconnaissance vocale intégrée à
 
 Dans un navigateur web, le service vocal du navigateur peut traiter l’audio.
 
+Enregistrements gardés sur l’appareil (désactivés tant qu’un parent n’active pas « Garder les lectures enregistrées », ou quand l’enfant enregistre une histoire pour un dessin) : le fichier audio reste uniquement sur cet appareil, pour qu’un parent l’écoute dans l’espace parent. Il n’est jamais envoyé, synchronisé entre appareils ni inclus dans l’export des données. Chaque lecture enregistrée est effacée après 30 jours (40 au plus sont gardées), et toutes sont effacées avec les données de l’enfant.
+
+Quand l’enfant lit une page à voix haute, LEON compte les mots reconnus par minute (« fluidité de lecture ») et garde ce nombre sur l’appareil pour l’espace parent. C’est une indication, jamais une note, et cela ne change pas la progression de l’enfant.
+
 La voix de LEON est un enregistrement fourni dans l’application, ou le moteur de synthèse vocale de l’appareil. Rien n’est envoyé pour la produire, sauf en mode connecté (ci-dessous).
 
 ## Livres de la bibliothèque ouverte
@@ -48,7 +52,7 @@ Voix naturelle des livres : en mode connecté, le texte de la page lue à voix h
 
 Un parent peut créer une famille pour utiliser LEON sur plusieurs appareils. La progression est chiffrée sur l’appareil avec un secret familial que le serveur ne reçoit jamais ; le serveur ne garde que des données illisibles et un numéro de version.
 
-Si un parent rejoint la classe d’un enseignant, seuls un pseudonyme choisi par le parent et quatre nombres (leçons terminées, compétences maîtrisées, domaine en cours, langue) sont partagés, et seulement quand le parent touche « Partager ». Les prénoms, réponses et enregistrements ne sont jamais partagés. Supprimer la famille la retire de toutes les classes.
+Si un parent rejoint la classe d’un enseignant, seuls un pseudonyme choisi par le parent et quatre nombres (leçons terminées, compétences maîtrisées, domaine en cours, langue) sont partagés, et seulement quand le parent touche « Partager ». Les prénoms, réponses et enregistrements ne sont jamais partagés. L’enseignant peut proposer des livres ou des leçons LEON à la classe ; l’application ne reçoit que des références du catalogue, jamais de message ni d’information sur d’autres enfants. Supprimer la famille la retire de toutes les classes.
 
 ## Abonnement (LEON Plus, facultatif)
 
@@ -82,4 +86,4 @@ Questions ou demandes : [e-mail de contact vie privée].
 
 ## Modifications
 
-Version 2026-12-draft-4. Toute nouvelle notice sera présentée dans l’espace parent avant de s’appliquer.
+Version 2026-12-draft-5. Toute nouvelle notice sera présentée dans l’espace parent avant de s’appliquer.

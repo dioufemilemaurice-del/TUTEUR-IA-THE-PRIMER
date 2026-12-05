@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { metGraphemes, miniBook, practiceWords, tracingSheet, wordCards } from '@/core/parent/printables';
+import { achievements, certificate, metGraphemes, miniBook, practiceWords, tracingSheet, wordCards } from '@/core/parent/printables';
 import { allows, hasPlus, maxProfiles, planById, planName } from '@/core/commerce/plans';
 import { markGrownUp } from '@/services/grownUp';
 import { bookCacheUsage, clearBookCache } from '@/services/bookCache';
@@ -796,6 +796,17 @@ function PrintSection() {
           {book && <Button title={x('Mini-book to fold')} kind="secondary" onPress={() => go(miniBook(book))} testID="print-book" />}
         </View>
         )}
+        <Text style={styles.skill}>{x('Certificates')}</Text>
+        {(() => {
+          const list = achievements(learner, locale, { reading: chapterMedals(learner, 'reading'), math: chapterMedals(learner, 'math') }, (id) => canDo(id, locale));
+          return list.length === 0 ? (
+            <Text style={styles.small}>{x('A certificate appears when your child finishes a chapter, masters a skill, reads 10 books or gets 3 stars in spelling. Only what LEON observed.')}</Text>
+          ) : (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }} testID="certificates">
+              {list.map((a) => <Button key={a.id} title={`★ ${a.text}`} kind="secondary" onPress={() => go(certificate(locale, a, new Date()))} />)}
+            </View>
+          );
+        })()}
         {msg && <Text style={styles.small}>{msg}</Text>}
       </Card>
     </Section>

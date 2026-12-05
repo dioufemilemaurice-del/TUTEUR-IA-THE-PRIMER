@@ -30,6 +30,31 @@ describe('families, devices and encrypted sync', () => {
     expect(s.getBlob(a.deviceToken, 'learners').status).toBe(401);
   });
 
+  it('teachers suggest catalogue items only; members of the class read them', async () => {
+    const s = new AccountStore();
+    const fam = s.createFamily();
+    const other = s.createFamily();
+    const cls = s.createClass();
+    const memberId = (await routeAccounts(s, 'POST', '/v1/school/join', `Bearer ${fam.deviceToken}`, { classCode: cls.classCode, alias: 'Moon' }))!.body.memberId as string;
+    const cat = await routeAccounts(s, 'GET', '/v1/school/catalogue/fr-FR', undefined, null);
+    const entries = cat!.body.entries as { kind: 'book' | 'skill'; ref: string; level: number }[];
+    expect(entries.some((e) => e.kind === 'book')).toBe(true);
+    expect(entries.some((e) => e.kind === 'skill')).toBe(true);
+    const book = entries.find((e) => e.kind === 'book')!;
+    const put = (list: unknown, who = cls.teacherToken) => routeAccounts(s, 'PUT', `/v1/school/class/${cls.classId}/assignments`, `Bearer ${who}`, { assignments: list });
+    expect((await put([{ kind: 'book', ref: book.ref, locale: 'fr-FR' }]))?.status).toBe(200);
+    // Not a catalogue id, free text, or the wrong token: refused.
+    expect((await put([{ kind: 'book', ref: 'not-a-book', locale: 'fr-FR' }]))?.status).toBe(400);
+    expect((await put([{ kind: 'book', ref: book.ref, locale: 'fr-FR', note: 'hello' }]))?.status).toBe(400);
+    expect((await put([], fam.deviceToken))?.status).toBe(403);
+    const mine = await routeAccounts(s, 'POST', '/v1/school/assignments', `Bearer ${fam.deviceToken}`, { classCode: cls.classCode, memberId });
+    expect(mine?.body.assignments).toEqual([{ kind: 'book', ref: book.ref, locale: 'fr-FR', at: expect.any(String) }]);
+    expect((await routeAccounts(s, 'POST', '/v1/school/assignments', `Bearer ${other.deviceToken}`, { classCode: cls.classCode, memberId }))?.status).toBe(403);
+    // Kept across a restart.
+    const again = AccountStore.restore(s.snapshot());
+    expect(again.assignmentsFor(fam.deviceToken, cls.classCode, memberId)).toHaveLength(1);
+  });
+
   it('schools see an alias and counts only, and only with the class teacher token', async () => {
     const s = new AccountStore();
     const fam = s.createFamily();
@@ -44,7 +69,7 @@ describe('families, devices and encrypted sync', () => {
     expect(leak?.status).toBe(400);
     expect((await routeAccounts(s, 'GET', `/v1/school/class/${cls.classId}`, 'Bearer nope', null))?.status).toBe(403);
     const view = await routeAccounts(s, 'GET', `/v1/school/class/${cls.classId}`, `Bearer ${cls.teacherToken}`, null);
-    expect(view?.body).toEqual({ classCode: cls.classCode, members: [{ memberId, alias: 'Star 7', summary: { lessons: 4, mastered: 3, focus: 'reading', language: 'es-ES' }, sharedAt: expect.any(String) }] });
+    expect(view?.body).toEqual({ classCode: cls.classCode, assignments: [], members: [{ memberId, alias: 'Star 7', summary: { lessons: 4, mastered: 3, focus: 'reading', language: 'es-ES' }, sharedAt: expect.any(String) }] });
     // Only the class teacher can remove a child; removal deletes the counts.
     expect((await routeAccounts(s, 'DELETE', `/v1/school/class/${cls.classId}/member/${memberId}`, `Bearer ${fam.deviceToken}`, null))?.status).toBe(403);
     expect((await routeAccounts(s, 'DELETE', `/v1/school/class/${cls.classId}/member/${memberId}`, `Bearer ${cls.teacherToken}`, null))?.status).toBe(200);

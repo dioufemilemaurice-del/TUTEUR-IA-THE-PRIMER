@@ -125,6 +125,12 @@ export const PARENT_STRINGS: Record<string, [fr: string, es: string, pt: string]
   ],
   'Needs voice consent.': ['Nécessite le consentement pour la voix.', 'Requiere el consentimiento de voz.', 'Requer o consentimento de voz.'],
   'Recordings on this device': ['Enregistrements sur cet appareil', 'Grabaciones en este dispositivo', 'Gravações neste aparelho'],
+  Certificates: ['Diplômes', 'Diplomas', 'Diplomas'],
+  'A certificate appears when your child finishes a chapter, masters a skill, reads 10 books or gets 3 stars in spelling. Only what LEON observed.': [
+    'Un diplôme apparaît quand votre enfant termine un chapitre, maîtrise une compétence, lit 10 livres ou obtient 3 étoiles en dictée. Seulement ce que LEON a observé.',
+    'Aparece un diploma cuando su hijo termina un capítulo, domina una habilidad, lee 10 libros o consigue 3 estrellas en dictado. Solo lo que LEON observó.',
+    'Um diploma aparece quando a criança termina um capítulo, domina uma habilidade, lê 10 livros ou ganha 3 estrelas no ditado. Só o que o LEON observou.',
+  ],
   'Listen': ['Écouter', 'Escuchar', 'Ouvir'],
   'Delete': ['Supprimer', 'Borrar', 'Apagar'],
   'Read the privacy policy': ['Lire la politique de confidentialité', 'Leer la política de privacidad', 'Ler a política de privacidade'],
