@@ -126,6 +126,7 @@ export const KINDS: KindDef[] = [
   K('shell', 'shell', 'coquillage', 'concha', 'concha', ['shells', 'coquillages', 'conchas', 'conchas'], ['carriable', 'countable', 'decor', 'ingredient'], 'shell', { theme: 'sea' }),
   K('fish-toy', 'wooden fish', 'poisson en bois', 'pez de madera', 'peixe de madeira', ['wooden fish', 'poissons en bois', 'peces de madera', 'peixes de madeira'], ['buildable', 'carriable', 'countable', 'decor'], 'fish-toy', { theme: 'sea' }),
   K('wheel', 'wheel', 'roue', 'rueda', 'roda', ['wheels', 'roues', 'ruedas', 'rodas'], ['buildable', 'carriable', 'countable', 'ingredient'], 'wheel', { theme: 'vehicles' }),
+  K('trophy', 'adventure trophy', 'trophée d’aventure', 'trofeo de aventura', 'troféu de aventura', ['adventure trophies', 'trophées d’aventure', 'trofeos de aventura', 'troféus de aventura'], ['carriable', 'decor'], 'trophy'),
   K('planet', 'toy planet', 'planète', 'planeta', 'planeta', ['toy planets', 'planètes', 'planetas', 'planetas'], ['carriable', 'countable', 'decor'], 'planet', { theme: 'space', word: { en: 'planet', fr: 'planète', es: 'planeta', pt: 'planeta' } }),
   // My house: a place to arrange, decorate and keep creations
   K('toy-chest', 'toy chest', 'coffre à jouets', 'baúl de juguetes', 'baú de brinquedos', ['toy chests', 'coffres à jouets', 'baúles de juguetes', 'baús de brinquedos'], ['fixed', 'container'], 'toy-chest', { capacity: 24, zones: ['house'] }),

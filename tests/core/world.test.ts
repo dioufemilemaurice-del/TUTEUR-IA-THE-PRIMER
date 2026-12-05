@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { KINDS, RECIPES, SUPPLIES, ZONES, kind, stationOf, stationZone } from '../../src/core/world/catalog';
 import { act, basketOf, BASKET_SIZE, inside, onGround, openWorld, repairWorld, starterWorld, validateWorld, withTerritories, type WorldState } from '../../src/core/world/engine';
-import { childN, projectSteps, settleProjects, startProject, suggestIdeas, understandIdea } from '../../src/core/world/build';
+import { TEMPLATES, childN, projectSteps, settleProjects, startProject, suggestIdeas, understandIdea } from '../../src/core/world/build';
 import { capabilities, evidenceLadder, readableKinds, recordWorldUse, signWords } from '../../src/core/world/knowledge';
 import { checkMission, finishMission, missionLine, nextMission, obtainable } from '../../src/core/world/missions';
 import { setInterest, themeOf } from '../../src/core/world/themes';
 import { worldBook } from '../../src/core/world/story';
+import { activeAdventure, ADVENTURES, beginAdventure, chapterStepText, chapterView, nextAdventure, settleAdventure, stepDone } from '../../src/core/world/adventures';
 import { worldFor } from '../../src/core/world';
 import { MemoryMap, MemoryStore } from '../../src/core/memory/store';
 import type { LearnerMemory } from '../../src/core/memory/schema';
@@ -455,5 +456,74 @@ describe('territory missions', () => {
     const a = nextMission(m, w, NOW, { canHear: true, seed: 42 });
     const b = nextMission(m, w, NOW, { canHear: true, seed: 42 });
     expect(a).toEqual(b);
+  });
+});
+
+describe('adventure chapters', () => {
+  const ep = (math: boolean, endedAt: Date) => ({ id: `ep${endedAt.getTime()}${math}`, lessonId: 'l', skillIds: [math ? 'math.count.to5' : 'read.fr.unit1'], startedAt: endedAt.toISOString(), endedAt: endedAt.toISOString(), completed: true, explanations: [], observations: [], summary: { independentCorrect: 1, assistedCorrect: 0, incorrect: 0, uncertain: 0, struggledWith: [] } }) as never;
+
+  it('chapters come one at a time, in order, and begin once', () => {
+    const b = beginAdventure(starterWorld(NOW), NOW);
+    expect(b.state!.id).toBe(ADVENTURES[0]!.id);
+    expect(beginAdventure(b.world, later(1)).world).toBe(b.world);
+  });
+
+  it('only what happened after the chapter began counts; a not-yet never ticks a step', async () => {
+    const m0 = await learner();
+    const w0 = beginAdventure(starterWorld(NOW), NOW).world;
+    const m = { ...m0, episodes: [ep(false, later(-1))] };
+    const w = { ...w0, done: [{ id: 'x', template: 'gather', skillId: 'math.count.to5', at: later(1).toISOString(), outcome: 'not-yet' as const }] };
+    expect(chapterView(m, w, activeAdventure(w)!)!.done).toEqual([false, false, false, false, false]);
+    expect(settleAdventure(m, w, later(1)).finished).toBeNull();
+  });
+
+  it('the reference chapter ends with a conclusion and a keepsake, then the next begins', async () => {
+    const m0 = await learner();
+    let w = beginAdventure(starterWorld(NOW), NOW).world;
+    const m = { ...m0, episodes: [ep(false, later(1)), ep(true, later(1))] };
+    w = { ...w, done: [{ id: 'x', template: 'gather', skillId: 'math.count.to5', at: later(1).toISOString(), outcome: 'assisted' }] };
+    w = { ...w, projects: [{ id: 'p1', template: 'flower-garden', zone: 'garden', baseline: {}, counts: {}, startedAt: later(1).toISOString(), doneAt: later(2).toISOString() }] };
+    const v = chapterView(m, w, activeAdventure(w)!)!;
+    expect(v.current).toBe(4); // the book is missing
+    w = must(act(w, { t: 'add-book', storyId: 'mybook-1', title: 'Mon jardin' }, later(2)));
+    const s = settleAdventure(m, w, later(2));
+    expect(s.finished!.id).toBe('garden-book');
+    const st = s.world.adventures!.find((a) => a.id === 'garden-book')!;
+    expect(st.doneAt).toBeDefined();
+    expect(s.world.entities[st.keepsakeId!]!.kind).toBe('trophy');
+    expect(validateWorld(s.world)).toEqual([]);
+    // Settling again changes nothing; the next chapter is proposed.
+    expect(settleAdventure(m, s.world, later(3)).finished).toBeNull();
+    expect(beginAdventure(s.world, later(3)).state!.id).toBe(ADVENTURES[1]!.id);
+  });
+
+  it('things made count from the log, so giving them away later does not undo the step', async () => {
+    const m = await learner();
+    let w = starterWorld(NOW);
+    const st = { id: 'big-show', startedAt: NOW.toISOString() };
+    const step = { t: 'make' as const, kind: 'puppet', count: 1, zone: 'workshop' as const };
+    expect(stepDone(m, w, st, step)).toBe(false);
+    w = must(act(w, { t: 'harvest', id: 'w6' }, NOW));
+    w = { ...w, entities: { ...w.entities, f1: { id: 'f1', kind: 'flower', zone: 'garden', slot: null, in: 'basket', by: 'child', at: NOW.toISOString() } } };
+    w = must(act(w, { t: 'craft', recipe: 'puppet', zone: 'workshop' }, later(1)));
+    expect(stepDone(m, w, st, step)).toBe(true);
+    const puppet = lastIn(w, 'puppet');
+    const entities = { ...w.entities };
+    delete entities[puppet.id];
+    expect(stepDone(m, { ...w, entities }, st, step)).toBe(true);
+  });
+
+  it('chapter state survives repair; junk is dropped; when all are finished, the world stays open', () => {
+    const w = starterWorld(NOW);
+    const all = { ...w, adventures: [...ADVENTURES.map((a) => ({ id: a.id, startedAt: NOW.toISOString(), doneAt: NOW.toISOString() })), { nope: 1 } as never] };
+    const r = repairWorld(JSON.parse(JSON.stringify(all)), NOW);
+    expect(r.adventures!.length).toBe(ADVENTURES.length);
+    expect(nextAdventure(r)).toBeNull();
+    expect(beginAdventure(r, NOW).state).toBeNull();
+    for (const a of ADVENTURES) for (const l of LOCALES) {
+      expect(a.title[l.slice(0, 2) as 'en']).toBeTruthy();
+      for (const s of a.steps) expect(chapterStepText(s, l).length).toBeGreaterThan(5);
+      if (a.steps.some((s) => s.t === 'build')) for (const s of a.steps) if (s.t === 'build') expect(TEMPLATES.some((t) => t.id === s.template)).toBe(true);
+    }
   });
 });

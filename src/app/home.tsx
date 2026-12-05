@@ -140,13 +140,17 @@ export default function Home() {
         ) : (
           <>
             <Text style={styles.allDone} testID="today-complete">{tr(locale, { en: 'All done for today. Want to play more?', fr: 'Tout est fini pour aujourd’hui. Encore un peu ?', es: 'Todo listo por hoy. ¿Quieres jugar más?', pt: 'Tudo pronto por hoje. Quer brincar mais?' })}</Text>
-            <Squish onPress={() => router.push({ pathname: '/world', params: { adventure: '1' } })} label={tr(locale, { en: 'Continue my adventure', fr: 'Continuer mon aventure', es: 'Seguir mi aventura', pt: 'Continuar minha aventura' })} testID="adventure-continue" style={styles.go}>
+            <Squish onPress={() => router.push('/adventure')} label={tr(locale, { en: 'Continue my adventure', fr: 'Continuer mon aventure', es: 'Seguir mi aventura', pt: 'Continuar minha aventura' })} testID="adventure-continue" style={styles.go}>
               <SpriteIcon sprite="basket" full={3} size={36} />
               <Text style={styles.goText}>{tr(locale, { en: 'Continue my adventure', fr: 'Continuer mon aventure', es: 'Seguir mi aventura', pt: 'Continuar minha aventura' })}</Text>
             </Squish>
           </>
         )}
         <View style={styles.actions}>
+          <Squish onPress={() => router.push('/adventure')} label={tr(locale, { en: 'My adventure', fr: 'Mon aventure', es: 'Mi aventura', pt: 'Minha aventura' })} testID="open-adventure" style={[styles.small, { backgroundColor: '#FFF3D6' }]}>
+            <SpriteIcon sprite="trophy" size={34} />
+            <Text style={styles.smallText}>{tr(locale, { en: 'My adventure', fr: 'Mon aventure', es: 'Mi aventura', pt: 'Minha aventura' })}</Text>
+          </Squish>
           <Squish onPress={() => router.push('/world')} label={tr(locale, { en: 'My world', fr: 'Mon monde', es: 'Mi mundo', pt: 'Meu mundo' })} testID="open-world" style={[styles.small, { backgroundColor: '#E2F5E7' }]}>
             <SpriteIcon sprite="apple-tree" size={34} />
             <Text style={styles.smallText}>{tr(locale, { en: 'My world', fr: 'Mon monde', es: 'Mi mundo', pt: 'Meu mundo' })}</Text>

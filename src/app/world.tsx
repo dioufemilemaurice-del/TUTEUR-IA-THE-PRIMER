@@ -12,7 +12,8 @@ import { act, basketOf, freeSlot, inside, isGrown, onGround, type Entity, type W
 import { signWords } from '@/core/world/knowledge';
 import { interestsOf, setInterest, THEME_NAMES } from '@/core/world/themes';
 import { ACTION_TEXT, bestLine, refusalLine } from '@/core/world/lines';
-import { checkMission, finishMission, FRIENDS, missionLine, nextMission, type Mission } from '@/core/world/missions';
+import { checkMission, finishMission, FRIENDS, missionLine, nextMission, TEMPLATES_ALL, type Mission } from '@/core/world/missions';
+import { settleAdventure } from '@/core/world/adventures';
 import { worldBook } from '@/core/world/story';
 import { playSfx } from '@/services/sound';
 import { speak, stopSpeaking } from '@/services/voice';
@@ -49,7 +50,7 @@ const LEARN_HERE: Partial<Record<ZoneId, { pathname: string; params?: Record<str
 
 export default function WorldScreen() {
   const { learner, household, saveLearner } = useLeon();
-  const params = useLocalSearchParams<{ zone?: string; adventure?: string; project?: string }>();
+  const params = useLocalSearchParams<{ zone?: string; adventure?: string; project?: string; only?: string }>();
   const { width } = useWindowDimensions();
   const W = Math.min(width, 520) - space.l * 2;
   const reduceMotion = household.settings.reduceMotion;
@@ -67,7 +68,8 @@ export default function WorldScreen() {
       world = s.world;
       projectId = s.project.id;
     }
-    const mission = params.adventure ? nextMission(learner, world, now, { canHear }) : null;
+    const only = TEMPLATES_ALL.find((x) => x === params.only);
+    const mission = params.adventure ? (only && nextMission(learner, world, now, { canHear, only })) || nextMission(learner, world, now, { canHear }) : null;
     return { world, events: o.events, projectId, mission, changed: o.isNew || o.events.length > 0 || !!projectId };
   });
   const [world, setWorld] = useState<WorldState | null>(boot?.world ?? null);
@@ -103,8 +105,18 @@ export default function WorldScreen() {
   };
 
   const commit = async (w: WorldState, events: WorldEvent[], memory = learner) => {
-    const settled = settleProjects(w, clock());
+    const projects = settleProjects(w, clock());
+    // A chapter whose last step just happened ends here, with its keepsake.
+    const chapter = settleAdventure(memory, projects.world, clock());
+    const settled = { ...projects, world: chapter.world };
     setWorld(settled.world);
+    if (chapter.finished) {
+      setBurst((b) => b + 1);
+      playSfx('fanfare');
+      talk(L({ en: `Chapter finished: ${say(chapter.finished.title, locale)}! A trophy is waiting for you.`, fr: `Chapitre terminé : ${say(chapter.finished.title, locale)} ! Un trophée t’attend.`, es: `Capítulo terminado: ${say(chapter.finished.title, locale)}. ¡Te espera un trofeo!`, pt: `Capítulo terminado: ${say(chapter.finished.title, locale)}! Um troféu espera por você.` }));
+      await saveLearner({ ...memory, world: settled.world });
+      return;
+    }
     const created = events.flatMap((e) => ('id' in e && (e.e === 'created' || e.e === 'crafted' || e.e === 'planted' || e.e === 'moved') ? [e.id] : []));
     setFresh(new Set(created));
     const l = bestLine(events, locale);

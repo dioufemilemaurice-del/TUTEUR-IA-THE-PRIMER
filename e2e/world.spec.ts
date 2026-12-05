@@ -138,4 +138,13 @@ test('living world: play, help a friend, build an idea, write, make a book — o
   await expect(page.getByTestId('scene-garden')).toBeVisible();
   await expect(page.getByTestId('tile-garden-0')).toHaveAttribute('aria-label', /dinosaure/);
   await expect(page.getByTestId('tile-garden-2')).toHaveAttribute('aria-label', /barrière/);
+
+  // My adventure: the first chapter begins; what was done before it does not tick its steps.
+  await page.goto('/adventure');
+  await expect(page.getByTestId('adventure-chapter')).toBeVisible();
+  await expect(page.getByTestId('adventure-title')).toContainText('Mon jardin');
+  await expect(page.getByTestId('adventure-step-4')).not.toContainText('✓');
+  await page.screenshot({ path: `${SHOTS}/72-adventure-chapter.png` });
+  await page.getByTestId('adventure-go').click();
+  await expect(page).toHaveURL(/lesson/);
 });

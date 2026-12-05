@@ -53,8 +53,18 @@ export interface WorldState {
   log: { at: string; t: string; d: string }[];
   /** Speak & Build projects, started or finished (core/world/build.ts). */
   projects?: ProjectState[];
+  /** Adventure chapters, begun or finished (core/world/adventures.ts). */
+  adventures?: AdventureState[];
   /** Missions finished in the world, newest last (core/world/missions.ts). */
   done?: MissionRecord[];
+}
+
+export interface AdventureState {
+  id: string;
+  startedAt: string;
+  doneAt?: string;
+  /** The keepsake Leon gave at the end, if there was room for it. */
+  keepsakeId?: string;
 }
 
 export interface ProjectState {
@@ -480,7 +490,7 @@ export function act(w0: WorldState, a: WorldAction, now: Date): ActResult {
       break;
     }
   }
-  return { ok: true, world: logged(w, a, now, 'id' in a ? String(a.id) : 'shape' in a ? a.shape : ''), events };
+  return { ok: true, world: logged(w, a, now, 'id' in a ? String(a.id) : 'shape' in a ? a.shape : 'recipe' in a ? a.recipe : ''), events };
 }
 
 // ── Validation & repair (load-time safety net) ─────────────────────────────
@@ -509,7 +519,7 @@ export function validateWorld(w: WorldState): string[] {
 export function repairWorld(raw: unknown, now: Date): WorldState {
   const w = raw as Partial<WorldState> | undefined;
   if (!w || typeof w !== 'object' || !w.entities || typeof w.entities !== 'object') return starterWorld(now);
-  const base: WorldState = { projects: Array.isArray(w.projects) ? w.projects : [], done: Array.isArray(w.done) ? w.done.slice(-60) : [], v: WORLD_VERSION, seq: Math.max(1, Number(w.seq) || 1), entities: {}, lastDay: w.lastDay, discovered: Array.isArray(w.discovered) ? w.discovered.filter(hasKind) : [], log: Array.isArray(w.log) ? w.log.slice(-MAX_LOG) : [] };
+  const base: WorldState = { projects: Array.isArray(w.projects) ? w.projects : [], adventures: Array.isArray(w.adventures) ? w.adventures.filter((a) => a && typeof a.id === 'string' && typeof a.startedAt === 'string').slice(-40) : [], done: Array.isArray(w.done) ? w.done.slice(-60) : [], v: WORLD_VERSION, seq: Math.max(1, Number(w.seq) || 1), entities: {}, lastDay: w.lastDay, discovered: Array.isArray(w.discovered) ? w.discovered.filter(hasKind) : [], log: Array.isArray(w.log) ? w.log.slice(-MAX_LOG) : [] };
   let maxN = 0;
   for (const [id, e] of Object.entries(w.entities)) {
     if (!e || !hasKind(e.kind)) continue;

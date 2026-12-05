@@ -206,6 +206,7 @@ function SandDrawing({ label }: { label?: string }) {
     </G>
   );
 }
+const Trophy = () => (<G><Shadow w={44} /><Rect x={38} y={80} width={24} height={10} rx={2} fill={P.woodDark} {...O} /><Rect x={46} y={66} width={8} height={16} fill={P.sunDeep} /><Path d="M30 30 H70 Q70 66 50 68 Q30 66 30 30 Z" fill={P.sun} {...O} /><Path d="M30 36 Q18 36 20 46 Q22 54 32 52 M70 36 Q82 36 80 46 Q78 54 68 52" stroke={P.sunDeep} strokeWidth={4} fill="none" /><Polygon points="50,36 53,44 61,44 55,49 57,57 50,52 43,57 45,49 39,44 47,44" fill={P.paper} /></G>);
 const Planet = () => (<G><Shadow w={44} /><Circle cx={50} cy={66} r={18} fill={P.violet} {...O} /><Ellipse cx={50} cy={66} rx={30} ry={7} fill="none" stroke={P.sun} strokeWidth={3} /><Circle cx={44} cy={60} r={4} fill={P.petal} opacity={0.7} /></G>);
 
 export interface DrawingLike {
@@ -287,6 +288,7 @@ export function SpriteArt({ sprite, stage = 3, fruit = true, label, full = 0, dr
     case 'sandcastle': return <Sandcastle />;
     case 'sand-drawing': return <SandDrawing label={label} />;
     case 'planet': return <Planet />;
+    case 'trophy': return <Trophy />;
     default: return <Star />;
   }
 }

@@ -18,6 +18,7 @@ import { themeOf } from './themes';
  */
 
 export type Template = 'gather' | 'add-more' | 'take-away' | 'share' | 'compare' | 'groups' | 'read-stall' | 'order' | 'skip-count' | 'make-ten' | 'doubles';
+export const TEMPLATES_ALL: Template[] = ['gather', 'add-more', 'take-away', 'share', 'compare', 'groups', 'read-stall', 'order', 'skip-count', 'make-ten', 'doubles'];
 export type Reason = 'review' | 'learning' | 'use-it' | 'first-step';
 export type FriendId = 'pip' | 'nora' | 'tiko' | 'mira' | 'bao' | 'oki' | 'kai';
 
