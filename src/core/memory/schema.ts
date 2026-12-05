@@ -100,6 +100,16 @@ export interface LearnerMemory {
   storiesRead?: string[];
   /** Free play finished (a traced letter, a game played to the end). Never changes mastery. */
   playLog?: { kind: 'trace' | 'game'; id: string; at: string }[];
+  /** Read-aloud fluency samples (words heard per minute), observed only; never changes mastery (D-059). */
+  fluency?: import('../reading/fluency').FluencySample[];
+  /** Spelling levels finished, best stars (practice only; never changes mastery, D-062). */
+  spelling?: Record<string, { stars: number; at: string }>;
+  /** Levelled mini-games: best stars per game level (practice only, D-064). */
+  arcade?: Record<string, number>;
+  /** Index of recordings kept on this device only (audio is never in memory, never exported or synced; D-067). */
+  recordings?: import('../media/recordings').RecordingMeta[];
+  /** The child's drawings and coloured pages (D-066). */
+  drawings?: import('../media/recordings').Drawing[];
   /** Decorations the child chose for Leon's house with sparks (optional: older memories have none). */
   house?: { owned: string[] };
   /** Audit log of memory changes (no raw audio, no raw transcripts). */
@@ -144,6 +154,8 @@ export interface Household {
     parentLocale?: Locale;
     /** The family's daily learning goal in minutes, chosen at setup (a target, not a limit; see dailyMinutes). */
     dailyGoal?: number;
+    /** A grown-up chose to keep the child's read-aloud recordings on this device (off by default, 30 days, D-067). */
+    keepReadings?: boolean;
   };
   /** LEON Plus (D-049). Absent = free. Learning itself is never behind it. */
   entitlement?: import('../commerce/plans').Entitlement;

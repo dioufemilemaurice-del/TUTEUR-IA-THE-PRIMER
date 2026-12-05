@@ -41,7 +41,8 @@ export async function joinFamily(base: string, code: string, secret: string): Pr
 /** Upload all learners as one sealed blob. Returns the new version, or throws on conflict. */
 export async function pushLearners(base: string, fam: NonNullable<Household['family']>, learners: LearnerMemory[]) {
   const key = deriveFamilyKey(fam.secret, fam.familyId);
-  const ciphertext = seal({ learners, at: new Date().toISOString() }, key, 'learners', random);
+  // Recordings stay on the device that made them (D-067): their index is not synced.
+  const ciphertext = seal({ learners: learners.map(({ recordings: _r, ...l }) => l), at: new Date().toISOString() }, key, 'learners', random);
   const r = await call(base, 'PUT', '/v1/sync/learners', fam.deviceToken, { ciphertext, baseVersion: fam.versions.learners ?? 0 });
   if (r.status === 409) throw new Error('conflict: pull first');
   if (r.status !== 200) throw new Error(`server ${r.status}`);

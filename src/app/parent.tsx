@@ -22,7 +22,10 @@ import { garden, storyOfTheDay } from '@/core/daily/ritual';
 import { canDo } from '@/core/progress/cando';
 import { formatTime, REMINDER_TIMES } from '@/core/parent/reminder';
 import { setReminder } from '@/services/reminder';
+import { deleteAllClips, deleteClip, playClip } from '@/services/recorder';
+import { pruneRecordings, removeRecording } from '@/core/media/recordings';
 import { chapterMedals } from '@/core/progress/journey';
+import { fluencySummary } from '@/core/reading/fluency';
 import { LOCALES, tr } from '@/core/types';
 import * as sync from '@/services/sync';
 import { store, useLeon } from '@/state/LeonContext';
@@ -118,6 +121,7 @@ export default function Parent() {
         <PlusSection />
         {learner && <WeeklyCard learner={learner} />}
         {learner && <ProgressCard learner={learner} />}
+        {learner && <ReadingAloudCard learner={learner} />}
         {learner && <ReminderCard />}
         {learner && <PilotCard learner={learner} />}
 
@@ -243,6 +247,12 @@ export default function Parent() {
               <Switch accessibilityLabel={x('A grown-up listens to read-aloud')} value={!!s.grownUpListens} onValueChange={(v) => setSettings({ grownUpListens: v })} testID="grown-up-listens" />
             </View>
             <Text style={styles.small}>{x('When on, you tap “Read it right” or “Not yet” after each word. No microphone is used.')}</Text>
+            <View style={styles.row}>
+              <Text style={[styles.p, { flex: 1 }]}>{x('Keep read-aloud recordings')}</Text>
+              <Switch accessibilityLabel={x('Keep read-aloud recordings')} value={!!s.keepReadings} disabled={!household.consent?.voiceProcessing} onValueChange={(v) => setSettings({ keepReadings: v })} testID="keep-readings" />
+            </View>
+            <Text style={styles.small}>{x('Off by default. When on, your child can tap “Record me” on a book page; the recording stays on this device only (never uploaded, synced or exported) so you can listen later here. Each one is deleted after 30 days; at most 40 are kept.')}</Text>
+            {!household.consent?.voiceProcessing && <Text style={styles.small}>{x('Needs voice consent.')}</Text>}
             <View style={styles.toggle}>
               <Text style={[styles.p, { flex: 1 }]}>{x('Cloud scoring of read-aloud (connected mode)')}</Text>
               <Switch accessibilityLabel={x('Cloud scoring of read-aloud (connected mode)')}
@@ -263,7 +273,7 @@ export default function Parent() {
 
         <Section title={x('Privacy & data')}>
           <Card style={{ gap: space.s }}>
-            <Text style={styles.p}>{x('Everything LEON knows is stored on this device. No recordings and no raw conversations are kept.')}</Text>
+            <Text style={styles.p}>{x('Everything LEON knows is stored on this device. No raw conversations are kept, and no recordings unless you turn on “Keep read-aloud recordings”.')}</Text>
             <Button title={x('Read the privacy policy')} kind="secondary" onPress={() => router.push('/privacy')} testID="open-privacy" />
             <OfflineBooks />
             {learner && <Button title={x('Export this child’s data')} kind="secondary" onPress={async () => setExported(await store.exportLearner(learner.profile.id))} testID="export" />}
@@ -279,6 +289,7 @@ export default function Parent() {
                 testID="delete-child"
                 onPress={async () => {
                   if (confirm !== 'child') return setConfirm('child');
+                  for (const r of learner.recordings ?? []) await deleteClip(r.id);
                   await deleteLearner(learner.profile.id);
                   setConfirm(null);
                   setExported(null);
@@ -291,6 +302,7 @@ export default function Parent() {
               testID="delete-all"
               onPress={async () => {
                 if (confirm !== 'all') return setConfirm('all');
+                await deleteAllClips();
                 await deleteEverything();
                 router.replace('/welcome');
               }}
@@ -472,6 +484,66 @@ function ProgressCard({ learner }: { learner: LearnerMemory }) {
         </Text>
         <Text style={styles.small}>{T({ en: 'These numbers are counted on this device only. They contain no names, answers or recordings, and are never sent anywhere.', fr: 'Ces chiffres sont comptés sur cet appareil uniquement. Ils ne contiennent ni nom, ni réponse, ni enregistrement, et ne sont jamais envoyés.', es: 'Estas cifras se cuentan solo en este dispositivo. No contienen nombres, respuestas ni grabaciones y nunca se envían.', pt: 'Estes números são contados só neste aparelho. Não contêm nomes, respostas nem gravações e nunca são enviados.' })}</Text>
         <Button title={T({ en: 'Delete usage numbers', fr: 'Effacer ces chiffres', es: 'Borrar estas cifras', pt: 'Apagar estes números' })} kind="quiet" onPress={() => saveHousehold({ ...household, events: [] })} testID="delete-usage" />
+      </Card>
+    </Section>
+  );
+}
+
+/** Read-aloud fluency (D-059) and the read-aloud level check (D-060). Observed numbers only. */
+function ReadingAloudCard({ learner }: { learner: LearnerMemory }) {
+  const { household, saveLearner } = useLeon();
+  const x = useX();
+  const clips = (learner.recordings ?? []).filter((r) => r.kind === 'reading');
+  // Recordings older than 30 days are deleted when the grown-up opens this space (and whenever a new one is kept).
+  useEffect(() => {
+    const { keep, drop } = pruneRecordings(learner.recordings, new Date());
+    if (!drop.length) return;
+    void (async () => {
+      for (const d of drop) await deleteClip(d.id);
+      await saveLearner({ ...learner, recordings: keep });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [learner.profile.id]);
+  const L = household.settings.parentLocale ?? learner.profile.locale;
+  const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(L, l);
+  const f = fluencySummary(learner.fluency ?? []);
+  const max = Math.max(1, ...f.weeks.map((w) => w.wcpm));
+  const trend = f.trend === 'up' ? T({ en: 'going up', fr: 'en progrès', es: 'subiendo', pt: 'subindo' }) : f.trend === 'down' ? T({ en: 'a little lower lately (tired days happen)', fr: 'un peu plus bas ces derniers temps (ça arrive, les jours de fatigue)', es: 'un poco más bajo últimamente (pasa en días cansados)', pt: 'um pouco mais baixo ultimamente (acontece em dias cansados)' }) : f.trend === 'steady' ? T({ en: 'steady', fr: 'stable', es: 'estable', pt: 'estável' }) : null;
+  return (
+    <Section title={T({ en: 'Reading aloud', fr: 'Lecture à voix haute', es: 'Lectura en voz alta', pt: 'Leitura em voz alta' })}>
+      <Card style={{ gap: 8 }} testID="fluency-card">
+        {f.wcpm == null ? (
+          <Text style={styles.small}>{T({ en: 'Not enough read-aloud pages yet. When your child taps “I’ll read” on a book page, LEON counts the words it heard per minute. At least 3 pages are needed.', fr: 'Pas encore assez de pages lues à voix haute. Quand votre enfant touche « Je lis » sur une page de livre, LEON compte les mots entendus par minute. Il faut au moins 3 pages.', es: 'Aún no hay suficientes páginas leídas en voz alta. Cuando su hijo toca «Yo leo» en una página, LEON cuenta las palabras oídas por minuto. Se necesitan al menos 3 páginas.', pt: 'Ainda não há páginas suficientes lidas em voz alta. Quando a criança toca “Eu leio” numa página, o LEON conta as palavras ouvidas por minuto. São precisas pelo menos 3 páginas.' })}</Text>
+        ) : (
+          <>
+            <View style={styles.row}>
+              <Stat n={f.wcpm} label={T({ en: 'words per minute (about)', fr: 'mots par minute (environ)', es: 'palabras por minuto (aprox.)', pt: 'palavras por minuto (aprox.)' })} />
+              <Stat n={f.accuracy ?? 0} label={T({ en: '% of words heard', fr: '% de mots entendus', es: '% de palabras oídas', pt: '% de palavras ouvidas' })} />
+              <Stat n={f.pages} label={T({ en: 'pages measured', fr: 'pages mesurées', es: 'páginas medidas', pt: 'páginas medidas' })} />
+            </View>
+            {trend && <Text style={styles.small} testID="fluency-trend">{T({ en: 'Trend', fr: 'Tendance', es: 'Tendencia', pt: 'Tendência' })}: {trend}</Text>}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 64 }} accessibilityLabel={f.weeks.map((w) => `${w.weekStart}: ${w.wcpm}`).join(', ')}>
+              {f.weeks.map((w) => (
+                <View key={w.weekStart} style={{ width: 18, height: Math.max(4, (56 * w.wcpm) / max), backgroundColor: colors.meadowDeep, borderRadius: 4 }} />
+              ))}
+            </View>
+          </>
+        )}
+        <Text style={styles.small}>{T({ en: 'Median of the last 5 pages, from the phone’s speech recognition, which often misses children’s words: read it as a trend, not a score. Pages the recogniser could not follow are not counted. It never changes what LEON thinks your child knows.', fr: 'Médiane des 5 dernières pages, mesurée par la reconnaissance vocale du téléphone, qui rate souvent des mots d’enfants : c’est une tendance, pas une note. Les pages que la reconnaissance n’a pas pu suivre ne comptent pas. Cela ne change jamais ce que LEON pense que votre enfant sait.', es: 'Mediana de las 5 últimas páginas, medida con el reconocimiento de voz del teléfono, que a menudo pierde palabras de niños: es una tendencia, no una nota. Las páginas que no pudo seguir no cuentan. Nunca cambia lo que LEON cree que su hijo sabe.', pt: 'Mediana das 5 últimas páginas, medida pelo reconhecimento de voz do telefone, que muitas vezes perde palavras de crianças: é uma tendência, não uma nota. Páginas que não conseguiu acompanhar não contam. Nunca muda o que o LEON acha que a criança sabe.' })}</Text>
+        {clips.length > 0 && (
+          <View style={{ gap: 6 }} testID="recordings">
+            <Text style={styles.skill}>{x('Recordings on this device')}</Text>
+            {clips.map((r) => (
+              <View key={r.id} style={[styles.row, { alignItems: 'center' }]}>
+                <Text style={[styles.small, { flex: 1 }]}>{new Date(r.at).toLocaleDateString()} · {r.label} · {r.seconds}s</Text>
+                <Button title={x('Listen')} kind="secondary" onPress={() => void playClip(r.id)} />
+                <Button title={x('Delete')} kind="quiet" onPress={async () => { await deleteClip(r.id); await saveLearner(removeRecording(learner, r.id)); }} />
+              </View>
+            ))}
+          </View>
+        )}
+        <Button title={T({ en: 'Check the reading level aloud', fr: 'Vérifier le niveau en lisant à voix haute', es: 'Comprobar el nivel leyendo en voz alta', pt: 'Verificar o nível lendo em voz alta' })} kind="secondary" onPress={() => router.push('/read-check')} testID="open-read-check" />
+        <Text style={styles.small}>{T({ en: 'Your child reads a few words, easiest first; LEON stops at the first ones not known yet. Words read become evidence (with the microphone, or you judge each word). Unclear audio is never counted.', fr: 'Votre enfant lit quelques mots, des plus faciles aux plus difficiles ; LEON s’arrête aux premiers pas encore connus. Les mots lus comptent comme observations (avec le micro, ou c’est vous qui jugez chaque mot). Un son peu clair ne compte jamais.', es: 'Su hijo lee algunas palabras, de las más fáciles a las más difíciles; LEON se detiene en las primeras que aún no sabe. Las palabras leídas cuentan como observaciones (con el micrófono, o usted juzga cada palabra). El audio poco claro nunca cuenta.', pt: 'A criança lê algumas palavras, das mais fáceis às mais difíceis; o LEON para nas primeiras que ainda não sabe. As palavras lidas contam como observações (com o microfone, ou você avalia cada palavra). Áudio pouco claro nunca conta.' })}</Text>
       </Card>
     </Section>
   );
@@ -765,7 +837,7 @@ function FamilySection() {
             <View style={styles.row}>
               <Button title={x('Add a device')} kind="secondary" onPress={() => run(async () => setMsg(x('On the new device, enter code {code} (valid 10 minutes) and the family secret.', { code: await sync.startPairing(base, fam) })))} />
               <Button title={x('Send progress')} kind="secondary" onPress={() => run(async () => { const v = await sync.pushLearners(base, fam, learners); await saveHousehold({ ...household, family: { ...fam, versions: { ...fam.versions, learners: v } } }); setMsg(x('Progress sent (encrypted).')); })} />
-              <Button title={x('Get progress')} kind="secondary" onPress={() => run(async () => { const r = await sync.pullLearners(base, fam); if (!r) return setMsg(x('Nothing saved yet.')); for (const m of r.learners) await store.saveLearner(m); await saveHousehold({ ...household, learnerIds: [...new Set([...household.learnerIds, ...r.learners.map((m) => m.profile.id)])], family: { ...fam, versions: { ...fam.versions, learners: r.version } } }); await reload(); setMsg(x('Received {n} child profile(s).', { n: r.learners.length })); })} />
+              <Button title={x('Get progress')} kind="secondary" onPress={() => run(async () => { const r = await sync.pullLearners(base, fam); if (!r) return setMsg(x('Nothing saved yet.')); for (const m of r.learners) { const here = learners.find((l) => l.profile.id === m.profile.id); await store.saveLearner(here?.recordings ? { ...m, recordings: here.recordings } : m); } await saveHousehold({ ...household, learnerIds: [...new Set([...household.learnerIds, ...r.learners.map((m) => m.profile.id)])], family: { ...fam, versions: { ...fam.versions, learners: r.version } } }); await reload(); setMsg(x('Received {n} child profile(s).', { n: r.learners.length })); })} />
             </View>
             <SchoolBlock base={base} fam={fam} setMsg={setMsg} run={run} />
             <Button title={x('Delete the family from the server')} kind="danger" onPress={() => run(async () => { await sync.deleteFamily(base, fam); const { family: _gone, ...rest } = household; await saveHousehold(rest); setMsg(x('Family deleted from the server. Progress stays on this device.')); })} />

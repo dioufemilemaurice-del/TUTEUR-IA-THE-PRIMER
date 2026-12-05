@@ -154,6 +154,18 @@ export default function Games() {
         {!game && (
           <View style={styles.menu}>
             <Text style={styles.h1}>{T({ en: 'Games on the stage', fr: 'Les jeux de la scène', es: 'Juegos en el escenario', pt: 'Jogos no palco' })}</Text>
+            <View style={styles.more}>
+              {([
+                ['/arcade', { en: '🏆 Games with levels', fr: '🏆 Jeux à niveaux', es: '🏆 Juegos con niveles', pt: '🏆 Jogos com níveis' }, 'more-arcade'],
+                ['/arcade?together=1', { en: '👫 Play together', fr: '👫 Jouer à deux', es: '👫 Jugar juntos', pt: '👫 Jogar juntos' }, 'more-together'],
+                ['/spelling', { en: '✍️ Spelling', fr: '✍️ Dictée', es: '✍️ Dictado', pt: '✍️ Ditado' }, 'more-spelling'],
+                ['/draw', { en: '🎨 Draw', fr: '🎨 Dessiner', es: '🎨 Dibujar', pt: '🎨 Desenhar' }, 'more-draw'],
+              ] as const).map(([href, title, id]) => (
+                <Squish key={id} onPress={() => router.push(href)} label={T(title)} testID={id} style={styles.moreCard}>
+                  <Text style={styles.moreTitle}>{T(title)}</Text>
+                </Squish>
+              ))}
+            </View>
             {(Object.keys(TITLES) as GameId[]).map((g) => {
               const empty = g === 'build-the-word' && build.length === 0;
               return (
@@ -317,6 +329,9 @@ const styles = StyleSheet.create({
   menu: { gap: space.m },
   gameCard: { minHeight: 84, borderRadius: radius.l, backgroundColor: colors.marigold, justifyContent: 'center', paddingHorizontal: space.xl, ...shadow.card },
   gameTitle: { fontFamily: fonts.displayBold, fontSize: 22, color: colors.ink },
+  more: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  moreCard: { flexGrow: 1, flexBasis: 150, minHeight: 64, borderRadius: radius.l, backgroundColor: colors.paper, justifyContent: 'center', paddingHorizontal: space.l, ...shadow.card },
+  moreTitle: { fontFamily: fonts.displayBold, fontSize: 18, color: colors.ink },
   center: { alignItems: 'center', gap: space.xl, paddingTop: space.l },
   listen: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
   listenText: { fontSize: 32 },

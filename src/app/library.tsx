@@ -7,6 +7,11 @@ import { dailyPlan } from '@/core/daily/ritual';
 import { STORIES, type PictureId, type Story } from '@/core/curriculum/content';
 import { comprehensionSkillFor, SKILLS } from '@/core/curriculum/skills';
 import { matchPageReading, type PageReading } from '@/core/agent/assessment';
+import { assessSpokenAnswer } from '@/core/reading/comprehension';
+import { addSample, fluencySample } from '@/core/reading/fluency';
+import { addRecording } from '@/core/media/recordings';
+import { newId } from '@/core/memory/store';
+import { deleteClip, useVoiceNote } from '@/services/recorder';
 import { pageFromScores } from '@/core/agent/pronunciation';
 import { cloudSpeechOn, useCloudRead } from '@/services/cloudSpeech';
 import { STORY_THEMES, storySkillFor, type StoryTheme } from '@/core/curriculum/story-check';
@@ -37,6 +42,9 @@ function lookBack(story: Story): string {
   const keys = story.question!.answer.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
   return (story.pages.find((p) => keys.some((k) => p.text.toLowerCase().includes(k))) ?? story.pages[1] ?? story.pages[0]!).text;
 }
+
+/** Wall clock, read in event handlers only. */
+const clock = () => Date.now();
 
 function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
   const { learner, saveLearner, household, track } = useLeon();
@@ -78,6 +86,13 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
     track({ e: 'activity_done', k: 'story' });
     track({ e: 'story_read', k: 'story' });
   };
+  /** Words heard per minute on this page (observed only, never a mark; D-059). */
+  const recordFluency = async (r: PageReading, startedAt: number) => {
+    const sample = fluencySample(r, (clock() - startedAt) / 1000, story.id, new Date());
+    if (!sample) return;
+    const m = latest.current;
+    await saveLearner({ ...m, fluency: addSample(m.fluency, sample) });
+  };
   useEffect(() => {
     if (!story.question && page === story.pages.length - 1) void markRead();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,12 +104,14 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
     setReading(null);
     setNote(null);
     setListening(true);
+    const startedAt = clock();
     if (cloudOn) {
       const scored = await cloudRead(locale, story.pages[page]!.text, Math.min(12000, 2500 + words.length * 700));
       if (scored.kind === 'scored') {
         setListening(false);
         const r = pageFromScores(story.pages[page]!.text, scored.words);
         setReading(r);
+        void recordFluency(r, startedAt);
         const msg = r.outcome === 'read' ? T({ en: 'You read the whole page! Great reading.', fr: 'Tu as lu toute la page ! Bravo.', es: '¡Leíste toda la página! Muy bien.', pt: 'Você leu a página toda! Muito bem.' }) : T({ en: 'Nice reading! The green words are the ones I heard clearly.', fr: 'Belle lecture ! Les mots verts sont ceux que j’ai bien entendus.', es: '¡Buena lectura! Las palabras verdes son las que oí bien.', pt: 'Boa leitura! As palavras verdes são as que eu ouvi bem.' });
         setNote(msg);
         return speak(msg, { locale, voice: learner!.identity.voice });
@@ -109,6 +126,7 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
     }
     const r = matchPageReading(story.pages[page]!.text, res.kind === 'heard' ? res.hypotheses : []);
     setReading(r);
+    void recordFluency(r, startedAt);
     const msg =
       r.outcome === 'read'
         ? T({ en: 'You read the whole page! Great reading.', fr: 'Tu as lu toute la page ! Bravo.', es: '¡Leíste toda la página! Muy bien.', pt: 'Você leu a página toda! Muito bem.' })
@@ -127,7 +145,7 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
     setWord(-1);
   };
 
-  const answer = async (choice: string) => {
+  const answer = async (choice: string, modality: 'touch' | 'speech' = 'touch') => {
     const q = story.question!;
     const correct = choice === q.answer;
     const next = store.recordObservation(learner!, {
@@ -135,8 +153,8 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
       outcome: correct ? 'correct' : 'incorrect',
       assisted: false,
       hintsUsed: 0,
-      modality: 'touch',
-      captureConfidence: 1,
+      modality,
+      captureConfidence: modality === 'touch' ? 1 : 0.8,
       at: new Date().toISOString(),
     });
     await saveLearner(next);
@@ -146,6 +164,49 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
       : T({ en: 'Let’s look back in the story together.', fr: 'On regarde encore l’histoire ensemble.', es: 'Volvamos a mirar el cuento juntos.', pt: 'Vamos olhar a história de novo juntos.' }) + ' ' + lookBack(story);
     setResult(msg);
     await speak(msg, { locale, voice: learner!.identity.voice });
+  };
+
+  /** "Record me" (D-067): only when a grown-up chose to keep readings; the clip stays on this device. */
+  const canKeep = !!household.settings.keepReadings && !!household.consent?.voiceProcessing;
+  const voiceNote = useVoiceNote();
+  const recordMe = async () => {
+    if (!voiceNote.recording) {
+      stopSpeaking();
+      const ok = await voiceNote.start();
+      if (!ok) setNote(T({ en: 'The microphone is not available.', fr: 'Le micro n’est pas disponible.', es: 'El micrófono no está disponible.', pt: 'O microfone não está disponível.' }));
+      return;
+    }
+    const id = newId('reading');
+    const seconds = await voiceNote.stop(id);
+    if (seconds == null) return;
+    const { memory, drop } = addRecording(latest.current, { id, kind: 'reading', refId: `${story.id}#${page}`, label: `${story.title} · p. ${page + 1}`, at: new Date().toISOString(), seconds }, new Date());
+    for (const d of drop) await deleteClip(d.id);
+    await saveLearner(memory);
+    const msg = T({ en: 'Recorded! A grown-up can listen to it later.', fr: 'Enregistré ! Un adulte pourra l’écouter plus tard.', es: '¡Grabado! Un adulto podrá escucharlo luego.', pt: 'Gravado! Um adulto poderá ouvir depois.' });
+    setNote(msg);
+  };
+
+  /** Oral comprehension (D-061): the child may say the answer; anything unclear falls back to the picture choices. */
+  const canSay = !!household.consent?.voiceProcessing && speechInputAvailable();
+  const sayAnswer = async () => {
+    const q = story.question!;
+    stopSpeaking();
+    setResult(null);
+    setListening(true);
+    const res = await listenOnce(locale, 7000, q.choices).promise;
+    setListening(false);
+    const a = assessSpokenAnswer(q.answer, q.choices, res.kind === 'heard' ? res.hypotheses : []);
+    if (a.outcome === 'uncertain' || !a.choice) {
+      const msg = T({ en: 'I didn’t catch that. Tap your answer!', fr: 'Je n’ai pas bien entendu. Touche ta réponse !', es: 'No te oí bien. ¡Toca tu respuesta!', pt: 'Não ouvi bem. Toque na sua resposta!' });
+      setResult(msg);
+      return speak(msg, { locale, voice: learner!.identity.voice });
+    }
+    await answer(a.choice, 'speech');
+  };
+  const openQuestion = () => {
+    stopSpeaking();
+    setAsking(true);
+    void speak(story.question!.prompt, { locale, voice: learner!.identity.voice });
   };
 
   return (
@@ -174,6 +235,9 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
               <ChoiceCard key={c} label={c} onPress={() => answer(c)} size="s" testID={`answer-${c}`} />
             ))}
           </View>
+          {canSay && (
+            <Button title={listening ? t(locale, 'listening') : T({ en: '🎤 Say it', fr: '🎤 Je réponds', es: '🎤 Lo digo', pt: '🎤 Eu respondo' })} kind="secondary" onPress={sayAnswer} disabled={listening} testID="say-answer" />
+          )}
           {result && <Text style={styles.result}>{result}</Text>}
         </View>
       )}
@@ -183,8 +247,11 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
         {!asking && canListen && (
           <Button title={listening ? t(locale, 'listening') : T({ en: 'I’ll read', fr: 'Je lis', es: 'Yo leo', pt: 'Eu leio' })} kind="secondary" onPress={iRead} disabled={listening} testID="i-read" />
         )}
+        {!asking && canKeep && (
+          <Button title={voiceNote.recording ? T({ en: '■ Stop', fr: '■ Stop', es: '■ Parar', pt: '■ Parar' }) : T({ en: '⏺ Record me', fr: '⏺ Je m’enregistre', es: '⏺ Grabarme', pt: '⏺ Gravar' })} kind="secondary" onPress={recordMe} testID="record-me" />
+        )}
         {!asking && page < story.pages.length - 1 && <Button title={t(locale, 'next')} onPress={() => { stopSpeaking(); setWord(-1); setReading(null); setNote(null); setPage(page + 1); }} testID="story-next" />}
-        {!asking && page === story.pages.length - 1 && story.question && <Button title={t(locale, 'question')} onPress={() => setAsking(true)} testID="story-question" />}
+        {!asking && page === story.pages.length - 1 && story.question && <Button title={t(locale, 'question')} onPress={openQuestion} testID="story-question" />}
       </View>
     </View>
   );
