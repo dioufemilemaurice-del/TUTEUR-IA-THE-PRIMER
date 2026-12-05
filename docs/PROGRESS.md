@@ -1,5 +1,22 @@
 # Progress
 
+## 2026-12-05 — phase 16: a world worth returning to (v0.11.0)
+**Done**
+- Living world: garden, workshop, library, harbour; free play (plant, water, harvest, craft, carry, travel, write signs, shelve books); growth by day, never decay (D-073, `docs/WORLD_ENGINE.md`).
+- Three modes from Home: « Continuer mon aventure », « Mon monde », « J'ai une idée ! » (`docs/GAME_DESIGN.md`).
+- Knowledge → action: friends' missions from the knowledge model, deterministic checks, world evidence back into BKT; parent evidence ladder (D-074, D-075, `docs/KNOWLEDGE_TO_ACTION.md`).
+- Interests chosen by the child (or skipped), removable by parents (D-076).
+- Speak & Build on the device, honest when it does not know (D-077, `docs/SPEAK_AND_BUILD.md`); a book about my world.
+- The app now sends the family device token to the gateway (stories, natural voice, cloud reading, explanations, purchase verification), so the Cost Control Engine can apply plan allowances.
+- Art bible and pipeline evaluation (`docs/ART_BIBLE.md`), licence register (`docs/LICENSES.md`).
+- Tests: `tests/core/world.test.ts` (25); `e2e/world.spec.ts` plays the slice in airplane mode, asserts no request leaves the device, reloads and finds the world kept.
+
+**Still to do**
+- Families without family sync have no device token: their connected calls count as the free plan (paid AI off).
+- Test with real children (pilot protocol) before tuning missions and project sizes.
+- Native device testing of the world screen (gestures, performance on low-end Android).
+- On the web, each screen must be opened once online before airplane mode (native apps carry all code).
+
 ## 2026-12-05 — gateway cost control and finance model
 **Done**
 - Cost Control Engine `server/src/costs.ts` wired into every paid call (explain, story, TTS, assessment): price table with cited, rounded-up estimates (`LEON_PRICES_JSON`), estimate before each call, atomic reserve → commit actual usage / release, reconciliation log, global / provider / plan / account monthly caps (fail closed), concurrency and rate per account, in-flight dedupe, TTS-only cache, retry and context caps, model routing, kill switches, 50/80/100 % alerts, `GET /v1/admin/costs` + `POST /v1/admin/costs/kill` behind `ADMIN_TOKEN`, counters persisted like accounts (D-071, `docs/COST_CONTROL.md`).
@@ -8,7 +25,7 @@
 - Tests: `server/costs.test.ts`, `server/finance.test.ts`.
 
 **Still to do**
-- The app must send the family device token on connected calls and on purchase verification; until then connected AI is off for everyone (free plan $0).
+- ~~The app must send the family device token~~ done in phase 16.
 - A shared counter before running more than one gateway instance.
 - Contracted prices from the publisher.
 

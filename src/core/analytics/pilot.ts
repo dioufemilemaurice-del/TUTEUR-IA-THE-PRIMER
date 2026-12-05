@@ -39,6 +39,8 @@ export interface PilotSummary {
   skillsMastered: number;
   masteredStillRemembered: string;
   chapterMedals: number;
+  /** The living world (v0.11): counts only, from the child's own world on this device. */
+  world: { missions: number; independent: number; assisted: number; notYet: number; projectsDone: number; skillsUsedInWorld: number };
   survey: Partial<Record<SurveyId, number>>;
 }
 
@@ -69,6 +71,24 @@ export function pilotSummary(events: AppEvent[], learner: LearnerMemory, now: Da
     skillsMastered: m.skillsMastered,
     masteredStillRemembered: `${m.stillRemembered.kept}/${m.stillRemembered.ofMastered}`,
     chapterMedals: chapterMedals(learner, 'reading').length + chapterMedals(learner, 'math').length,
+    world: worldCounts(learner),
     survey: s,
+  };
+}
+
+function worldCounts(learner: LearnerMemory): PilotSummary['world'] {
+  const done = learner.world?.done ?? [];
+  const used = new Set<string>();
+  for (const e of learner.episodes) {
+    if (e.provider !== 'world') continue;
+    for (const o of e.observations) if (o.context === 'world' && o.outcome === 'correct' && !o.assisted) used.add(o.skillId);
+  }
+  return {
+    missions: done.length,
+    independent: done.filter((d) => d.outcome === 'independent').length,
+    assisted: done.filter((d) => d.outcome === 'assisted').length,
+    notYet: done.filter((d) => d.outcome === 'not-yet').length,
+    projectsDone: (learner.world?.projects ?? []).filter((p) => p.doneAt).length,
+    skillsUsedInWorld: used.size,
   };
 }

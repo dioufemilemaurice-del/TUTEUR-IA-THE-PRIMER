@@ -19,10 +19,15 @@ Legend: [x] done in this repo, [ ] still to do. The app has **not been released*
 - [ ] Review of curriculum and stories by a reading specialist
 - [ ] Usability sessions with children, under an approved protocol, with parental consent
 
+## Living world (v0.11)
+- [x] World engine, missions, Speak & Build, world book: unit tests + airplane-mode e2e with no outside request
+- [ ] 📱 Play the world on a low-end Android and an iPhone (tap targets, frame rate)
+- [ ] 👤 Pilot with children: are missions and project sizes right? (PILOT_PROTOCOL)
+
 ## AI
 - [ ] Run the AI_EVALUATIONS suite with a real key; record the results
 - [ ] Deploy the gateway (HTTPS, secret manager, origin allow-list, monitoring without request bodies)
-- [x] Cost control on every paid call (D-071). [ ] 👤 Set `LEON_BUDGET_GLOBAL_USD`, `LEON_BUDGET_PROVIDERS_JSON`, contracted `LEON_PRICES_JSON`, `LEON_COSTS_FILE` and `ADMIN_TOKEN` on the deployed gateway. [ ] App sends the family device token on connected calls and purchase verification.
+- [x] Cost control on every paid call (D-071). [ ] 👤 Set `LEON_BUDGET_GLOBAL_USD`, `LEON_BUDGET_PROVIDERS_JSON`, contracted `LEON_PRICES_JSON`, `LEON_COSTS_FILE` and `ADMIN_TOKEN` on the deployed gateway. [x] App sends the family device token on connected calls and purchase verification (v0.11).
 - [ ] Confirm the provider's terms for products used by minors
 
 ## Legal and stores

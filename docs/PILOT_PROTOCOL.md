@@ -25,6 +25,9 @@ Not collected: names, ids, answers, words read, audio, dates, device identifiers
 2. Is the return real learning (real learning days / active days)?
 3. Where do children stop (abandons by kind) — and does the shorter-lesson adaptation reduce stops?
 4. Do parents see what was learned (survey "sees")? Does it fit without pressure (survey "fits")?
+5. The living world (v0.11): do children open « Mon monde » on their own, and do they play there without a mission (free play fun on its own)? Observed by the grown-up, not tracked remotely.
+6. Do world missions turn into independent successes (the "used in a new situation" rung) for skills already met in lessons, and how often does a mission end in "not yet"? (the `world` counts in the device's aggregated summary: missions, independent, assisted, not yet, projects done, skills used in the world)
+7. Can a 4-year-old who cannot read start a Speak & Build project by picture or by voice without help? Which ideas did children say that LEON could not build? (noted by the grown-up)
 
 ## 5. Analysis
 Descriptive only at this size: medians and ranges per question; no claims of effect without a comparison group. Results are reported with the number of families and never extrapolated in store copy.

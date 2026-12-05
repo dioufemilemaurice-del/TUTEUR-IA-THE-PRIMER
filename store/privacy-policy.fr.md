@@ -8,7 +8,7 @@ Cette notice est un brouillon en cours de revue juridique. En attendant, n’ent
 
 ## Ce qui reste sur l’appareil
 
-Le prénom ou surnom de l’enfant, sa tranche d’âge et sa langue ; l’apparence du professeur créée par l’enfant ; les réponses, l’estimation des compétences et l’historique des leçons.
+Le prénom ou surnom de l’enfant, sa tranche d’âge et sa langue ; l’apparence du professeur créée par l’enfant ; les réponses, l’estimation des compétences et l’historique des leçons ; le monde de jeu de l’enfant (ce qu’il a planté, construit et écrit sur les panneaux, les amis aidés, les projets) et les thèmes choisis comme centres d’intérêt par l’enfant ou un parent.
 
 Tout cela est stocké uniquement sur cet appareil. LEON n’a pas de compte et nous ne recevons pas ces données.
 

@@ -222,6 +222,7 @@ describe('pilot summary', () => {
     expect(json).not.toMatch(/en\.ls|20\d\d-\d\d-\d\d/);
     expect(s.survey).toEqual({ asks: 4 });
     expect(s.weeksSinceFirstOpen).toBe(1);
-    expect(Object.keys(s)).toHaveLength(20);
+    expect(Object.keys(s)).toHaveLength(21);
+    expect(Object.keys(s.world).sort()).toEqual(['assisted', 'independent', 'missions', 'notYet', 'projectsDone', 'skillsUsedInWorld']);
   });
 });

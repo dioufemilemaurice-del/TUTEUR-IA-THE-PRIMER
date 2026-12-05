@@ -8,7 +8,7 @@ This notice is a draft under legal review. Until the review is complete, please 
 
 ## What stays on the device
 
-The child’s first name or nickname, age band and language; the teacher look the child designed; answers, skill estimates and lesson history. Letter tracing and the games are not recorded.
+The child’s first name or nickname, age band and language; the teacher look the child designed; answers, skill estimates and lesson history; the child’s play world (what they planted, built and wrote on signs, friends helped, projects) and the themes the child or a parent chose as interests. Letter tracing and the games are not recorded.
 
 All of this is stored only on this device. LEON has no account system and we do not receive it.
 

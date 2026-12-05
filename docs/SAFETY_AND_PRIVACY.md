@@ -27,6 +27,13 @@
 - The gateway uses a strict request schema, a 16 KB body cap, a per-IP rate limit (30/min by default), a CORS allow-list and `no-store` responses. It logs no request bodies.
 - Every paid provider call passes the Cost Control Engine (D-071, docs/COST_CONTROL.md). When a budget, limit or kill switch blocks a call, the gateway returns only a machine code (`fallback`), and the app falls back to its local behaviour. No message about money, limits or subscriptions is shown to the child. Budget accounts are family ids or a hash of the IP, never a raw IP. Only TTS of book text is cached; anything carrying child data is never cached and is deduplicated only within the same account.
 
+## Living world (v0.11)
+- The world, signs, projects and interests are stored in the learner record only: encrypted at rest, in family sync if turned on, in the export, erased with everything else. Nothing in the world is sent anywhere.
+- Signs accept only word tiles the child can decode (≤3 words, letters only): no free text.
+- Speak & Build matches ideas on the device; no model, no recording. The microphone needs voice consent.
+- Interests carry provenance (child or parent) and parents can remove them; they only change which supplies and mission items appear.
+- The app sends the family device token (`Authorization: Bearer`) only to the configured LEON gateway, so the gateway can apply plan budgets; never to a third party.
+
 ## Child-facing rules
 No ads, no behavioural tracking, no third-party analytics SDKs, no external links without a gate, no chat with strangers, no open-ended chat with the model, no streak pressure or loss-aversion, and no purchase prompts aimed at the child. LEON Plus (D-049) is offered only to a grown-up: every way into the paywall (`src/app/plus.tsx`) is from the parent space or the first-steps screen after the parental gate, and the paywall itself asks for the gate unless one was passed in the last 10 minutes (`src/services/grownUp.ts`, memory only). Prices and trials come from the store; terms and privacy links open from that gated screen. Child screens show locked Plus books as a neutral card with no price and no button. Learning is never locked. Purchase state is stored on the device only.
 

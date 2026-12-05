@@ -26,7 +26,7 @@ const EN: PolicySection[] = [
   {
     title: 'What stays on the device',
     body: [
-      'The child’s first name or nickname, age band and language; the teacher look the child designed; answers, skill estimates and lesson history. Letter tracing and the games are not recorded.',
+      'The child’s first name or nickname, age band and language; the teacher look the child designed; answers, skill estimates and lesson history; the child’s play world (what they planted, built and wrote on signs, friends helped, projects) and the themes the child or a parent chose as interests. Letter tracing and the games are not recorded.',
       'All of this is stored only on this device. LEON has no account system and we do not receive it.',
       'On iPhone, iPad and Android these records are encrypted (AES-256-GCM) with a key kept in the phone’s secure store (Keychain or Keystore). They are not included in phone backups. In the web version they are encrypted the same way, with a key the browser keeps for this site and that cannot be read out or copied with the data; in the rare browser frames that offer no such key store, they stay unencrypted in the browser’s storage.',
     ],
@@ -116,7 +116,7 @@ const FR: PolicySection[] = [
   {
     title: 'Ce qui reste sur l’appareil',
     body: [
-      'Le prénom ou surnom de l’enfant, sa tranche d’âge et sa langue ; l’apparence du professeur créée par l’enfant ; les réponses, l’estimation des compétences et l’historique des leçons.',
+      'Le prénom ou surnom de l’enfant, sa tranche d’âge et sa langue ; l’apparence du professeur créée par l’enfant ; les réponses, l’estimation des compétences et l’historique des leçons ; le monde de jeu de l’enfant (ce qu’il a planté, construit et écrit sur les panneaux, les amis aidés, les projets) et les thèmes choisis comme centres d’intérêt par l’enfant ou un parent.',
       'Tout cela est stocké uniquement sur cet appareil. LEON n’a pas de compte et nous ne recevons pas ces données.',
       'Sur iPhone, iPad et Android, ces données sont chiffrées (AES-256-GCM) avec une clé gardée dans le coffre sécurisé du téléphone (Trousseau ou Keystore). Elles ne font pas partie des sauvegardes du téléphone. Dans la version web, elles sont chiffrées de la même façon, avec une clé que le navigateur garde pour ce site et qui ne peut être ni lue ni copiée avec les données ; dans les rares cadres de navigateur sans coffre de clés, elles restent non chiffrées dans le stockage du navigateur.',
     ],

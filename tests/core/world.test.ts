@@ -230,6 +230,10 @@ describe('missions', () => {
     const nr = finishMission(m, w, ms, { right: false, tries: 2, givenIds: given }, NOW);
     expect(basketOf(nr.world).length).toBe(before);
     expect(nr.giftId).toBeNull();
+    // The pilot summary carries world counts only (no items, words or dates).
+    const { pilotSummary } = await import('../../src/core/analytics/pilot');
+    const sum = pilotSummary([], { ...r.memory, world: r.world }, NOW, '0.11.0');
+    expect(sum.world).toEqual({ missions: 1, independent: 1, assisted: 0, notYet: 0, projectsDone: 0, skillsUsedInWorld: 1 });
   });
 
   it('does not repeat the same mission back to back', async () => {
