@@ -77,7 +77,15 @@ test('reference scenario: setup → lessons → difficulty → new explanation �
 
   // Like Duolingo after the first lesson: hand back → grown-up → results → Plus offered once → "Not now"
   const fs: Record<string, string> = { handback: '11a-hand-back', results: '11b-first-results', paywall: '11c-paywall' };
-  await finishFirstSteps(page, async (st) => { if (fs[st]) await page.screenshot({ path: `${SHOTS}/${fs[st]}.png`, fullPage: st === 'paywall' }); });
+  await finishFirstSteps(page, async (st) => {
+    if (fs[st]) await page.screenshot({ path: `${SHOTS}/${fs[st]}.png`, fullPage: st === 'paywall' });
+    // The first creation: a flower planted in the child's own garden, kept.
+    if (st === 'handback') {
+      await page.getByTestId('first-creation-plant').click();
+      await expect(page.getByTestId('first-creation-done')).toBeVisible();
+      await page.screenshot({ path: `${SHOTS}/11a2-first-creation.png` });
+    }
+  });
 
   // Home: recall built from real data
   await expect(page.getByTestId('recall')).toContainText('we worked on');

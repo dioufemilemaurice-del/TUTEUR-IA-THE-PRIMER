@@ -8,6 +8,7 @@ import { checkMission, finishMission, missionLine, nextMission, obtainable } fro
 import { setInterest, THEME_PROJECT, themeOf } from '../../src/core/world/themes';
 import { worldBook } from '../../src/core/world/story';
 import { poseFor } from '../../src/core/world/lines';
+import { plantFirstFlower } from '../../src/core/world/first';
 import { activeAdventure, ADVENTURES, beginAdventure, buildTemplate, chapterStepText, chapterView, nextAdventure, settleAdventure, stepDone } from '../../src/core/world/adventures';
 import { worldFor } from '../../src/core/world';
 import { MemoryMap, MemoryStore } from '../../src/core/memory/store';
@@ -571,5 +572,17 @@ describe('Leon reacts', () => {
     expect(poseFor([{ e: 'crafted', id: 'x', kind: 'fence' }])).toBe('encourage');
     expect(poseFor([], true)).toBe('think');
     expect(poseFor([])).toBe('idle');
+  });
+});
+
+describe('first creation', () => {
+  it('plants a first flower that stays and grows', () => {
+    const r = plantFirstFlower(starterWorld(NOW), NOW)!;
+    const e = r.world.entities[r.id]!;
+    expect(e.kind).toBe('flower-plant');
+    expect(e.by).toBe('child');
+    expect(validateWorld(r.world)).toEqual([]);
+    const next = openWorld(r.world, later(1)).world;
+    expect(next.entities[r.id]!.stage).toBeGreaterThan(e.stage ?? 0);
   });
 });
