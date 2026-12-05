@@ -106,3 +106,15 @@ export const ACTION_TEXT: Record<string, L4> = {
   show: { en: 'Show time!', fr: 'Spectacle !', es: '¡Función!', pt: 'Hora do show!' },
   hang: { en: 'Hang a drawing', fr: 'Accrocher un dessin', es: 'Colgar un dibujo', pt: 'Pendurar um desenho' },
 };
+
+/** How Leon reacts to what just happened in the world (a pose of the teacher; never a scolding). */
+export type WorldPose = 'idle' | 'celebrate' | 'encourage' | 'point' | 'think' | 'talk';
+export function poseFor(events: WorldEvent[], refused = false): WorldPose {
+  if (refused) return 'think';
+  const kinds = new Set(events.map((e) => e.e));
+  if (kinds.has('performed') || kinds.has('discovered')) return 'celebrate';
+  if (kinds.has('crafted') || kinds.has('harvested')) return 'encourage';
+  if (kinds.has('drawn') || kinds.has('written') || kinds.has('travelled')) return 'point';
+  if (events.length) return 'talk';
+  return 'idle';
+}

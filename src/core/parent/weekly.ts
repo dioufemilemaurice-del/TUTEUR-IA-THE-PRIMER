@@ -22,6 +22,10 @@ export interface WeeklyReport {
   next: string | null;
   tips: string[];
   empty: boolean;
+  /** Days covered: 7 (weekly) or 30 (monthly). */
+  days: number;
+  /** In the child's world during the period (directive §31): friends helped, without help, projects and chapters finished. */
+  world: { helped: number; alone: number; projects: number; chapters: number };
 }
 
 const DAY = 86_400_000;
@@ -69,9 +73,13 @@ function tipsFor(skillIds: string[], locale: Locale): string[] {
   return [...out].slice(0, 3);
 }
 
-export function weeklyReport(m: LearnerMemory, now: Date): WeeklyReport {
+/** The weekly report (7 days) or the monthly one (30 days), from the same observations. */
+export function weeklyReport(m: LearnerMemory, now: Date, days: 7 | 30 = 7): WeeklyReport {
   const locale = m.profile.locale;
-  const since = new Date(now.getTime() - 7 * DAY);
+  const since = new Date(now.getTime() - days * DAY);
+  const inPeriod = (iso?: string) => !!iso && new Date(iso) >= since && new Date(iso) <= now;
+  const w = m.world;
+  const helpedInWorld = (w?.done ?? []).filter((d) => inPeriod(d.at) && d.outcome !== 'not-yet');
   const week = m.episodes.filter((e) => new Date(e.startedAt) >= since);
   const minutes = Math.round(week.reduce((sum, e) => sum + (e.endedAt ? Math.max(0, new Date(e.endedAt).getTime() - new Date(e.startedAt).getTime()) : 0), 0) / 60000);
   const answered = week.reduce((s, e) => s + e.summary.independentCorrect + e.summary.assistedCorrect + e.summary.incorrect, 0);
@@ -105,6 +113,13 @@ export function weeklyReport(m: LearnerMemory, now: Date): WeeklyReport {
     helped,
     next,
     tips: tipsFor(touched.length ? touched : [], locale),
-    empty: week.length === 0,
+    empty: week.length === 0 && helpedInWorld.length === 0,
+    days,
+    world: {
+      helped: helpedInWorld.length,
+      alone: helpedInWorld.filter((d) => d.outcome === 'independent').length,
+      projects: (w?.projects ?? []).filter((p) => inPeriod(p.doneAt)).length,
+      chapters: (w?.adventures ?? []).filter((a) => inPeriod(a.doneAt)).length,
+    },
   };
 }

@@ -11,7 +11,7 @@ import { is, kind, RECIPES, SAND_SHAPES, say, SHAPE_NAMES, stationOf, SUPPLIES, 
 import { act, basketOf, freeSlot, inside, isGrown, onGround, type Entity, type WorldAction, type WorldEvent, type WorldState } from '@/core/world/engine';
 import { signWords } from '@/core/world/knowledge';
 import { interestsOf, setInterest, THEME_NAMES, themeOf } from '@/core/world/themes';
-import { ACTION_TEXT, bestLine, refusalLine } from '@/core/world/lines';
+import { ACTION_TEXT, bestLine, poseFor, refusalLine, type WorldPose } from '@/core/world/lines';
 import { checkMission, finishMission, FRIENDS, missionLine, nextMission, TEMPLATES_ALL, type Mission } from '@/core/world/missions';
 import { settleAdventure } from '@/core/world/adventures';
 import { worldBook } from '@/core/world/story';
@@ -82,6 +82,7 @@ export default function WorldScreen() {
   const [line, setLine] = useState<string>(() => (boot && learner ? (bestLine(boot.events, learner.profile.locale) ?? tr(learner.profile.locale, { en: 'Welcome to your world! Tap something to see what it can do.', fr: 'Bienvenue dans ton monde ! Touche un objet pour voir ce qu’il sait faire.', es: '¡Bienvenido a tu mundo! Toca algo para ver qué puede hacer.', pt: 'Bem-vindo ao seu mundo! Toque em algo para ver o que ele faz.' })) : ''));
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [burst, setBurst] = useState(0);
+  const [pose, setPose] = useState<WorldPose | 'wave'>('wave');
   const [reading, setReading] = useState<Story | null>(null);
   const [askLikes, setAskLikes] = useState(() => !!learner && interestsOf(learner).length === 0);
 
@@ -119,6 +120,7 @@ export default function WorldScreen() {
     }
     const created = events.flatMap((e) => ('id' in e && (e.e === 'created' || e.e === 'crafted' || e.e === 'planted' || e.e === 'moved') ? [e.id] : []));
     setFresh(new Set(created));
+    setPose(chapter.finished || projects.finished.length ? 'celebrate' : poseFor(events));
     const l = bestLine(events, locale);
     if (settled.finished.length) {
       setBurst((b) => b + 1);
@@ -137,6 +139,7 @@ export default function WorldScreen() {
   const run = async (a: WorldAction) => {
     const r = act(world, a, clock());
     if (!r.ok) {
+      setPose(poseFor([], true));
       playSfx('tap');
       talk(refusalLine(r.reason, locale));
       return false;
@@ -259,7 +262,7 @@ export default function WorldScreen() {
         {household.settings.mode === 'demo' && <Badge text={t(locale, 'demoBadge')} />}
 
         <View style={styles.leonRow}>
-          <Teacher identity={learner.identity} pose={burst ? 'celebrate' : 'idle'} size={64} reduceMotion={reduceMotion} />
+          <Teacher identity={learner.identity} pose={pose} size={64} reduceMotion={reduceMotion} />
           <View style={{ flex: 1 }}>{!!line && <Bubble text={line} compact testID="world-line" />}</View>
         </View>
 

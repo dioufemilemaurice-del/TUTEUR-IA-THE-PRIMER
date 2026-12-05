@@ -7,6 +7,7 @@ import { capabilities, evidenceLadder, readableKinds, recordWorldUse, signWords 
 import { checkMission, finishMission, missionLine, nextMission, obtainable } from '../../src/core/world/missions';
 import { setInterest, THEME_PROJECT, themeOf } from '../../src/core/world/themes';
 import { worldBook } from '../../src/core/world/story';
+import { poseFor } from '../../src/core/world/lines';
 import { activeAdventure, ADVENTURES, beginAdventure, buildTemplate, chapterStepText, chapterView, nextAdventure, settleAdventure, stepDone } from '../../src/core/world/adventures';
 import { worldFor } from '../../src/core/world';
 import { MemoryMap, MemoryStore } from '../../src/core/memory/store';
@@ -561,5 +562,14 @@ describe('deep personalisation (§18)', () => {
     w = must(act(w, { t: 'write', id: 'w3', text: 'ami' }, NOW));
     expect(worldBook(w, 'fr-FR', NOW, { teacherName: 'Léon', theme: 'dinosaurs' })!.title).toBe('Le journal de mon parc');
     expect(worldBook(w, 'fr-FR', NOW, { teacherName: 'Léon', theme: 'castles' })!.title).toBe('L’histoire de mon royaume');
+  });
+});
+
+describe('Leon reacts', () => {
+  it('celebrates discoveries and shows, thinks on a refusal, never scolds', () => {
+    expect(poseFor([{ e: 'performed', id: 'x', kinds: ['drum'] }])).toBe('celebrate');
+    expect(poseFor([{ e: 'crafted', id: 'x', kind: 'fence' }])).toBe('encourage');
+    expect(poseFor([], true)).toBe('think');
+    expect(poseFor([])).toBe('idle');
   });
 });

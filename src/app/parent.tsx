@@ -637,15 +637,20 @@ function ReadingAloudCard({ learner }: { learner: LearnerMemory }) {
 
 function WeeklyCard({ learner }: { learner: LearnerMemory }) {
   const { household } = useLeon();
-  const r = weeklyReport(learner, new Date());
+  const [days, setDays] = useState<7 | 30>(7);
+  const r = weeklyReport(learner, new Date(), days);
   const L = household.settings.parentLocale ?? learner.profile.locale;
   const T = (l: { en: string; fr: string; es: string; pt: string }) => tr(L, l);
   const list = (xs: string[]) => (xs.length ? xs.join(' · ') : '—');
   return (
-    <Section title={T({ en: 'This week', fr: 'Cette semaine', es: 'Esta semana', pt: 'Esta semana' })}>
+    <Section title={days === 7 ? T({ en: 'This week', fr: 'Cette semaine', es: 'Esta semana', pt: 'Esta semana' }) : T({ en: 'This month', fr: 'Ce mois-ci', es: 'Este mes', pt: 'Este mês' })}>
       <Card style={{ gap: 8 }} testID="weekly-report">
+        <View style={styles.row}>
+          <Squish onPress={() => setDays(7)} selected={days === 7} label={T({ en: '7 days', fr: '7 jours', es: '7 días', pt: '7 dias' })} style={[styles.pill, days === 7 && { backgroundColor: colors.marigold }]} testID="report-week"><Text style={styles.pillText}>{T({ en: '7 days', fr: '7 jours', es: '7 días', pt: '7 dias' })}</Text></Squish>
+          <Squish onPress={() => setDays(30)} selected={days === 30} label={T({ en: '30 days', fr: '30 jours', es: '30 días', pt: '30 dias' })} style={[styles.pill, days === 30 && { backgroundColor: colors.marigold }]} testID="report-month"><Text style={styles.pillText}>{T({ en: '30 days', fr: '30 jours', es: '30 días', pt: '30 dias' })}</Text></Squish>
+        </View>
         {r.empty ? (
-          <Text style={styles.p}>{T({ en: 'No lessons in the last 7 days. Nothing to report — LEON only reports what it observed.', fr: 'Aucune leçon ces 7 derniers jours. Rien à signaler : LEON ne rapporte que ce qu’il a observé.', es: 'Ninguna lección en los últimos 7 días. Nada que contar: LEON solo informa de lo que observó.', pt: 'Nenhuma lição nos últimos 7 dias. Nada a relatar: o LEON só relata o que observou.' })}</Text>
+          <Text style={styles.p}>{T({ en: `No lessons in the last ${days} days. Nothing to report — LEON only reports what it observed.`, fr: `Aucune leçon ces ${days} derniers jours. Rien à signaler : LEON ne rapporte que ce qu’il a observé.`, es: `Ninguna lección en los últimos ${days} días. Nada que contar: LEON solo informa de lo que observó.`, pt: `Nenhuma lição nos últimos ${days} dias. Nada a relatar: o LEON só relata o que observou.` })}</Text>
         ) : (
           <>
             <View style={styles.row}>
@@ -656,6 +661,7 @@ function WeeklyCard({ learner }: { learner: LearnerMemory }) {
             <Text style={styles.small}>{T({ en: 'Started', fr: 'Commencé', es: 'Empezó', pt: 'Começou' })}: {list(r.started)}</Text>
             <Text style={styles.small}>{T({ en: 'Mastered', fr: 'Maîtrisé', es: 'Domina', pt: 'Domina' })}: {list(r.mastered)}</Text>
             {r.helped.length > 0 && <Text style={styles.small}>{T({ en: 'What helped', fr: 'Ce qui a aidé', es: 'Lo que ayudó', pt: 'O que ajudou' })}: {list(r.helped)}</Text>}
+            <Text style={styles.small} testID="report-world">{T({ en: `In the world: ${r.world.helped} friends helped (${r.world.alone} without help), ${r.world.projects} projects and ${r.world.chapters} adventures finished.`, fr: `Dans le monde : ${r.world.helped} amis aidés (dont ${r.world.alone} sans aide), ${r.world.projects} projets et ${r.world.chapters} aventures terminés.`, es: `En el mundo: ${r.world.helped} amigos ayudados (${r.world.alone} sin ayuda), ${r.world.projects} proyectos y ${r.world.chapters} aventuras terminados.`, pt: `No mundo: ${r.world.helped} amigos ajudados (${r.world.alone} sem ajuda), ${r.world.projects} projetos e ${r.world.chapters} aventuras concluídos.` })}</Text>
             {r.next && <Text style={styles.small}>{T({ en: 'Next', fr: 'Ensuite', es: 'Lo siguiente', pt: 'Próximo passo' })}: {r.next}</Text>}
           </>
         )}
