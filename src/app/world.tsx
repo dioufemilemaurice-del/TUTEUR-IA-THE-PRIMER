@@ -21,7 +21,7 @@ import { t } from '@/state/i18n';
 import { useLeon } from '@/state/LeonContext';
 import { Teacher } from '@/ui/avatar/Teacher';
 import { Badge, Bubble, Button, Screen, Squish } from '@/ui/components';
-import { Picture } from '@/ui/illustrations';
+import { PageArt } from '@/ui/world/PageArt';
 import { SparkleBurst } from '@/ui/motion';
 import { Scene } from '@/ui/world/Scene';
 import { FriendArt, SpriteIcon } from '@/ui/world/sprites';
@@ -640,7 +640,7 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
     <View style={styles.reader} testID="world-reader">
       <View style={[styles.readerCard, shadow.card]}>
         <Text style={styles.h3}>{story.title}</Text>
-        <Picture id={p.picture} size={120} />
+        <PageArt page={p} size={140} />
         <Text style={styles.readerText} testID="world-reader-text">{p.text}</Text>
         <Text style={styles.small}>{tr(locale, { en: 'Read together: written from your world, not by AI.', fr: 'À lire ensemble : écrit à partir de ton monde, pas par une IA.', es: 'Para leer juntos: escrito desde tu mundo, no por IA.', pt: 'Para ler juntos: escrito a partir do seu mundo, não por IA.' })}</Text>
         <View style={styles.actions}>

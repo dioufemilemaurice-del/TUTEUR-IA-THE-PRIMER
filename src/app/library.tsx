@@ -23,6 +23,7 @@ import { t } from '@/state/i18n';
 import { store, useLeon } from '@/state/LeonContext';
 import { Button, ChoiceCard, Screen, Squish } from '@/ui/components';
 import { ILLUSTRATED, Picture } from '@/ui/illustrations';
+import { PageArt } from '@/ui/world/PageArt';
 import { NavBar } from '@/ui/NavBar';
 import { OpenReader, OpenShelf } from '@/ui/OpenLibrary';
 import { openBookById, type OpenBook } from '@/core/library/open-books';
@@ -219,7 +220,7 @@ function Reader({ story, onClose }: { story: Story; onClose: () => void }) {
       {story.id.startsWith('ai-') && <Text style={styles.aiBadge} testID="ai-story-badge">{tr(locale, { en: 'Written with AI · checked by LEON', fr: 'Écrite avec l’IA · vérifiée par LEON', es: 'Escrita con IA · revisada por LEON', pt: 'Escrita com IA · verificada pelo LEON' })}</Text>}
       {!asking ? (
         <View style={[styles.page, shadow.card]}>
-          <Picture id={story.pages[page]!.picture} size={150} />
+          <PageArt page={story.pages[page]!} size={150} />
           <Text style={styles.storyText} accessibilityLabel={story.pages[page]!.text}>
             {words.map((w, i) => (
               <Text key={i} style={i === word ? styles.wordOn : reading?.heard[i] ? styles.wordHeard : undefined}>

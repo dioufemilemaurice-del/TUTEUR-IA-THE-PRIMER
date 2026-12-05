@@ -527,3 +527,25 @@ describe('adventure chapters', () => {
     }
   });
 });
+
+describe('illustrated world book', () => {
+  it('pages show the child’s real things: sand drawings, framed drawings, shows, chapters', () => {
+    let w = starterWorld(NOW);
+    const free = (z: 'beach' | 'house') => [...Array(12).keys()].find((s) => !onGround(w, z).some((e) => e.slot === s))!;
+    w = must(act(w, { t: 'draw', zone: 'beach', slot: free('beach'), shape: 'heart' }, NOW));
+    w = must(act(w, { t: 'hang', drawingId: 'drawing-1', zone: 'house', slot: free('house') }, NOW));
+    const stage = Object.values(w.entities).find((e) => e.kind === 'stage-floor')!;
+    w = take(w, 'hat', 'stage');
+    w = must(act(w, { t: 'put', ids: [lastIn(w, 'hat').id], into: stage.id }, NOW));
+    w = must(act(w, { t: 'perform', stage: stage.id }, NOW));
+    w = { ...w, adventures: [{ id: 'big-show', startedAt: NOW.toISOString(), doneAt: NOW.toISOString() }] };
+    const b = worldBook(w, 'fr-FR', NOW, { teacherName: 'Léon' })!;
+    const text = b.pages.map((p) => p.text).join(' ');
+    expect(text).toContain('un cœur dans le sable');
+    expect(text).toContain('chapeau');
+    expect(text).toContain('Le grand spectacle');
+    expect(b.pages.find((p) => p.sprite?.id === 'picture')!.sprite!.drawingId).toBe('drawing-1');
+    expect(b.pages.every((p) => p.picture)).toBe(true);
+    expect(b.pages.length).toBeLessThanOrEqual(11);
+  });
+});

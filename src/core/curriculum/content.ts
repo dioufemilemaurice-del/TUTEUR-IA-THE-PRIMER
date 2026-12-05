@@ -105,6 +105,8 @@ export const EN_WORDS: DecodableWord[] = [
 export interface StoryPage {
   text: string;
   picture: PictureId;
+  /** World books: the child's own world object drawn on the page (ui/world/sprites), with `picture` as fallback. */
+  sprite?: { id: string; label?: string; drawingId?: string };
 }
 export interface Story {
   id: string;
