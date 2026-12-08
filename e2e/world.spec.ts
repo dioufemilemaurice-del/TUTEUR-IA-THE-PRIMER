@@ -28,12 +28,14 @@ test('living world: play, help a friend, build an idea, write, make a book — o
   // Web only: each screen's code is a separate file, fetched on first visit. Open them once while online
   // (the phone apps carry all code inside the app, so this step does not apply there).
   await page.getByTestId('open-idea').click();
+  await expect(page.getByTestId('world3d')).toBeVisible();
+  await page.goBack();
+  await page.getByTestId('open-island').click();
+  await expect(page.getByTestId('scene-garden')).toBeVisible();
+  await page.getByTestId('world-idea').click();
   await expect(page.getByTestId('idea')).toBeVisible();
   await page.goBack();
-  await page.getByTestId('open-world').click();
-  await expect(page.getByTestId('scene-garden')).toBeVisible();
-  await page.getByTestId('world-home').click();
-  await expect(page.getByTestId('open-world')).toBeVisible();
+  await expect(page.getByTestId('open-island')).toBeVisible();
 
   // From here on: airplane mode. Only in-app navigation; nothing may leave the device.
   const outside: string[] = [];
@@ -42,7 +44,7 @@ test('living world: play, help a friend, build an idea, write, make a book — o
     if (!['localhost', '127.0.0.1'].includes(u.hostname) && !u.protocol.startsWith('data') && !u.protocol.startsWith('blob')) outside.push(r.url());
   });
   await context.setOffline(true);
-  await page.getByTestId('open-world').click();
+  await page.getByTestId('open-island').click();
   await expect(page.getByTestId('scene-garden')).toBeVisible();
   await expect(page.getByTestId('likes')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/64-world-garden.png` });

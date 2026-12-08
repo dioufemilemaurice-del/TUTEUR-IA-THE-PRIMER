@@ -7,7 +7,7 @@ name: World works offline
 - launchApp
 - setAirplaneMode: enabled
 - tapOn:
-    id: open-world
+    id: open-island
 - assertVisible:
     id: scene-garden
 - runFlow:

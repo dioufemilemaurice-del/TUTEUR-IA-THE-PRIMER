@@ -1,5 +1,5 @@
 import { footprint, objectDef, OBJECTS, RESOURCES, trackTiles, VILLAGE, type Resource, type Unlock } from './objects';
-import { GEN_VERSION, generator, isVillageTile, makeChunk, chunkOf, propKey, slopeOf, WATER, type Prop } from './terrain';
+import { GEN_VERSION, generator, isVillageTile, makeChunk, chunkOf, slopeOf, WATER, type Prop } from './terrain';
 
 /**
  * The child's 3D world as saved (directive §11, §33).
@@ -287,4 +287,3 @@ export function act3d(w: World3DState, a: Action3D, now: Date, unlocks: Unlocks 
 /** Every buildable object the build menu may list, in menu order. */
 export const BUILDABLE = OBJECTS.filter((o) => o.placeable && o.family !== 'nature' ? true : o.placeable && (o.id === 'tree' || o.id === 'apple-tree' || o.id === 'flower'));
 
-export { propKey };

@@ -151,11 +151,11 @@ export default function Home() {
             <SpriteIcon sprite="trophy" size={34} />
             <Text style={styles.smallText}>{tr(locale, { en: 'My adventure', fr: 'Mon aventure', es: 'Mi aventura', pt: 'Minha aventura' })}</Text>
           </Squish>
-          <Squish onPress={() => router.push('/world')} label={tr(locale, { en: 'My world', fr: 'Mon monde', es: 'Mi mundo', pt: 'Meu mundo' })} testID="open-world" style={[styles.small, { backgroundColor: '#E2F5E7' }]}>
+          <Squish onPress={() => router.push('/world3d')} label={tr(locale, { en: 'My world', fr: 'Mon monde', es: 'Mi mundo', pt: 'Meu mundo' })} testID="open-world" style={[styles.small, { backgroundColor: '#E2F5E7' }]}>
             <SpriteIcon sprite="apple-tree" size={34} />
             <Text style={styles.smallText}>{tr(locale, { en: 'My world', fr: 'Mon monde', es: 'Mi mundo', pt: 'Meu mundo' })}</Text>
           </Squish>
-          <Squish onPress={() => router.push('/idea')} label={tr(locale, { en: 'I have an idea!', fr: 'J’ai une idée !', es: '¡Tengo una idea!', pt: 'Tenho uma ideia!' })} testID="open-idea" style={[styles.small, { backgroundColor: '#F1EAFE' }]}>
+          <Squish onPress={() => router.push({ pathname: '/world3d', params: { sheet: 'idea' } })} label={tr(locale, { en: 'I have an idea!', fr: 'J’ai une idée !', es: '¡Tengo una idea!', pt: 'Tenho uma ideia!' })} testID="open-idea" style={[styles.small, { backgroundColor: '#F1EAFE' }]}>
             <SpriteIcon sprite="star" size={34} />
             <Text style={styles.smallText}>{tr(locale, { en: 'I have an idea!', fr: 'J’ai une idée !', es: '¡Tengo una idea!', pt: 'Tenho uma ideia!' })}</Text>
           </Squish>
@@ -168,6 +168,10 @@ export default function Home() {
           <Squish onPress={() => router.push({ pathname: '/lesson', params: { plan: 'math' } })} label={t(locale, 'letsCount')} testID="start-math" style={[styles.small, { backgroundColor: colors.paperShade }]}>
             <Picture id="block" size={32} />
             <Text style={styles.smallText}>{t(locale, 'letsCount')}</Text>
+          </Squish>
+          <Squish onPress={() => router.push('/world')} label={tr(locale, { en: 'My island', fr: 'Mon île', es: 'Mi isla', pt: 'Minha ilha' })} testID="open-island" style={[styles.small, { backgroundColor: '#E2F5E7' }]}>
+            <SpriteIcon sprite="boat" size={32} />
+            <Text style={styles.smallText}>{tr(locale, { en: 'My island', fr: 'Mon île', es: 'Mi isla', pt: 'Minha ilha' })}</Text>
           </Squish>
         </View>
       </View>
