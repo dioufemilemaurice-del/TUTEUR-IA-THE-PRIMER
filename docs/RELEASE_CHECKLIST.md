@@ -30,6 +30,16 @@ Legend: [x] done in this repo, [ ] still to do. The app has **not been released*
 - [x] Subscription lifecycle §30 (D-085): late purchase listener, daily store check, 3-day offline grace, honest states in the parent space
 - [ ] 👤 Sandbox test of purchase → renewal → cancel → grace → expiry → refund on both stores (needs developer accounts and test users)
 
+## 3D world (v0.13)
+- [x] World logic pure TS with unit tests (`tests/core/world3d.test.ts`, 28).
+- [x] e2e on WebGL: build, gather, Speak & Build ghosts, a request checked by the brain, kept after reload (`e2e/world3d.spec.ts`).
+- [x] No network call from the 3D world (no `fetch` in `src/core/world3d`, `src/ui/world3d`, `src/app/world3d.tsx`).
+- [x] Fallback to the 2D island without WebGL.
+- [ ] **Native rendering through expo-gl seen on a real Android and iPhone** (not verified: no device here).
+- [ ] FPS ≥ 30 on a low-end Android; heat and battery over 15 minutes.
+- [ ] Accessibility of the 3D canvas: every action reachable from buttons (build sheet, places sheet, requests) — review with a screen reader on device.
+- [ ] Godot spike (D-086) once LibGodot prebuilts are reachable.
+
 ## AI
 - [ ] Run the AI_EVALUATIONS suite with a real key; record the results
 - [ ] Deploy the gateway (HTTPS, secret manager, origin allow-list, monitoring without request bodies)

@@ -36,6 +36,13 @@
 - Parent exports of the world (book, picture, project summary, D-083) are behind the parental gate, built on the device and handed to the system print dialog; nothing is uploaded and the child's name is not printed.
 - Adventures, trophies and the first creation are world entities like any other: same storage, export and deletion.
 
+## 3D world (v0.13)
+- Runs fully on the device; no request leaves it (no network code in the world modules).
+- Saved inside the learner's encrypted record (`memory.world3d`); deleted with everything else by "Delete everything".
+- Villagers' lines are fixed, localised strings; no model writes them. Speak & Build levels 1–2 understand the idea on the device; the sentence is not stored, only the resulting project title.
+- The world never sets mastery (D-088); "not yet" takes nothing away; no timers that punish, no decay, no streaks.
+- No purchase prompt in the world; Plus stays behind the parental gate.
+
 ## Child-facing rules
 No ads, no behavioural tracking, no third-party analytics SDKs, no external links without a gate, no chat with strangers, no open-ended chat with the model, no streak pressure or loss-aversion, and no purchase prompts aimed at the child. LEON Plus (D-049) is offered only to a grown-up: every way into the paywall (`src/app/plus.tsx`) is from the parent space or the first-steps screen after the parental gate, and the paywall itself asks for the gate unless one was passed in the last 10 minutes (`src/services/grownUp.ts`, memory only). Prices and trials come from the store; terms and privacy links open from that gated screen. Child screens show locked Plus books as a neutral card with no price and no button. Learning is never locked. Purchase state is stored on the device only.
 

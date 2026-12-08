@@ -1,5 +1,23 @@
 # Progress
 
+## 2026-12-08 — phase 18: a world that grows with you (v0.13.0, build 17)
+**Done**
+- 3D world core, pure TypeScript (`src/core/world3d/`): seeded, versioned chunked terrain with 7 biomes and a river; 32 original buildable objects with needs, skills and unlocks; build/gather/collect/remove with clear refusals; villagers, train and animals as functions of time; 8 places with goals; Speak & Build plans laid out on real tiles (D-087).
+- Versioned world ↔ brain bridge; the world can never set mastery (D-088).
+- New "retained" rung on the parent evidence ladder (≥ 7 days apart, D-089).
+- Renderer on three.js / react-three-fiber / expo-gl (D-086): low-poly primitives only, no asset files (D-090); fallback to the 2D island without WebGL; Home opens the 3D village, "Mon île" keeps the 2D world (D-091). Screenshots 80–83.
+- Technology selection with Godot evaluated and deferred for concrete, listed reasons (`docs/TECH_SELECTION.md`); `docs/WORLD_3D.md` (engines, bridge, budgets, cost, offline).
+- Game design: five loops and three reference children; pilot protocol: seven family questions, crossover comparison, delayed assessment at week 6.
+- Repository audit with real counts (`docs/REPOSITORY_AUDIT.md`).
+- Tests: 304 unit tests (28 for the 3D world); `e2e/world3d.spec.ts` (build, gather, idea ghosts, a request checked by the brain, kept after reload).
+
+**Not verified (needs a device, access or people)**
+- Native rendering through expo-gl, FPS ≥ 30, heat and battery on a real phone (no emulator or device in this environment).
+- Godot spike: LibGodot prebuilts are on GitHub releases, unreachable here.
+- Licence pages of Godot, Kenney, Quaternius, Poly Haven could not be read (blocked hosts); nothing from them is used.
+- Speak & Build level 3 (optional AI) is not wired in the 3D world.
+- Pilot with real families (conditions in `PILOT_PROTOCOL.md` §1 first).
+
 ## 2026-12-05 — phase 17: the world of the directive (v0.12.0)
 **Done**
 - Nine territories with their own ground, friends, supplies and stations; "Learn here" from each (D-080). Screenshots 64–71.

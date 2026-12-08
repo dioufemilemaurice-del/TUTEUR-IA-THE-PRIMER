@@ -48,6 +48,13 @@ Each territory keeps the same slab and light; only the ground tint, the backdrop
 - **Beach:** sand and a strip of sea; sandcastles and sand drawings by shape; the crab lifeguard Kai.
 All new friends are original animals in the house palette; none is modelled on an existing character.
 
+## 3D world (v0.13)
+- **Look:** low-poly, flat-shaded, vertex colours, no textures. Soft hemisphere light + one sun with shadows; gentle fog; sky colour follows the 20-minute day.
+- **Shapes:** every model is primitives (boxes, cylinders, cones, spheres) composed in code; chunky proportions readable from a high camera; roofs in Sunlit reds and blues.
+- **Characters:** five original villagers (Pip hedgehog, Juno badger, Mira mole, Bao frog, Tiko robot) — round bodies, one species hint each (spines, stripe, snout, wide mouth, antenna). No resemblance to any existing franchise character.
+- **Feedback:** builds pop in (scale ease-out, never from 0); ghosts of a project are gold and breathe; requests are gold bubbles above the landmark.
+- **Palette:** `src/ui/world3d/palette.ts`, derived from the Sunlit Storybook tokens; biome colours are muted so the child's buildings stand out.
+
 ## Motion and sound
 - **New things.** Something new rises 10 px into place (`Rise`). A tap squishes (scale 0.97).
 - **Reduce motion.** With reduce motion on, nothing moves.

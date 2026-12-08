@@ -42,5 +42,8 @@ LEON Plus is an optional subscription (in-app purchase), offered only behind the
 ## What's New (0.2.0)
 Your child now builds their own Leon. A sticker after every finished lesson. Reading aloud works on phones with on-device speech recognition. A clearer setup for parents.
 
+## What's new (0.13.0)
+A 3D village that grows with your child: gather wood, build, say an idea and watch it take shape, help the villagers with what they are learning in reading and maths. Works fully offline. The 2D island is still there.
+
 ## What's new (0.12.0)
 Your child's world grows: nine places, adventure chapters that end with a trophy, an illustrated book of their world, and a first flower planted in the very first session. For parents: a monthly report, and printing the world book and a picture of the world.

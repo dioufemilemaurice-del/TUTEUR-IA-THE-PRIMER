@@ -39,6 +39,9 @@ LEON Plus est un abonnement facultatif (achat intégré), proposé uniquement de
 **Mots-clés iOS (100 max) :** lecture,apprendre à lire,maternelle,CP,phonétique,maths,compter,enfant,alphabet,syllabes
 **Catégorie :** Éducation (iOS : Enfants, 5 ans et moins et 6–8 ans ; Play : Éducation, Familles)
 
+## Nouveautés (0.13.0)
+Un village en 3D qui grandit avec votre enfant : ramasser du bois, construire, dire une idée et la voir prendre forme, aider les villageois avec ce qu'il apprend en lecture et en calcul. Tout fonctionne sans connexion. L'île en 2D reste disponible.
+
 ## Nouveautés (0.12.0)
 Le monde de votre enfant s'agrandit : neuf lieux, des aventures en chapitres qui se terminent par un trophée, un livre illustré de son monde, et une première fleur plantée dès la première séance. Pour les parents : rapport du mois, impression du livre et de l'image du monde.
 

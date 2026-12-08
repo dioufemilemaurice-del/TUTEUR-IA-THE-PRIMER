@@ -63,6 +63,19 @@ Combinations (a rocket from parts and a star, a cart from wood and wheels) give 
 | Stage | give a show (drum, hat, puppet) | — |
 | Beach | sand drawings, sandcastles | shapes |
 
+## The 3D world (v0.13, `docs/WORLD_3D.md`)
+### Five loops
+1. **Second loop — tap and see.** Tap a tree → wood pops into the bag; tap the ground → a fence pops up.
+2. **Minute loop — gather and build.** Gather wood and stone, place a building, see a villager walk past it.
+3. **Session loop — help someone.** A gold bubble: Bao needs 2 apples on the train. Load them, the train leaves, the reward arrives. One skill used, checked by the brain.
+4. **Day loop — the village lives.** Apples ripen (up to 8 hours, never lost), villagers change places with the time of day, a new request appears tomorrow, not today.
+5. **Long loop — my places grow.** Eight places (farm, railway, market, library, workshop, home, nature, dinosaur park) each have goals the child sees fill up; Speak & Build projects turn ideas into neighbourhoods.
+
+### Three reference children (fictional cases used to check the design, not real data)
+- **Adam, 4, cannot read yet.** Opens « Mon monde », taps trees and animals, builds fences and a well by picture. *Une idée !* by picture chips ("zoo"). Requests he gets: count to 5 (apples), left/right. Everything is spoken; no line needs reading.
+- **Awa, 6, learning to decode.** Says "une ferme avec des vaches près de la rivière"; the plan appears as gold ghosts near the river. Mira's book request asks her to read a decodable word she met in lessons; three tries, then "not yet" without loss. Her parent sees "used in a new situation" once she reads it in the village.
+- **Sarah, 8, fluent reader, strong in maths.** Adds wagons (counting to 10), tables for a party (groups), compares piles; unlocks the windmill (adding within 10) and the lighthouse (10 words read). Builds a second station; the train stops there.
+
 ## Out of scope for this slice
 - Weather and seasons.
 - Multiplayer visits.

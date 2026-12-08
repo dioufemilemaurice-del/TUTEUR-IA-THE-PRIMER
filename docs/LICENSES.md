@@ -34,3 +34,14 @@ Dev only (not shipped): @playwright/test (Apache-2.0), @axe-core/playwright (MPL
   - LEON adaptations are labelled as such (D-051).
 - **Frequent words:** English Dolch lists (public domain). French, Spanish and Portuguese lists are LEON's own (D-062).
 - **Not used:** UFLI materials, Dubois-Buyse, Manulex, StoryWeaver page text (needs an account), and any generated art (D-073).
+
+## Added in v0.13 (3D world) — read with `npm view` on 2026-12-08
+| Package | Version | Licence |
+|---|---|---|
+| three | 0.187.0 | MIT |
+| @react-three/fiber | 9.8.2 | MIT |
+| expo-gl | ~58.0.4 | MIT |
+| simplex-noise | 4.0.3 | MIT |
+| @types/three (dev) | see package.json | MIT |
+
+3D models: none imported. All are built from code primitives (`src/ui/world3d/models.tsx`), original. Asset sources considered but not used (Kenney, Quaternius, Poly Haven — commonly published as CC0, licence pages not reachable from this session) are listed in `TECH_SELECTION.md`.

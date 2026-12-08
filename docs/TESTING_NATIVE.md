@@ -22,3 +22,12 @@ virtualisation (`/dev/kvm`), so it cannot start an Android emulator, and no
 phone is attached. Running these flows on every change needs either a device
 cloud (Maestro Cloud, Firebase Test Lab, BrowserStack — paid) or a phone on a
 self-hosted runner. Listed in `docs/NEEDS_PEOPLE_OR_MONEY.md`.
+
+## 3D world (v0.13) — to run on a device
+Not verified in this environment (no emulator, no device). On a low-end Android and an iPhone:
+1. Home → « Mon monde »: the village appears (not the "no 3D" message). If the message shows, expo-gl failed: note the device and OS.
+2. Drag, pinch, `+`/`−`, `↻`, `⌂`: the camera follows without stutter; measure FPS (Android GPU profiler / Xcode) for 2 minutes: target ≥ 30.
+3. Build a fence, tap a tree, start *Une idée !* by voice: the ghosts appear; build one.
+4. Airplane mode, kill the app, reopen: everything kept.
+5. Play 15 minutes: note heat and battery drop.
+6. Maestro: `.maestro/world-offline.yaml` covers the 2D island; a 3D flow can only tap buttons (the canvas is not in the accessibility tree).
