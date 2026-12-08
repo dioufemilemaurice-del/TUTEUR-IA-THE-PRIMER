@@ -9,7 +9,10 @@
 - Technology selection with Godot evaluated and deferred for concrete, listed reasons (`docs/TECH_SELECTION.md`); `docs/WORLD_3D.md` (engines, bridge, budgets, cost, offline).
 - Game design: five loops and three reference children; pilot protocol: seven family questions, crossover comparison, delayed assessment at week 6.
 - Repository audit with real counts (`docs/REPOSITORY_AUDIT.md`).
-- Tests: 304 unit tests (28 for the 3D world); `e2e/world3d.spec.ts` (build, gather, idea ghosts, a request checked by the brain, kept after reload).
+- Tests: 304 unit tests (28 for the 3D world); `e2e/world3d.spec.ts` (build, gather, idea ghosts, a request checked by the brain, kept after reload). Full Playwright run on the web export: 12/12 passed (8.3 min). The single-file demo was also checked: the 3D village renders under the demo's strict content policy, with no page error.
+
+- Android release APK built locally: `apercu/LEON-v0.13.0-build17-android.apk` (versionCode 17, 0.13.0, 43.1 MB, +2.2 MB over build 16 for three.js and `libexpo-gl.so`); permissions identical to build 16 (aapt2 diff). Built, not run on a device.
+- Demo republished with the 3D village.
 
 **Not verified (needs a device, access or people)**
 - Native rendering through expo-gl, FPS ≥ 30, heat and battery on a real phone (no emulator or device in this environment).
