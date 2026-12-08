@@ -114,6 +114,8 @@ export interface LearnerMemory {
   myBooks?: import('../curriculum/content').Story[];
   /** The child's living world (D-073): objects, plants, projects, missions. Own version + repair (core/world/engine.ts). */
   world?: import('../world/engine').WorldState;
+  /** The open 3D world (D-086): seed, generator version and the child's changes only. */
+  world3d?: import('../world3d/state').World3DState;
   /** Decorations the child chose for Leon's house with sparks (optional: older memories have none). */
   house?: { owned: string[] };
   /** Audit log of memory changes (no raw audio, no raw transcripts). */

@@ -148,7 +148,10 @@ export function recordWorldUse(m: LearnerMemory, a: { skillId: string; missionId
  * The evidence ladder shown to parents (D-074). Every rung is computed from
  * recorded observations only.
  */
-export type Rung = 'introduced' | 'practised' | 'with-help' | 'on-their-own' | 'mastered' | 'used-in-world';
+export type Rung = 'introduced' | 'practised' | 'with-help' | 'on-their-own' | 'mastered' | 'retained' | 'used-in-world';
+
+/** Days between two independent successes for retention to count as verified. */
+export const RETENTION_DAYS = 7;
 export function evidenceLadder(m: LearnerMemory, skillId: string): Rung[] {
   const st = m.skills[skillId];
   const out: Rung[] = [];
@@ -158,6 +161,14 @@ export function evidenceLadder(m: LearnerMemory, skillId: string): Rung[] {
   if (st.assistedCorrect > 0) out.push('with-help');
   if (st.independentCorrect > 0) out.push('on-their-own');
   if (known(st)) out.push('mastered');
+  // Retention: right on their own again at least a week after the first time right on their own.
+  const alone = m.episodes
+    .flatMap((e) => e.observations)
+    .filter((o) => o.skillId === skillId && o.outcome === 'correct' && !o.assisted)
+    .map((o) => Date.parse(o.at))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  if (alone.length >= 2 && alone[alone.length - 1]! - alone[0]! >= RETENTION_DAYS * 86_400_000) out.push('retained');
   const usedInWorld = m.episodes.some((e) => e.provider === 'world' && e.observations.some((o) => o.skillId === skillId && o.outcome === 'correct' && !o.assisted && o.context === 'world'));
   if (usedInWorld) out.push('used-in-world');
   return out;
@@ -169,5 +180,6 @@ export const RUNG_TEXT: Record<Rung, { en: string; fr: string; es: string; pt: s
   'with-help': { en: 'Right with help', fr: 'Réussie avec aide', es: 'Bien con ayuda', pt: 'Certa com ajuda' },
   'on-their-own': { en: 'Right on their own', fr: 'Réussie seul·e', es: 'Bien sin ayuda', pt: 'Certa sem ajuda' },
   mastered: { en: 'Mastered (estimate)', fr: 'Maîtrise estimée', es: 'Dominio estimado', pt: 'Domínio estimado' },
+  retained: { en: 'Remembered a week later', fr: 'Retenue une semaine après', es: 'Recordada una semana después', pt: 'Lembrada uma semana depois' },
   'used-in-world': { en: 'Used in a new situation', fr: 'Réutilisée ailleurs', es: 'Usada en otra situación', pt: 'Usada em outra situação' },
 };

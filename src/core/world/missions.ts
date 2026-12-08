@@ -84,16 +84,16 @@ export function obtainable(w: WorldState, k: string, n: number): boolean {
   return false;
 }
 
-const skillOk = (m: LearnerMemory, id: string | undefined) => !!id && hasSkill(id) && isUnlocked(m, getSkill(id));
+export const skillOk = (m: LearnerMemory, id: string | undefined) => !!id && hasSkill(id) && isUnlocked(m, getSkill(id));
 
-function reasonFor(m: LearnerMemory, id: string, now: Date): Reason {
+export function reasonFor(m: LearnerMemory, id: string, now: Date): Reason {
   const s = m.skills[id];
   if (s?.nextReviewAt && Date.parse(s.nextReviewAt) <= now.getTime()) return 'review';
   if (s?.status === 'mastered' || s?.status === 'review-due') return 'use-it';
   if (s && s.attempts > 0) return 'learning';
   return 'first-step';
 }
-const WEIGHT: Record<Reason, number> = { review: 4, learning: 3, 'use-it': 2, 'first-step': 0.6 };
+export const WEIGHT: Record<Reason, number> = { review: 4, learning: 3, 'use-it': 2, 'first-step': 0.6 };
 
 const pickFrom = <T,>(xs: T[], r: () => number) => xs[Math.floor(r() * xs.length)]!;
 function choicesAround(ans: number, r: () => number, max: number): number[] {
